@@ -49,10 +49,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          pnpm exec wrangler preview --name "$PREVIEW_NAME" \
+          # --json writes errors to stdout too, so show the file if anything fails.
+          if ! pnpm exec wrangler preview --name "$PREVIEW_NAME" \
             --message "PR #${{ github.event.pull_request.number }} @ ${{ github.event.pull_request.head.sha }}" \
-            --json > preview.json
-          url=$(jq -er '.preview.urls[0]' preview.json)
+            --json > preview.json; then
+            cat preview.json; exit 1
+          fi
+          url=$(jq -er '.preview.urls[0]' preview.json) || { cat preview.json; exit 1; }
           echo "preview_url=$url" >> "$GITHUB_OUTPUT"
       - name: Comment the preview URL on the PR
         env:
