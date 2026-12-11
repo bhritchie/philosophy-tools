@@ -1,8 +1,9 @@
 name: deploy
 
 # Production deploy: every push to master (i.e. every merged PR).
-# Sentry release + source maps (Phase 4) and the after-deploy scheduled task
-# (Phase 5) are added here later. D1 migrations arrive with Phase 3.
+# Sentry release + source maps (Phase 3) and the after-deploy scheduled task
+# (Phase 4) are added here later. D1 migrations arrive with the deferred
+# Accounts phase.
 
 on:
   push:

@@ -3,7 +3,7 @@ name: preview
 # One Cloudflare Worker Preview per PR (named pr-<number>), with Playwright
 # run against its URL. Based on Cloudflare's published example:
 # https://developers.cloudflare.com/workers/previews/examples/
-# D1 migrations on the preview database are added with Phase 3.
+# D1 migrations on the preview database arrive with the deferred Accounts phase.
 
 on:
   pull_request:
