@@ -13,7 +13,7 @@ something the next session needs, propose an edit to this file in your PR.
   gone in v8; middleware is always on.
 - The Worker runtime is NOT Node. Use fetch-based or Workers-compatible
   libraries only. No fs, no native modules.
-- TypeScript strict. Tailwind + shadcn/ui. Drizzle + Neon serverless driver.
+- TypeScript strict. Tailwind + shadcn/ui. Drizzle + Cloudflare D1 (SQLite).
 - Better Auth. Sentry (@sentry/react-router, @sentry/cloudflare).
 - Vitest, Playwright. pnpm + Turborepo.
 - Pin exact versions in package.json and commit the lockfile.
@@ -24,7 +24,7 @@ something the next session needs, propose an edit to this file in your PR.
   app/tools/registry.ts. Adding a tool never touches the shell.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
 - packages/ui: shared components and design tokens.
-- packages/db: Drizzle schema and migrations.
+- packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
 - specs/: one spec per tool, written by Brendan. specs/_template.md is the format.
 - docs/: decisions and runbooks.
 
@@ -38,7 +38,7 @@ something the next session needs, propose an edit to this file in your PR.
 - Agent sessions (cloud or local): install, typecheck, lint, unit tests, build.
 - Playwright e2e may not be runnable in cloud sessions (browser downloads can
   be blocked). If it is not, rely on the preview workflow's e2e job in CI.
-- Cloud sessions cannot reach the Cloudflare, Neon or Sentry APIs directly.
+- Cloud sessions cannot reach the Cloudflare or Sentry APIs directly.
   Use the connected Claude connectors for read access, or GitHub Actions.
 
 ## Rules
@@ -49,7 +49,14 @@ something the next session needs, propose an edit to this file in your PR.
 - Never log or send to Sentry: emails, passwords, tokens, saved content.
   Sentry user context is the user id only.
 - Every query on user data filters by the signed-in user id.
-- The Worker reaches Neon through a `getDb(env)` helper, never a global connection.
+- The Worker reaches D1 through the `DB` binding via a `getDb(env)` helper
+  wrapping `drizzle(env.DB)`, never a global.
+- D1 is SQLite: JSON goes in text columns (`text({ mode: "json" })`),
+  timestamps are integers, ids are text. No interactive transactions: group
+  related writes with `db.batch()`. Workers Free allows 50 queries per
+  invocation, so avoid N+1 queries.
+- Local dev and tests use a local D1 (via the Cloudflare Vite plugin), never
+  the remote databases.
 - Accessibility: keyboard usable, labelled controls, works in light and dark.
 - This repository is public. Never commit secrets, tokens, connection strings
   or `.dev.vars`.
@@ -63,9 +70,11 @@ something the next session needs, propose an edit to this file in your PR.
 
 ## CI/CD
 - ci.yml: typecheck, lint, unit tests (coverage floor on packages/engines), build.
-- preview.yml: Neon branch pr-N + migrations, Cloudflare preview for the PR,
-  Playwright against the preview URL; delete both on PR close.
-- deploy.yml (push to main): migrations, wrangler deploy, Sentry release
+- preview.yml: apply D1 migrations to the shared preview database (a per-PR
+  database only when the PR changes the schema), Cloudflare preview for the
+  PR, Playwright against the preview URL; delete the preview and any per-PR
+  database on PR close.
+- deploy.yml (push to main): `wrangler d1 migrations apply DB --remote`, wrangler deploy, Sentry release
   (release = commit SHA) + source maps, production smoke test, call the
   after-deploy scheduled task once (never on retry).
 - Secrets come from GitHub Actions secrets or Worker secrets. Never commit them.
