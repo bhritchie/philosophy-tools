@@ -1,0 +1,87 @@
+# Philosophy Tools
+
+Web tools for philosophers and philosophy students. Fast, elegant, accessible.
+Anyone can use tools signed out; accounts add sync across devices.
+
+This file holds rules and commands, not history. Keep it current: if you learn
+something the next session needs, propose an edit to this file in your PR.
+
+## Stack (pinned; do not change without asking)
+- React Router v8, framework mode, on Cloudflare Workers via @cloudflare/vite-plugin.
+- Imports from `react-router` or `react-router/dom`. Never `react-router-dom`,
+  never Remix packages, never v6/v7-only APIs. The old Cloudflare dev proxy is
+  gone in v8; middleware is always on.
+- The Worker runtime is NOT Node. Use fetch-based or Workers-compatible
+  libraries only. No fs, no native modules.
+- TypeScript strict. Tailwind + shadcn/ui. Drizzle + Cloudflare D1 (SQLite).
+- Better Auth. Sentry (@sentry/react-router, @sentry/cloudflare).
+- Vitest, Playwright. pnpm + Turborepo.
+- Pin exact versions in package.json and commit the lockfile.
+- Any new dependency: ask first.
+
+## Layout
+- apps/web: the Worker. Tools live in app/tools/<slug>/ and are registered in
+  app/tools/registry.ts. Adding a tool never touches the shell.
+- packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
+- packages/ui: shared components and design tokens.
+- packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
+- specs/: one spec per tool, written by Brendan. specs/_template.md is the format.
+- docs/: decisions and runbooks.
+
+## Commands
+- pnpm dev | typecheck | lint | test | e2e | build
+- Deploys and database migrations run in GitHub Actions only. Never run
+  `wrangler deploy`, `wrangler secret put` or migrations against a real
+  database from an agent session.
+
+## Where you can run what
+- Agent sessions (cloud or local): install, typecheck, lint, unit tests, build.
+- Playwright e2e may not be runnable in cloud sessions (browser downloads can
+  be blocked). If it is not, rely on the preview workflow's e2e job in CI.
+- Cloud sessions cannot reach the Cloudflare or Sentry APIs directly.
+  Use the connected Claude connectors for read access, or GitHub Actions.
+
+## Rules
+- Every behaviour change ships with tests. Engines: unit tests covering the
+  spec's examples and edge cases. UI: at least one Playwright test per tool.
+- Write the failing test first when fixing a bug.
+- Saved payloads are validated and versioned by schema_version.
+- Never log or send to Sentry: emails, passwords, tokens, saved content.
+  Sentry user context is the user id only.
+- Every query on user data filters by the signed-in user id.
+- The Worker reaches D1 through the `DB` binding via a `getDb(env)` helper
+  wrapping `drizzle(env.DB)`, never a global.
+- D1 is SQLite: JSON goes in text columns (`text({ mode: "json" })`),
+  timestamps are integers, ids are text. No interactive transactions: group
+  related writes with `db.batch()`. Workers Free allows 50 queries per
+  invocation, so avoid N+1 queries.
+- Local dev and tests use a local D1 (via the Cloudflare Vite plugin), never
+  the remote databases.
+- Accessibility: keyboard usable, labelled controls, works in light and dark.
+- This repository is public. Never commit secrets, tokens, connection strings
+  or `.dev.vars`.
+
+## Workflow
+- Work on a branch; open a PR; never push to main.
+- After opening a PR, wait for CI and fix failures until all checks are green.
+- If stuck after 3 attempts, comment what you tried on the issue or PR, label
+  it `needs-brendan`, and stop.
+- Keep PRs to one concern. Auth, billing and data-model changes get their own PR.
+
+## CI/CD
+- ci.yml: typecheck, lint, unit tests (coverage floor on packages/engines), build.
+- preview.yml: apply D1 migrations to the shared preview database (a per-PR
+  database only when the PR changes the schema), Cloudflare preview for the
+  PR, Playwright against the preview URL; delete the preview and any per-PR
+  database on PR close.
+- deploy.yml (push to main): `wrangler d1 migrations apply DB --remote`, wrangler deploy, Sentry release
+  (release = commit SHA) + source maps, production smoke test, call the
+  after-deploy scheduled task once (never on retry).
+- Secrets come from GitHub Actions secrets or Worker secrets. Never commit them.
+- Pin every third-party action to a full commit SHA.
+
+## Automated tasks
+- May open issues and PRs. Must never merge, approve, deploy, change
+  repository settings or touch secrets.
+- Before opening an issue, search open issues for the same Sentry issue id.
+- At most 3 new issues and 1 PR per run.
