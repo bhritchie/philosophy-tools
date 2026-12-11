@@ -31,6 +31,7 @@ import { Button, Input } from "@philosophy-tools/ui";
 import { ToolHeader } from "~/components/tool-header";
 import { manifest } from "./manifest";
 import { Diagram, NotationDifferences, NotationHelp, ReadingText, Rewrites } from "./parts";
+import { Reader } from "./reader";
 import { decodeShare, encodeShare } from "./share";
 import type { Route } from "./+types/route";
 
@@ -40,6 +41,7 @@ export function meta(_: Route.MetaArgs) {
 
 type Shown = Extract<Rendered, { ok: true }>;
 type Package = "begriff" | "grundgesetze";
+type View = "renderer" | "reader";
 
 const label = "font-sans text-sm font-semibold text-muted-foreground";
 const select = "min-h-11 rounded-md border border-input bg-card px-3 font-sans text-[15px]";
@@ -105,6 +107,8 @@ export default function Begriffsschrift() {
   const [redo, setRedo] = useState<string[]>([]);
   const [latexIn, setLatexIn] = useState("");
   const [message, setMessage] = useState<string | undefined>();
+  const [view, setView] = useState<View>("renderer");
+  const [reading, setReading] = useState(1);
   const input = useRef<HTMLInputElement>(null);
   const partInput = useRef<HTMLInputElement>(null);
   const typedFrom = useRef<string | undefined>(undefined);
@@ -136,11 +140,17 @@ export default function Begriffsschrift() {
   }, [shown, latexPackage]);
   const current = preset(presetId);
 
-  // Open a shared formula from the URL fragment.
+  // Open a shared formula, or a proposition of Part II, from the URL fragment.
   useEffect(() => {
     let live = true;
     decodeShare(window.location.hash).then((shared) => {
-      if (!live || !shared) return;
+      if (!live) return;
+      const p = /(?:^#|&)p=(\d+)/.exec(window.location.hash);
+      if (p) {
+        setView("reader");
+        setReading(Math.min(68, Math.max(1, Number(p[1]))));
+      }
+      if (!shared) return;
       setPresetId("");
       setFormula(shared.formula);
       setAsserted(shared.asserted);
@@ -344,6 +354,24 @@ export default function Begriffsschrift() {
     img.src = url;
   }
 
+  function goTo(n: number) {
+    setReading(n);
+    window.history.replaceState(null, "", `#p=${n}`);
+  }
+
+  function chooseView(v: View) {
+    setView(v);
+    window.history.replaceState(null, "", v === "reader" ? `#p=${reading}` : window.location.pathname);
+  }
+
+  function editFromReader(text: string) {
+    change(text);
+    setProfile("1879");
+    setSelected("0");
+    chooseView("renderer");
+    setMessage("Opened the proposition in the editor.");
+  }
+
   const error = result.ok ? undefined : result.error;
   const selectedLabel = items.find((i) => i.id === sel)?.label ?? "";
 
@@ -457,272 +485,315 @@ export default function Begriffsschrift() {
     <div>
       <ToolHeader tool={manifest} />
 
-      <section aria-labelledby="bs-formula" className="space-y-4">
-        <h2 id="bs-formula" className="sr-only">
-          Formula
-        </h2>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className={label}>Example</span>
-            <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
-              {presetId === "" && <option value="">Your formula</option>}
-              {GROUPS.map((g) => (
-                <optgroup key={g} label={g}>
-                  {presets
-                    .filter((p) => p.group === g)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className={label}>Notation</span>
-            <select
-              className={select}
-              value={profile}
-              onChange={(e) => chooseProfile(e.target.value as Profile)}
-              data-testid="bs-profile"
-            >
-              {(Object.keys(PROFILES) as Profile[]).map((p) => (
-                <option key={p} value={p}>
-                  {PROFILES[p]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={asserted}
-              onChange={(e) => setAsserted(e.target.checked)}
-            />
-            Judgement stroke (assert it)
-          </label>
-          <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={compare}
-              onChange={(e) => setCompare(e.target.checked)}
-            />
-            Show both notations
-          </label>
-          <Button variant="outline" onClick={copyLink}>
-            Copy link
-          </Button>
-        </div>
-        {current && <p className="max-w-prose text-muted-foreground">{current.note}</p>}
-        {message && (
-          <p className="font-sans text-[15px]" role="status" data-testid="bs-message">
-            {message}
-          </p>
-        )}
-
-        <div>
-          <label htmlFor="bs-input" className={label}>
-            Formula in modern notation
-          </label>
-          <Input
-            ref={input}
-            id="bs-input"
-            className="mt-1 font-serif text-xl"
-            value={formula}
-            onChange={(e) => change(e.target.value, false)}
-            onFocus={() => {
-              typedFrom.current = formula;
-            }}
-            onBlur={() => {
-              // Typing is undone as one step: from when the box got focus to when it lost it.
-              const from = typedFrom.current;
-              typedFrom.current = undefined;
-              if (from !== undefined && from !== formula) {
-                setUndo((u) => [...u.slice(-99), from]);
-                setRedo([]);
+      <div role="tablist" aria-label="Views" className="mb-6 flex gap-1 border-b border-border">
+        {(
+          [
+            ["renderer", "Write and draw"],
+            ["reader", "Read Part II"],
+          ] as const
+        ).map(([v, name]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            id={`bs-tab-${v}`}
+            aria-selected={view === v}
+            aria-controls={`bs-panel-${v}`}
+            tabIndex={view === v ? 0 : -1}
+            className={
+              view === v
+                ? "-mb-px min-h-11 rounded-t-md border border-b-0 border-border bg-background px-4 font-sans text-[15px] font-semibold"
+                : "min-h-11 px-4 font-sans text-[15px] text-muted-foreground hover:text-foreground"
+            }
+            onClick={() => chooseView(v)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                const next: View = v === "renderer" ? "reader" : "renderer";
+                chooseView(next);
+                document.getElementById(`bs-tab-${next}`)?.focus();
               }
             }}
-            onPaste={onPaste}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            autoComplete="off"
-            aria-invalid={error ? true : undefined}
-            aria-describedby="bs-error bs-input-hint"
-          />
-          <p id="bs-input-hint" className="mt-1 font-sans text-sm text-muted-foreground">
-            You can also paste LaTeX written for the begriff or grundgesetze packages.
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Insert a symbol">
-            {SYMBOLS.filter((s) => !s.only || s.only === profile).map((s) => (
-              <button
-                key={s.text}
-                type="button"
-                className="min-h-11 min-w-11 rounded-md border border-input bg-card px-2 font-serif text-lg hover:bg-muted"
-                aria-label={`Insert ${s.name}`}
-                title={s.name}
-                onClick={() => insert(s)}
-              >
-                {s.text}
-              </button>
-            ))}
-          </div>
-          <p id="bs-error" className="mt-2 min-h-6 font-sans text-sm" data-testid="bs-error">
-            {error && (
-              <span className="text-destructive">
-                Column {error.column}: {error.message} The last valid diagram is still shown.
-              </span>
-            )}
-          </p>
-        </div>
-      </section>
+          >
+            {name}
+          </button>
+        ))}
+      </div>
 
-      <section aria-labelledby="bs-frege" className="mt-6">
-        <h2 id="bs-frege" className="text-2xl font-semibold">
-          In Frege’s notation
-        </h2>
-        <p className="mt-1 font-sans text-sm text-muted-foreground">
-          Click a stroke, or tab into the diagram and use the arrow keys, to select a part. Then edit it with the buttons or
-          their keys: N negate, U remove negation, G generalise, C add a condition, S swap conditions, Delete, Enter to type a
-          new part.
-        </p>
-        {editor}
-        <div className={compare ? "mt-3 grid gap-4 xl:grid-cols-2" : "mt-3"}>
-          <div>
-            {compare && <h3 className={`${label} mb-1`}>{PROFILES[profile]}</h3>}
-            <Diagram
-              diagram={shown.diagram}
-              items={items}
-              description={shown.description}
-              highlight={highlight}
-              onHighlight={setHighlight}
-              selected={sel}
-              onSelect={(id) => {
-                setSelected(id);
-                setPart(undefined);
-              }}
-              onCommand={onDiagramKey}
-              focusToken={focusToken}
-              treeId="bs-diagram-tree"
-            />
-          </div>
-          {compare && (
-            <div data-testid="bs-compare">
-              <h3 className={`${label} mb-1`}>{PROFILES[other]}</h3>
-              {otherResult?.ok ? (
+      {view === "reader" ? (
+        <div role="tabpanel" id="bs-panel-reader" aria-labelledby="bs-tab-reader">
+          <Reader n={reading} onGo={goTo} onEdit={editFromReader} />
+        </div>
+      ) : (
+        <div role="tabpanel" id="bs-panel-renderer" aria-labelledby="bs-tab-renderer">
+
+          <section aria-labelledby="bs-formula" className="space-y-4">
+            <h2 id="bs-formula" className="sr-only">
+              Formula
+            </h2>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1">
+                <span className={label}>Example</span>
+                <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
+                  {presetId === "" && <option value="">Your formula</option>}
+                  {GROUPS.map((g) => (
+                    <optgroup key={g} label={g}>
+                      {presets
+                        .filter((p) => p.group === g)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.title}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className={label}>Notation</span>
+                <select
+                  className={select}
+                  value={profile}
+                  onChange={(e) => chooseProfile(e.target.value as Profile)}
+                  data-testid="bs-profile"
+                >
+                  {(Object.keys(PROFILES) as Profile[]).map((p) => (
+                    <option key={p} value={p}>
+                      {PROFILES[p]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={asserted}
+                  onChange={(e) => setAsserted(e.target.checked)}
+                />
+                Judgement stroke (assert it)
+              </label>
+              <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={compare}
+                  onChange={(e) => setCompare(e.target.checked)}
+                />
+                Show both notations
+              </label>
+              <Button variant="outline" onClick={copyLink}>
+                Copy link
+              </Button>
+            </div>
+            {current && <p className="max-w-prose text-muted-foreground">{current.note}</p>}
+            {message && (
+              <p className="font-sans text-[15px]" role="status" data-testid="bs-message">
+                {message}
+              </p>
+            )}
+
+            <div>
+              <label htmlFor="bs-input" className={label}>
+                Formula in modern notation
+              </label>
+              <Input
+                ref={input}
+                id="bs-input"
+                className="mt-1 font-serif text-xl"
+                value={formula}
+                onChange={(e) => change(e.target.value, false)}
+                onFocus={() => {
+                  typedFrom.current = formula;
+                }}
+                onBlur={() => {
+                  // Typing is undone as one step: from when the box got focus to when it lost it.
+                  const from = typedFrom.current;
+                  typedFrom.current = undefined;
+                  if (from !== undefined && from !== formula) {
+                    setUndo((u) => [...u.slice(-99), from]);
+                    setRedo([]);
+                  }
+                }}
+                onPaste={onPaste}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                aria-invalid={error ? true : undefined}
+                aria-describedby="bs-error bs-input-hint"
+              />
+              <p id="bs-input-hint" className="mt-1 font-sans text-sm text-muted-foreground">
+                You can also paste LaTeX written for the begriff or grundgesetze packages.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Insert a symbol">
+                {SYMBOLS.filter((s) => !s.only || s.only === profile).map((s) => (
+                  <button
+                    key={s.text}
+                    type="button"
+                    className="min-h-11 min-w-11 rounded-md border border-input bg-card px-2 font-serif text-lg hover:bg-muted"
+                    aria-label={`Insert ${s.name}`}
+                    title={s.name}
+                    onClick={() => insert(s)}
+                  >
+                    {s.text}
+                  </button>
+                ))}
+              </div>
+              <p id="bs-error" className="mt-2 min-h-6 font-sans text-sm" data-testid="bs-error">
+                {error && (
+                  <span className="text-destructive">
+                    Column {error.column}: {error.message} The last valid diagram is still shown.
+                  </span>
+                )}
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="bs-frege" className="mt-6">
+            <h2 id="bs-frege" className="text-2xl font-semibold">
+              In Frege’s notation
+            </h2>
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
+              Click a stroke, or tab into the diagram and use the arrow keys, to select a part. Then edit it with the buttons or
+              their keys: N negate, U remove negation, G generalise, C add a condition, S swap conditions, Delete, Enter to type a
+              new part.
+            </p>
+            {editor}
+            <div className={compare ? "mt-3 grid gap-4 xl:grid-cols-2" : "mt-3"}>
+              <div>
+                {compare && <h3 className={`${label} mb-1`}>{PROFILES[profile]}</h3>}
                 <Diagram
-                  diagram={otherResult.diagram}
-                  items={structure(otherResult.judgement)}
-                  description={otherResult.description}
+                  diagram={shown.diagram}
+                  items={items}
+                  description={shown.description}
                   highlight={highlight}
                   onHighlight={setHighlight}
-                  interactive={false}
-                  testId="bs-diagram-other"
+                  selected={sel}
+                  onSelect={(id) => {
+                    setSelected(id);
+                    setPart(undefined);
+                  }}
+                  onCommand={onDiagramKey}
+                  focusToken={focusToken}
+                  treeId="bs-diagram-tree"
                 />
-              ) : (
-                <p className="rounded-md border border-border bg-card p-3 text-[15px] text-muted-foreground">
-                  {otherResult?.error.message ?? "This formula can’t be written in that notation."}
-                </p>
+              </div>
+              {compare && (
+                <div data-testid="bs-compare">
+                  <h3 className={`${label} mb-1`}>{PROFILES[other]}</h3>
+                  {otherResult?.ok ? (
+                    <Diagram
+                      diagram={otherResult.diagram}
+                      items={structure(otherResult.judgement)}
+                      description={otherResult.description}
+                      highlight={highlight}
+                      onHighlight={setHighlight}
+                      interactive={false}
+                      testId="bs-diagram-other"
+                    />
+                  ) : (
+                    <p className="rounded-md border border-border bg-card p-3 text-[15px] text-muted-foreground">
+                      {otherResult?.error.message ?? "This formula can’t be written in that notation."}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
-        <p className="mt-2 max-w-prose text-[15px] text-muted-foreground" data-testid="bs-description">
-          {shown.description}
-        </p>
-        {compare && <NotationDifferences here={shown} there={otherResult?.ok ? otherResult : undefined} />}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="outline" onClick={downloadSvg}>
-            Download SVG
-          </Button>
-          <Button variant="outline" onClick={downloadPng}>
-            Download PNG
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => copy(latex, `LaTeX copied. It needs the ${latexPackage} and amssymb packages.`)}
-          >
-            Copy LaTeX
-          </Button>
-        </div>
-      </section>
+            <p className="mt-2 max-w-prose text-[15px] text-muted-foreground" data-testid="bs-description">
+              {shown.description}
+            </p>
+            {compare && <NotationDifferences here={shown} there={otherResult?.ok ? otherResult : undefined} />}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button variant="outline" onClick={downloadSvg}>
+                Download SVG
+              </Button>
+              <Button variant="outline" onClick={downloadPng}>
+                Download PNG
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => copy(latex, `LaTeX copied. It needs the ${latexPackage} and amssymb packages.`)}
+              >
+                Copy LaTeX
+              </Button>
+            </div>
+          </section>
 
-      <section aria-labelledby="bs-readings" className="mt-10">
-        <h2 id="bs-readings" className="text-2xl font-semibold">
-          Read back
-        </h2>
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <div>
-            <h3 className={label}>Literally, with Frege’s primitives</h3>
-            <ReadingText reading={shown.literal} highlight={highlight} onHighlight={setHighlight} testId="bs-literal" />
-          </div>
-          <div>
-            <h3 className={label}>In modern notation</h3>
-            <ReadingText reading={shown.tidy} highlight={highlight} onHighlight={setHighlight} testId="bs-tidy" />
-          </div>
-        </div>
-        <h3 className={`${label} mt-6`}>How it was translated</h3>
-        <div className="mt-2">
-          <Rewrites rewrites={shown.rewrites} />
-        </div>
-      </section>
+          <section aria-labelledby="bs-readings" className="mt-10">
+            <h2 id="bs-readings" className="text-2xl font-semibold">
+              Read back
+            </h2>
+            <div className="mt-4 grid gap-6 lg:grid-cols-2">
+              <div>
+                <h3 className={label}>Literally, with Frege’s primitives</h3>
+                <ReadingText reading={shown.literal} highlight={highlight} onHighlight={setHighlight} testId="bs-literal" />
+              </div>
+              <div>
+                <h3 className={label}>In modern notation</h3>
+                <ReadingText reading={shown.tidy} highlight={highlight} onHighlight={setHighlight} testId="bs-tidy" />
+              </div>
+            </div>
+            <h3 className={`${label} mt-6`}>How it was translated</h3>
+            <div className="mt-2">
+              <Rewrites rewrites={shown.rewrites} />
+            </div>
+          </section>
 
-      <section aria-labelledby="bs-latex" className="mt-10">
-        <h2 id="bs-latex" className="text-2xl font-semibold">
-          LaTeX
-        </h2>
-        <div className="mt-2 flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className={label}>Package</span>
-            <select
-              className={select}
-              value={latexPackage}
-              onChange={(e) => setPkg(e.target.value as Package)}
-              data-testid="bs-package"
+          <section aria-labelledby="bs-latex" className="mt-10">
+            <h2 id="bs-latex" className="text-2xl font-semibold">
+              LaTeX
+            </h2>
+            <div className="mt-2 flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1">
+                <span className={label}>Package</span>
+                <select
+                  className={select}
+                  value={latexPackage}
+                  onChange={(e) => setPkg(e.target.value as Package)}
+                  data-testid="bs-package"
+                >
+                  <option value="begriff">begriff (Josh Parsons)</option>
+                  <option value="grundgesetze">grundgesetze (Marcus Rossberg)</option>
+                </select>
+              </label>
+            </div>
+            <p className="mt-2 max-w-prose text-[15px] text-muted-foreground">
+              Gothic letters need <code>\mathfrak</code> from <code>amssymb</code>. Neither package has a value-range sign, so
+              value-ranges are written with an acute accent standing in for Frege’s smooth breathing.
+            </p>
+            <pre
+              className="mt-2 overflow-x-auto rounded-md border border-border bg-card p-3 font-mono text-sm"
+              data-testid="bs-latex"
             >
-              <option value="begriff">begriff (Josh Parsons)</option>
-              <option value="grundgesetze">grundgesetze (Marcus Rossberg)</option>
-            </select>
-          </label>
-        </div>
-        <p className="mt-2 max-w-prose text-[15px] text-muted-foreground">
-          Gothic letters need <code>\mathfrak</code> from <code>amssymb</code>. Neither package has a value-range sign, so
-          value-ranges are written with an acute accent standing in for Frege’s smooth breathing.
-        </p>
-        <pre
-          className="mt-2 overflow-x-auto rounded-md border border-border bg-card p-3 font-mono text-sm"
-          data-testid="bs-latex"
-        >
-          {latex}
-        </pre>
-        <form
-          className="mt-4 max-w-prose space-y-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (importLatex(latexIn)) setLatexIn("");
-          }}
-        >
-          <label className="flex flex-col gap-1">
-            <span className={label}>Read a formula from LaTeX</span>
-            <textarea
-              className="min-h-24 rounded-md border border-input bg-card p-2 font-mono text-sm"
-              value={latexIn}
-              onChange={(e) => setLatexIn(e.target.value)}
-              placeholder={"\\BGassert\\BGconditional{b}{a}"}
-              spellCheck={false}
-              data-testid="bs-latex-in"
-            />
-          </label>
-          <Button type="submit" variant="outline" disabled={latexIn.trim() === ""}>
-            Read LaTeX
-          </Button>
-        </form>
-      </section>
+              {latex}
+            </pre>
+            <form
+              className="mt-4 max-w-prose space-y-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (importLatex(latexIn)) setLatexIn("");
+              }}
+            >
+              <label className="flex flex-col gap-1">
+                <span className={label}>Read a formula from LaTeX</span>
+                <textarea
+                  className="min-h-24 rounded-md border border-input bg-card p-2 font-mono text-sm"
+                  value={latexIn}
+                  onChange={(e) => setLatexIn(e.target.value)}
+                  placeholder={"\\BGassert\\BGconditional{b}{a}"}
+                  spellCheck={false}
+                  data-testid="bs-latex-in"
+                />
+              </label>
+              <Button type="submit" variant="outline" disabled={latexIn.trim() === ""}>
+                Read LaTeX
+              </Button>
+            </form>
+          </section>
 
-      <NotationHelp profile={profile} />
+          <NotationHelp profile={profile} />
+        </div>
+      )}
     </div>
   );
 }
