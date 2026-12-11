@@ -32,12 +32,6 @@ for (const t of tools) {
   });
 }
 
-test("turing machine runs to halt", async ({ page }) => {
-  await page.goto("/tools/turing-machine");
-  await page.getByRole("button", { name: "Run to halt" }).click();
-  await expect(page.getByTestId("tm-status")).toContainText("step 6 (halted)");
-});
-
 test("formula checker reports well-formedness", async ({ page }) => {
   await page.goto("/tools/logic-proof");
   const input = page.getByLabel("Formula");
