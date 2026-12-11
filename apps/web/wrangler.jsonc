@@ -10,6 +10,9 @@
 	"name": "philosophy-tools",
 	"compatibility_date": "2026-12-08",
 	"main": "./workers/app.ts",
+	// workers.dev and preview URLs: needed for per-PR preview links.
+	"workers_dev": true,
+	"preview_urls": true,
 	"observability": {
 		"enabled": true
 	},

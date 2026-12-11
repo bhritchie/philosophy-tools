@@ -55,7 +55,9 @@ jobs:
             --json > preview.json; then
             cat preview.json; exit 1
           fi
-          url=$(jq -er '.preview.urls[0]' preview.json) || { cat preview.json; exit 1; }
+          # Wrangler prints log lines before the JSON; keep only the JSON object.
+          sed -n '/^{/,$p' preview.json > preview.clean.json
+          url=$(jq -er '.preview.urls[0] // .deployment.urls[0]' preview.clean.json) || { cat preview.json; exit 1; }
           echo "preview_url=$url" >> "$GITHUB_OUTPUT"
       - name: Comment the preview URL on the PR
         env:
