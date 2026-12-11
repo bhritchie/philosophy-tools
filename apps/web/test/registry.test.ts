@@ -27,7 +27,7 @@ describe("tool registry", () => {
   });
 
   it("finds tools by slug", () => {
-    expect(getTool("logic-proof")?.title).toBe("Formula checker");
+    expect(getTool("turing-machine")?.title).toBe("Turing machine");
     expect(getTool("nope")).toBeUndefined();
   });
 });
