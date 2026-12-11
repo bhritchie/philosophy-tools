@@ -9,8 +9,8 @@ export function meta(_: Route.MetaArgs) {
 export default function Directory() {
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">All tools</h1>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+      <h1 className="text-4xl font-semibold leading-tight tracking-[-0.01em]">All tools</h1>
+      <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {tools.map((t) => (
           <ToolCard key={t.slug} tool={t} />
         ))}

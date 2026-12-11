@@ -12,24 +12,27 @@ export function meta(_: Route.MetaArgs) {
 
 export default function Home() {
   return (
-    <div className="space-y-10">
-      <section>
-        <h1 className="text-3xl font-semibold tracking-tight">Philosophy Tools</h1>
-        <p className="mt-3 max-w-prose text-neutral-600 dark:text-neutral-400">
+    <div className="space-y-14">
+      <section className="max-w-prose">
+        <p className="font-sans text-[13px] font-medium tracking-[0.08em] text-primary uppercase">
+          For philosophers and their students
+        </p>
+        <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-[-0.01em] sm:text-5xl">Philosophy Tools</h1>
+        <p className="mt-4 text-muted-foreground">
           Web tools for philosophers and philosophy students. Use any tool without an account.
         </p>
       </section>
       <section aria-labelledby="featured-heading">
-        <h2 id="featured-heading" className="text-xl font-semibold">
+        <h2 id="featured-heading" className="text-2xl font-semibold">
           Tools
         </h2>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {tools.slice(0, 4).map((t) => (
             <ToolCard key={t.slug} tool={t} />
           ))}
         </ul>
         <p className="mt-4">
-          <Link to="/tools" className="underline underline-offset-4">
+          <Link to="/tools" className="font-sans text-[15px] text-primary underline underline-offset-4">
             All tools
           </Link>
         </p>

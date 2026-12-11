@@ -17,6 +17,7 @@
     "@philosophy-tools/engine-event-calendar": "workspace:*",
     "@philosophy-tools/engine-logic-proof": "workspace:*",
     "@philosophy-tools/engine-turing-machine": "workspace:*",
+    "@philosophy-tools/ui": "workspace:*",
     "isbot": "5.2.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",

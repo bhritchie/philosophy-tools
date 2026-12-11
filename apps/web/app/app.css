@@ -1,8 +1,3 @@
 @import "tailwindcss" source(".");
-
-/* Placeholder tokens: the typography and colour direction is proposed
-   separately and lands in packages/ui. */
-@theme {
-  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-}
+@source "../../../packages/ui/src";
+@import "@philosophy-tools/ui/styles.css";

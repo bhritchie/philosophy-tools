@@ -23,7 +23,7 @@ something the next session needs, propose an edit to this file in your PR.
 - apps/web: the Worker. Tools live in app/tools/<slug>/ and are registered in
   app/tools/registry.ts. Adding a tool never touches the shell.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
-- packages/ui: shared components and design tokens.
+- packages/ui: design tokens (src/styles.css), shadcn-style components and `cn`.
 - packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
 - apps/web/test: Vitest unit tests for app code; apps/web/e2e: Playwright.
 - specs/: one spec per tool, written by Brendan. specs/_template.md is the format.
@@ -59,6 +59,11 @@ something the next session needs, propose an edit to this file in your PR.
 - Local dev and tests use a local D1 (via the Cloudflare Vite plugin), never
   the remote databases.
 - Accessibility: keyboard usable, labelled controls, works in light and dark.
+- Design ("journal"): Source Serif 4 for headings and reading text (the
+  default), `font-sans` (Inter) for controls, labels and navigation. Colours
+  only through tokens (`bg-background`, `text-muted-foreground`,
+  `border-border`, `bg-primary`…), never raw Tailwind palette colours or
+  `dark:` overrides; tokens switch with the system light/dark setting.
 - This repository is public. Never commit secrets, tokens, connection strings
   or `.dev.vars`.
 

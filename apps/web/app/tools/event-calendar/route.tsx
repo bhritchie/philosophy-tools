@@ -22,11 +22,11 @@ export default function EventCalendar({ loaderData }: Route.ComponentProps) {
       {events.length === 0 ? (
         <p>No upcoming events.</p>
       ) : (
-        <ul className="divide-y divide-neutral-200 dark:divide-neutral-800" data-testid="event-list">
+        <ul className="max-w-prose divide-y divide-border border-y border-border" data-testid="event-list">
           {events.map((e) => (
-            <li key={e.id} className="py-3">
+            <li key={e.id} className="py-4">
               <p className="font-medium">{e.title}</p>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400">
+              <p className="mt-1 font-sans text-sm text-muted-foreground">
                 <time dateTime={e.date}>{formatEventDate(e.date)}</time> · {e.location}
               </p>
             </li>
