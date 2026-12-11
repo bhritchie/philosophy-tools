@@ -1,5 +1,6 @@
 export * from "./model";
 export * from "./run";
+export * from "./describe";
 export * from "./standard-form";
 export * from "./turing-script";
 export * from "./presets";

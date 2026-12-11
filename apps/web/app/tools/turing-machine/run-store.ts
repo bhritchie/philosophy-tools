@@ -8,6 +8,10 @@ export interface ConfigurationEntry {
 }
 
 export type Speed = 1 | 5 | 25 | 200 | "max";
+export type StepMode = "row" | "operation";
+
+/** Pause between operations when a compound row is animated. */
+export const OP_DELAY_MS = 180;
 
 const LOG_LIMIT = 200;
 
@@ -20,9 +24,13 @@ export class RunStore {
   log: ConfigurationEntry[] = [];
   playing = false;
   speed: Speed = 5;
+  mode: StepMode = "row";
+  /** Animate the operations of compound rows (off under reduced motion). */
+  animate = true;
   notice: string | undefined;
   private version = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
+  private opTimer: ReturnType<typeof setInterval> | undefined;
   private playStart = 0;
   private readonly listeners = new Set<() => void>();
 
@@ -40,6 +48,7 @@ export class RunStore {
 
   load(machine: Machine): void {
     this.stop();
+    this.stopOps();
     this.run = new Run(machine);
     this.log = [this.entry()];
     this.notice = undefined;
@@ -50,22 +59,64 @@ export class RunStore {
     this.load(this.run.machine);
   }
 
+  /** True while a compound row is being animated. */
+  get animating(): boolean {
+    return this.opTimer !== undefined;
+  }
+
   step(): void {
     this.notice = undefined;
-    if (this.run.step()) this.record();
+    if (this.animating) {
+      // A second press finishes the row at once.
+      this.stopOps();
+      this.run.step();
+      this.record();
+    } else if (this.mode === "operation") {
+      if (this.run.stepOp() && !this.run.midStep) this.record();
+    } else {
+      const rule = this.run.nextRule();
+      const ops = rule ? rule.ops.length - this.run.opsDone : 0;
+      if (rule && this.animate && ops > 1) {
+        this.run.stepOp();
+        this.opTimer = setInterval(() => {
+          this.run.stepOp();
+          if (!this.run.midStep) {
+            this.stopOps();
+            this.record();
+          }
+          this.emit();
+        }, OP_DELAY_MS);
+      } else if (this.run.step()) this.record();
+    }
     this.emit();
   }
 
   back(): void {
     this.stop();
+    this.stopOps();
     this.notice = undefined;
-    if (this.run.back()) {
+    const wasMid = this.run.midStep;
+    if (this.run.back() && !wasMid) {
       while (this.log.length && (this.log[this.log.length - 1] as ConfigurationEntry).step >= this.run.steps) {
         this.log.pop();
       }
       this.record();
     }
     this.emit();
+  }
+
+  setMode(mode: StepMode): void {
+    this.mode = mode;
+    this.stopOps();
+    if (mode === "row" && this.run.midStep) {
+      this.run.step();
+      this.record();
+    }
+    this.emit();
+  }
+
+  setAnimate(animate: boolean): void {
+    this.animate = animate;
   }
 
   toggle(): void {
@@ -85,9 +136,15 @@ export class RunStore {
 
   dispose(): void {
     this.stop();
+    this.stopOps();
   }
 
   private play(): void {
+    this.stopOps();
+    if (this.run.midStep) {
+      this.run.step();
+      this.record();
+    }
     if (!this.run.running) return;
     this.playing = true;
     this.notice = undefined;
@@ -115,6 +172,11 @@ export class RunStore {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
     this.playing = false;
+  }
+
+  private stopOps(): void {
+    if (this.opTimer !== undefined) clearInterval(this.opTimer);
+    this.opTimer = undefined;
   }
 
   private entry(): ConfigurationEntry {

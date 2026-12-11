@@ -4,11 +4,14 @@ import {
   BLANK,
   type Machine,
   type NotationId,
+  type Op,
   type Rule,
   type Run,
   descriptionNumber,
   notation,
   numberedLine,
+  opInstruction,
+  opsDone,
   standardDescription,
   statesOf,
   toFraktur,
@@ -27,86 +30,212 @@ function cellText(s: string): string {
 
 // ------------------------------------------------------------------ Turing's table
 
-export function TuringTable({ machine, active }: { machine: Machine; active: Rule | undefined }) {
+export function TuringTable({
+  machine,
+  next,
+  last,
+}: {
+  machine: Machine;
+  next: Rule | undefined;
+  last: Rule | undefined;
+}) {
   const rows = turingRows(machine);
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full border-collapse text-[15px]" aria-label="The machine in Turing’s notation">
         <thead className="font-sans text-xs text-muted-foreground">
           <tr className="border-b border-border">
-            <th scope="col" className="px-3 py-2 text-left font-semibold">m-config.</th>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">symbol</th>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">operations</th>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">final m-config.</th>
+            <th scope="col" className="w-12 px-2 py-2 text-left font-semibold">
+              <span className="sr-only">Step</span>
+            </th>
+            <th scope="col" className="px-2 py-2 text-left font-semibold sm:px-3">m-config.</th>
+            <th scope="col" className="px-2 py-2 text-left font-semibold sm:px-3">symbol</th>
+            <th scope="col" className="px-2 py-2 text-left font-semibold sm:px-3">operations</th>
+            <th scope="col" className="px-2 py-2 text-left font-semibold sm:px-3">final m-config.</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr
-              key={i}
-              data-active={row.rule === active ? "true" : undefined}
-              className={cn(row.rule === active && "bg-muted", row.state && i > 0 && "border-t border-border")}
-            >
-              <td className={cn("px-3 py-1 text-xl", row.rule === active && "border-l-4 border-l-primary")}>{row.state}</td>
-              <td className="px-3 py-1">{row.symbol}</td>
-              <td className="px-3 py-1">{row.operations}</td>
-              <td className="px-3 py-1 text-xl">{row.next}</td>
-            </tr>
-          ))}
+          {rows.map((row, i) => {
+            const isNext = row.rule === next;
+            const isLast = row.rule === last;
+            return (
+              <tr
+                key={i}
+                data-active={isNext ? "true" : undefined}
+                data-last={isLast ? "true" : undefined}
+                className={cn(isNext && "bg-muted", row.state && i > 0 && "border-t border-border")}
+              >
+                <td
+                  className={cn(
+                    "px-2 py-1 font-sans text-[11px] leading-tight font-semibold tracking-wide uppercase",
+                    isNext ? "border-l-4 border-l-primary text-primary" : "border-l-4 border-l-transparent",
+                    !isNext && isLast && "text-muted-foreground",
+                  )}
+                >
+                  {isNext && <span className="block">next</span>}
+                  {isLast && <span className="block font-normal text-muted-foreground">last</span>}
+                </td>
+                <td className="px-2 py-1 sm:px-3 text-xl">{row.state}</td>
+                <td className="px-2 py-1 sm:px-3">{row.symbol}</td>
+                <td className="px-2 py-1 sm:px-3">{row.operations}</td>
+                <td className="px-2 py-1 sm:px-3 text-xl">{row.next}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
 
+// ------------------------------------------------------------------ transition
+
+function sym(s: string): string {
+  return s === BLANK ? "None" : s;
+}
+
+function Fraktur({ name }: { name: string }) {
+  return <span className="font-serif text-lg">{toFraktur(name)}</span>;
+}
+
+/** "Next" and "Last step" lines: what is about to happen and what just did. */
+export function Transition({ run }: { run: Run }) {
+  const next = run.nextRule();
+  const last = run.last;
+  const done = run.opsDone;
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[17px]" data-testid="tm-transition">
+      <dt className="pt-0.5 font-sans text-xs font-semibold tracking-wide text-primary uppercase">Next</dt>
+      <dd data-testid="tm-next">
+        {next ? (
+          <>
+            {run.midStep ? "Continuing the row for " : "In "}
+            <Fraktur name={run.state} />, scanning {sym(run.rowScanned)}:{" "}
+            {next.ops.length === 0
+              ? "no operations"
+              : next.ops.map((op: Op, i) => (
+                  <span key={i}>
+                    {i > 0 && ", "}
+                    <span
+                      className={cn(
+                        i < done && "text-muted-foreground line-through",
+                        i === done && run.midStep && "font-semibold underline decoration-primary decoration-2 underline-offset-4",
+                      )}
+                    >
+                      {opInstruction(op)}
+                    </span>
+                  </span>
+                ))}
+            , then go to <Fraktur name={next.next} />.
+            {run.midStep && (
+              <span className="ml-2 font-sans text-sm text-muted-foreground">
+                (operation {done + 1} of {next.ops.length})
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="text-muted-foreground">
+            {run.status.kind === "error" ? run.status.message : "No row applies, so the machine has halted."}
+          </span>
+        )}
+      </dd>
+      <dt className="pt-0.5 font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">Last step</dt>
+      <dd data-testid="tm-last" className="text-muted-foreground">
+        {last ? (
+          <>
+            In <Fraktur name={last.from} />, scanning {sym(last.scanned)}: {opsDone(last.rule.ops)}, and{" "}
+            {last.rule.next === last.from ? "stayed in " : "went to "}
+            <Fraktur name={last.rule.next} />.
+          </>
+        ) : (
+          "None yet."
+        )}
+      </dd>
+    </dl>
+  );
+}
+
 // ------------------------------------------------------------------ tape
 
-export function Tape({ run, version }: { run: Run; version: number }) {
-  const width = 31;
+function badge(op: Op | undefined): string | undefined {
+  if (!op) return undefined;
+  if (op.kind === "move") return op.dir === "L" ? "← L" : op.dir === "R" ? "R →" : "N";
+  return op.kind === "erase" ? "E" : `P${op.symbol}`;
+}
+
+export function Tape({ run, version, smooth }: { run: Run; version: number; smooth: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
-  // Keep the scanned square in view, centred where the screen is narrow.
+  const marker = useRef<HTMLDivElement>(null);
+  const oneWay = run.machine.tape === "one-way";
+  const reach = 300;
+  let lo = oneWay ? 0 : Math.min(run.min, run.head) - 8;
+  let hi = Math.max(run.max, run.head) + 8;
+  hi = Math.max(hi, lo + 30);
+  lo = Math.max(lo, run.head - reach);
+  hi = Math.min(hi, run.head + reach);
+  const cells = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  const written = new Set(run.midStep ? [] : (run.last?.written ?? []));
+  const next = badge(run.nextOp());
+
+  // Slide the head marker to the scanned square and keep it in view.
   useEffect(() => {
     const box = scroller.current;
+    const head = marker.current;
     const cell = box?.querySelector<HTMLElement>("[aria-current]");
-    if (!box || !cell) return;
-    box.scrollLeft = cell.offsetLeft - box.offsetLeft - box.clientWidth / 2 + cell.clientWidth / 2;
-  }, [run, version]);
-  const oneWay = run.machine.tape === "one-way";
-  const lo = oneWay ? Math.max(0, run.head - Math.floor(width / 2)) : run.head - Math.floor(width / 2);
-  const cells = Array.from({ length: width }, (_, i) => lo + i);
+    if (!box || !head || !cell) return;
+    head.style.transform = `translateX(${cell.offsetLeft}px)`;
+    head.style.width = `${cell.offsetWidth}px`;
+    head.style.opacity = "1";
+    const target = cell.offsetLeft - box.clientWidth / 2 + cell.offsetWidth / 2;
+    box.scrollTo({ left: target, behavior: smooth ? "smooth" : "auto" });
+  }, [run, version, smooth]);
+
   return (
     <div>
       <div ref={scroller} className="overflow-x-auto pb-1">
-      <ol
-        aria-label="Tape around the head"
-        className="flex gap-1 font-mono text-[15px]"
-        data-testid="tm-tape"
-      >
-        {cells.map((pos) => {
-          const isHead = pos === run.head;
-          const eSquare = run.machine.figureSquares && pos % 2 !== 0;
-          return (
-            <li
-              key={pos}
-              aria-current={isHead ? "true" : undefined}
-              aria-label={`Square ${pos}${isHead ? ", scanned" : ""}: ${run.read(pos) === BLANK ? "blank" : run.read(pos)}`}
-              className={cn(
-                "flex h-10 w-8 shrink-0 items-center justify-center rounded-md sm:w-9",
-                eSquare ? "bg-muted" : "bg-card",
-                isHead ? "border-2 border-primary" : "border border-border",
-              )}
-            >
-              {cellText(run.read(pos))}
-            </li>
-          );
-        })}
-      </ol>
+        <div className="relative w-max pt-7">
+          <div
+            ref={marker}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 h-[calc(100%-0.25rem)] opacity-0 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out"
+          >
+            {next && (
+              <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 rounded-sm bg-primary px-1.5 font-sans text-[11px] leading-5 font-semibold whitespace-nowrap text-primary-foreground">
+                {next}
+              </span>
+            )}
+            <span className="absolute inset-x-0 bottom-0 h-10 rounded-md border-2 border-primary" />
+          </div>
+          <ol aria-label="Tape around the head" className="flex gap-1 font-mono text-[15px]" data-testid="tm-tape">
+            {cells.map((pos) => {
+              const isHead = pos === run.head;
+              const eSquare = run.machine.figureSquares && pos % 2 !== 0;
+              const symbol = run.read(pos);
+              return (
+                <li
+                  key={pos}
+                  data-pos={pos}
+                  data-written={written.has(pos) ? "true" : undefined}
+                  aria-current={isHead ? "true" : undefined}
+                  aria-label={`Square ${pos}${isHead ? ", scanned" : ""}${written.has(pos) ? ", just written" : ""}: ${symbol === BLANK ? "blank" : symbol}`}
+                  className={cn(
+                    "flex h-10 w-8 shrink-0 items-center justify-center rounded-md border border-border sm:w-9",
+                    written.has(pos) ? "bg-primary/15 font-semibold" : eSquare ? "bg-muted" : "bg-card",
+                  )}
+                >
+                  {cellText(symbol)}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
-      {run.machine.figureSquares && (
-        <p className="mt-2 font-sans text-xs text-muted-foreground">
-          Shaded squares are Turing’s E-squares, kept for working marks; figures go on the F-squares between them.
-        </p>
-      )}
+      <p className="mt-2 font-sans text-xs text-muted-foreground">
+        The outlined square is the scanned one; its label is the next operation.{" "}
+        {written.size > 0 && "Tinted squares were written by the last step. "}
+        {run.machine.figureSquares &&
+          "Shaded squares are Turing’s E-squares, kept for working marks; figures go on the F-squares between them."}
+      </p>
     </div>
   );
 }

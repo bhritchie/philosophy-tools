@@ -4,6 +4,8 @@ const SD = "DADDCRDAA;DAADDRDAAA;DAAADDCCRDAAAA;DAAAADDRDA;";
 
 test.describe("Turing machine", () => {
   test.beforeEach(async ({ page }) => {
+    // Reduced motion: one click is one whole row, with no animation.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/tools/turing-machine");
     // Wait for hydration: the table highlights the rule about to apply.
     await expect(page.locator("tr[data-active]")).toHaveCount(1);
@@ -82,4 +84,43 @@ test.describe("Turing machine", () => {
     await page.keyboard.press("Space");
     await expect(page.getByTestId("tm-steps")).toHaveText("1");
   });
+
+  test("says what happens next and what the last step did", async ({ page }) => {
+    await expect(page.getByTestId("tm-next")).toHaveText("In 𝔟, scanning None: print 0, move right, then go to 𝔠.");
+    await expect(page.getByTestId("tm-last")).toHaveText("None yet.");
+    await page.getByRole("button", { name: "Step", exact: true }).click();
+    await expect(page.getByTestId("tm-last")).toHaveText("In 𝔟, scanning None: printed 0, moved right, and went to 𝔠.");
+    await expect(page.getByTestId("tm-next")).toHaveText("In 𝔠, scanning None: move right, then go to 𝔢.");
+    await expect(page.locator('[data-pos="0"]')).toHaveAttribute("data-written", "true");
+    await expect(page.locator("tr[data-last]")).toContainText("P0, R");
+    await expect(page.locator("tr[data-active]")).toContainText("𝔠");
+  });
+
+  test("steps one operation at a time", async ({ page }) => {
+    await page.getByRole("combobox", { name: "Example" }).selectOption("turing-first-compact");
+    await page.getByRole("radio", { name: "Operation" }).check();
+    const next = page.getByRole("button", { name: "Next operation" });
+    await next.click(); // P0: a one-operation row
+    await next.click(); // first R of R, R, P1
+    await expect(page.getByTestId("tm-next")).toContainText("operation 2 of 3");
+    await expect(page.getByTestId("tm-steps")).toHaveText("1");
+    await next.click();
+    await next.click();
+    await expect(page.getByTestId("tm-steps")).toHaveText("2");
+    await expect(page.getByTestId("tm-last")).toContainText("printed 1");
+  });
+});
+
+test("animates a row with several operations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/tools/turing-machine");
+  await expect(page.locator("tr[data-active]")).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Example" }).selectOption("turing-first-compact");
+  const step = page.getByRole("button", { name: "Step", exact: true });
+  await step.click();
+  await expect(page.getByTestId("tm-steps")).toHaveText("1");
+  await step.click();
+  await expect(page.getByTestId("tm-next")).toContainText("of 3");
+  await expect(page.getByTestId("tm-steps")).toHaveText("2");
+  await expect(page.getByTestId("tm-last")).toHaveText("In 𝔟, scanning 0: moved right, moved right, printed 1, and stayed in 𝔟.");
 });

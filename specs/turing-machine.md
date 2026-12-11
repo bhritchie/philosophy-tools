@@ -94,8 +94,17 @@ direction means no move; `l`/`r` directions; `;` comments; a trailing `!`
 - A target that can't express a machine says why (e.g. a symbol with a space).
 
 ## Behaviour
-- One step applies one rule (all of its operations).
-- Step back restores the previous configuration exactly.
+- One step applies one rule (all of its operations). Stepping by operation
+  performs one print, erase or move at a time; the step completes (m-config
+  changes, step count increases) after the row's last operation.
+- Stepping by row animates rows with several operations, one operation about
+  every 180 ms (not under reduced motion). Pressing Step again finishes the row.
+- The page always says what comes next ("In 𝔠, scanning None: move right, then
+  go to 𝔢.") and what the last step did ("In 𝔟, scanning None: printed 0, moved
+  right, and went to 𝔠."). The table marks both rows; the tape marks squares
+  the last step wrote, slides the head, and labels it with the next operation.
+- Step back restores the previous configuration exactly; mid-row, it returns to
+  the start of the row.
 - The sequence computed so far: with F/E on, the figures (`0`, `1`) on the
   F-squares (even squares from the start), left to right, skipping squares
   holding other symbols, up to the first blank F-square.

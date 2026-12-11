@@ -16,8 +16,8 @@ import {
 import { Button } from "@philosophy-tools/ui";
 import { ToolHeader } from "~/components/tool-header";
 import { manifest } from "./manifest";
-import { ConfigurationLog, NotationHelp, Tape, Translations, TuringTable } from "./parts";
-import { RunStore, type Speed } from "./run-store";
+import { ConfigurationLog, NotationHelp, Tape, Transition, Translations, TuringTable } from "./parts";
+import { RunStore, type Speed, type StepMode } from "./run-store";
 import { decodeShare, encodeShare } from "./share";
 import type { Route } from "./+types/route";
 
@@ -64,6 +64,15 @@ export default function TuringMachine() {
   }, [machine, store]);
 
   useEffect(() => () => store.dispose(), [store]);
+
+  // Respect reduced motion: no animated operations.
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => store.setAnimate(!query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, [store]);
 
   // Open a shared machine from the URL fragment.
   useEffect(() => {
@@ -207,6 +216,7 @@ export default function TuringMachine() {
               id="tm-source"
               className="mt-1 block min-h-64 w-full rounded-md border border-input bg-card p-3 font-mono text-sm leading-relaxed"
               spellCheck={false}
+              wrap="off"
               autoCapitalize="off"
               autoCorrect="off"
               value={source}
@@ -230,7 +240,7 @@ export default function TuringMachine() {
           <div>
             <p className={label}>In Turing’s notation</p>
             <div className="mt-1">
-              <TuringTable machine={machine} active={run.nextRule()} />
+              <TuringTable machine={machine} next={run.nextRule()} last={run.last?.rule} />
             </div>
           </div>
         </div>
@@ -241,15 +251,18 @@ export default function TuringMachine() {
           Run
         </h2>
         <div className="mt-4">
-          <Tape run={run} version={version} />
+          <Tape run={run} version={version} smooth={!store.playing || (store.speed !== "max" && store.speed <= 5)} />
         </div>
-        <p className="mt-4 font-sans text-[15px] text-muted-foreground" role="status" data-testid="tm-status">
+        <div className="mt-4">
+          <Transition run={run} />
+        </div>
+        <p className="mt-3 font-sans text-[15px] text-muted-foreground" role="status" data-testid="tm-status">
           m-configuration{" "}
           <strong className="font-serif text-lg text-foreground">{toFraktur(run.state)}</strong>, scanning{" "}
           <strong className="text-foreground">{scanned === BLANK ? "None" : scanned}</strong>, step{" "}
           <span data-testid="tm-steps">{run.steps}</span>
-          {run.status.kind === "halted" ? ` (halted: ${run.status.reason})` : ""}
-          {run.status.kind === "error" ? ` (stopped: ${run.status.message})` : ""}
+          {run.status.kind === "halted" ? " (halted)" : ""}
+          {run.status.kind === "error" ? " (stopped)" : ""}
         </p>
         {machine.figureSquares && (
           <p className="mt-1 font-sans text-[15px]">
@@ -269,7 +282,7 @@ export default function TuringMachine() {
             Step back
           </Button>
           <Button disabled={!run.running} onClick={() => store.step()}>
-            Step
+            {store.mode === "operation" ? "Next operation" : "Step"}
           </Button>
           <Button variant="outline" disabled={!run.running && !store.playing} onClick={() => store.toggle()}>
             {store.playing ? "Pause" : "Run"}
@@ -277,7 +290,25 @@ export default function TuringMachine() {
           <Button variant="ghost" onClick={() => store.reset()}>
             Reset
           </Button>
-          <label className="ml-auto flex flex-col gap-1">
+          <fieldset className="ml-auto flex flex-col gap-1">
+            <legend className={label}>Step by</legend>
+            <div className="flex min-h-11 items-center gap-4 font-sans text-[15px]">
+              {(["row", "operation"] as StepMode[]).map((m) => (
+                <label key={m} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="tm-step-mode"
+                    value={m}
+                    checked={store.mode === m}
+                    onChange={() => store.setMode(m)}
+                    className="accent-primary"
+                  />
+                  {m === "row" ? "Row" : "Operation"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="flex flex-col gap-1">
             <span className={label}>Speed</span>
             <select
               className={select}
@@ -293,7 +324,9 @@ export default function TuringMachine() {
           </label>
         </div>
         <p className="mt-2 font-sans text-xs text-muted-foreground">
-          Keyboard: Space steps, Shift+Space steps back, Enter runs or pauses.
+          Step by row performs a whole row of the table, animating rows with several operations; step by
+          operation performs one print, erase or move at a time. Keyboard: Space steps, Shift+Space steps back,
+          Enter runs or pauses.
         </p>
         <ConfigurationLog log={store.log} />
       </section>
