@@ -25,6 +25,7 @@ something the next session needs, propose an edit to this file in your PR.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
 - packages/ui: shared components and design tokens.
 - packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
+- apps/web/test: Vitest unit tests for app code; apps/web/e2e: Playwright.
 - specs/: one spec per tool, written by Brendan. specs/_template.md is the format.
 - docs/: decisions and runbooks.
 
@@ -79,6 +80,8 @@ something the next session needs, propose an edit to this file in your PR.
   after-deploy scheduled task once (never on retry).
 - Secrets come from GitHub Actions secrets or Worker secrets. Never commit them.
 - Pin every third-party action to a full commit SHA.
+- Never use `pull_request_target` to check out or run PR code; the repo is
+  public and that trigger exposes secrets to untrusted code.
 
 ## Automated tasks
 - May open issues and PRs. Must never merge, approve, deploy, change
