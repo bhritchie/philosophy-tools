@@ -6,10 +6,10 @@ export function ToolCard({ tool }: { tool: ToolManifest }) {
     <li>
       <Link
         to={`/tools/${tool.slug}`}
-        className="block rounded-lg border border-neutral-200 p-4 hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-neutral-800 dark:hover:border-neutral-600"
+        className="flex h-full flex-col gap-2 rounded-md border border-border bg-card p-5 text-card-foreground transition-colors hover:border-primary"
       >
-        <h3 className="font-semibold">{tool.title}</h3>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{tool.description}</p>
+        <h3 className="text-[1.15rem] font-semibold">{tool.title}</h3>
+        <p className="text-base leading-normal text-muted-foreground">{tool.description}</p>
       </Link>
     </li>
   );

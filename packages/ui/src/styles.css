@@ -1,0 +1,89 @@
+/*
+ * Philosophy Tools design tokens: "journal" direction.
+ * Source Serif 4 for headings and reading text, Inter for controls and labels,
+ * warm paper ground, ink-blue accent. Light and dark follow the system setting.
+ *
+ * Import once from the app's CSS, after `@import "tailwindcss"`.
+ */
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/source-serif-4/opsz-italic.css";
+@import "@fontsource-variable/inter/index.css";
+
+:root {
+  --background: #faf8f3;
+  --foreground: #1c1b19;
+  --card: #ffffff;
+  --card-foreground: #1c1b19;
+  --muted: #f1ede4;
+  --muted-foreground: #5e5a52;
+  --border: #e2ddd1;
+  --input: #d6d0c2;
+  --primary: #1f3a68;
+  --primary-foreground: #ffffff;
+  --accent: #1f3a68;
+  --success: #1f5e3a;
+  --destructive: #9b2c2c;
+  --ring: #1f3a68;
+  --radius: 6px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #15171b;
+    --foreground: #ece8df;
+    --card: #1c1f24;
+    --card-foreground: #ece8df;
+    --muted: #23272d;
+    --muted-foreground: #a8a296;
+    --border: #2e3138;
+    --input: #3a3e46;
+    --primary: #9db8ea;
+    --primary-foreground: #0f1420;
+    --accent: #9db8ea;
+    --success: #8fd1a6;
+    --destructive: #f0a3a3;
+    --ring: #9db8ea;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-serif);
+    font-size: 112.5%; /* 18px reading size */
+    line-height: 1.6;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

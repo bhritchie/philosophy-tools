@@ -22,24 +22,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body className="flex min-h-screen flex-col bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
+      <body className="flex min-h-screen flex-col bg-background text-foreground">
+        <a href="#main" className="sr-only font-sans focus:not-sr-only focus:absolute focus:bg-background focus:p-2">
           Skip to content
         </a>
-        <header className="border-b border-neutral-200 dark:border-neutral-800">
-          <nav aria-label="Main" className="mx-auto flex max-w-4xl items-center justify-between p-4">
-            <Link to="/" className="font-semibold">
+        <header className="border-b border-border">
+          <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4 font-sans text-[15px] sm:px-8">
+            <Link to="/" className="font-serif text-xl font-semibold">
               Philosophy Tools
             </Link>
-            <NavLink to="/tools" className={({ isActive }) => (isActive ? "underline underline-offset-4" : "")}>
+            <NavLink to="/tools" className={({ isActive }) =>
+                isActive ? "text-foreground underline underline-offset-4" : "text-muted-foreground hover:text-foreground"
+              }>
               Tools
             </NavLink>
           </nav>
         </header>
-        <main id="main" className="mx-auto w-full max-w-4xl flex-1 p-4 py-8">
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 sm:px-8 sm:py-14">
           {children}
         </main>
-        <footer className="border-t border-neutral-200 p-4 text-center text-sm text-neutral-500 dark:border-neutral-800">
+        <footer className="border-t border-border px-6 py-5 text-center font-sans text-sm text-muted-foreground">
           Philosophy Tools
         </footer>
         <ScrollRestoration />
@@ -71,10 +73,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">{message}</h1>
+      <h1 className="text-4xl font-semibold leading-tight">{message}</h1>
       <p className="mt-3">{details}</p>
       <p className="mt-6">
-        <Link to="/" className="underline underline-offset-4">
+        <Link to="/" className="text-primary underline underline-offset-4">
           Go to the home page
         </Link>
       </p>
