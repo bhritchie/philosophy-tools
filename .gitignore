@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Local secrets (Wrangler and env files)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+
+# Build and tool output
+build/
+dist/
+.wrangler/
+.react-router/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# OS and editor
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
