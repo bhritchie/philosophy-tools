@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { ConstructionNotice } from "~/components/construction-notice";
 import { ToolCard } from "~/components/tool-card";
 import { tools } from "~/tools/registry";
@@ -38,11 +37,6 @@ export default function Home() {
             <ToolCard key={t.slug} tool={t} />
           ))}
         </ul>
-        <p className="mt-5 font-sans">
-          <Link to="/tools" className="prose-link">
-            All tools
-          </Link>
-        </p>
       </section>
     </div>
   );

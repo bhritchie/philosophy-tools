@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 const tools = [{ slug: "turing-machine", title: "Turing machine" }];
 
-test("home page lists tools", async ({ page }) => {
+test("home page lists the tool, with no tools or all-tools links", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Philosophy Tools" })).toBeVisible();
-  await page.getByRole("link", { name: "All tools" }).click();
-  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.getByRole("link", { name: /Turing machine/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^(Tools|All tools)$/ })).toHaveCount(0);
 });
 
 test("home page says the site is under construction", async ({ page }) => {

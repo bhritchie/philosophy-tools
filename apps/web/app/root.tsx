@@ -3,7 +3,6 @@ import {
   Link,
   Links,
   Meta,
-  NavLink,
   Outlet,
   Scripts,
   ScrollRestoration,
@@ -31,14 +30,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link to="/" className="text-2xl font-bold tracking-[-0.01em] text-band-foreground hover:opacity-90">
               Philosophy Tools
             </Link>
-            <NavLink
-              to="/tools"
-              className={({ isActive }) =>
-                `small-caps-title text-lg text-band-foreground ${isActive ? "underline underline-offset-4" : "opacity-85 hover:opacity-100"}`
-              }
-            >
-              Tools
-            </NavLink>
           </nav>
         </header>
         <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 sm:px-8 sm:py-12">
