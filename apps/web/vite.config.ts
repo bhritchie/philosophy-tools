@@ -10,8 +10,8 @@ export default defineConfig({
     reactRouter(),
   ],
   define: {
-    // Release identifier: the commit SHA in CI, "dev" locally.
-    __APP_VERSION__: JSON.stringify(process.env.GITHUB_SHA ?? "dev"),
+    // Release identifier: APP_VERSION or the commit SHA in CI, "dev" locally.
+    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? process.env.GITHUB_SHA ?? "dev"),
   },
   resolve: {
     tsconfigPaths: true,

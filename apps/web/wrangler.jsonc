@@ -3,7 +3,7 @@
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  *
  * Deploys run from GitHub Actions only (see CLAUDE.md).
- * D1 bindings are added in Phase 3; the custom domain once it is chosen.
+ * D1 bindings are added in Phase 3.
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
@@ -13,5 +13,8 @@
 	"observability": {
 		"enabled": true
 	},
-	"upload_source_maps": true
+	"upload_source_maps": true,
+	"routes": [
+		{ "pattern": "philosophy.tools", "custom_domain": true }
+	]
 }

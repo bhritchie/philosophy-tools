@@ -1,0 +1,80 @@
+name: deploy
+
+# Production deploy: every push to master (i.e. every merged PR).
+# Sentry release + source maps (Phase 4) and the after-deploy scheduled task
+# (Phase 5) are added here later. D1 migrations arrive with Phase 3.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deploys at once, and never cancel one halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  SITE_URL: https://philosophy.tools
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://philosophy.tools
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter web build
+      - name: Deploy to Cloudflare
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy --message "Deploy ${GITHUB_SHA::7}"
+
+  smoke:
+    name: smoke test (production)
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Wait for the new version to serve
+        run: |
+          for i in $(seq 1 30); do
+            v=$(curl -fsS "$SITE_URL/api/health" | jq -r .version || true)
+            [ "$v" = "$GITHUB_SHA" ] && exit 0
+            echo "Serving version '$v', waiting for $GITHUB_SHA"; sleep 10
+          done
+          echo "Production never reported version $GITHUB_SHA"; exit 1
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Playwright against production
+        env:
+          E2E_BASE_URL: ${{ env.SITE_URL }}
+        run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-production
+          path: apps/web/playwright-report
+          retention-days: 7
