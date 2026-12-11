@@ -4,7 +4,8 @@
     "test/**/*",
     "app/tools/types.ts",
     "app/tools/registry.ts",
-    "app/tools/*/manifest.ts"
+    "app/tools/*/manifest.ts",
+    "app/tools/*/share.ts"
   ],
   "compilerOptions": {
     "composite": true,

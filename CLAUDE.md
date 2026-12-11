@@ -38,7 +38,10 @@ something the next session needs, propose an edit to this file in your PR.
 ## Where you can run what
 - Agent sessions (cloud or local): install, typecheck, lint, unit tests, build.
 - Playwright e2e may not be runnable in cloud sessions (browser downloads can
-  be blocked). If it is not, rely on the preview workflow's e2e job in CI.
+  be blocked). Claude cloud containers have Chromium preinstalled: run e2e
+  with a throwaway config that spreads playwright.config.ts and sets
+  `use.launchOptions.executablePath` to `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`
+  (don't commit it). Otherwise rely on the preview workflow's e2e job in CI.
 - Cloud sessions cannot reach the Cloudflare or Sentry APIs directly.
   Use the connected Claude connectors for read access, or GitHub Actions.
 
