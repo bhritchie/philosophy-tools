@@ -9,6 +9,8 @@ export interface ToolManifest {
   /** One line, shown in the directory. */
   description: string;
   tier: "free" | "pro";
+  /** "building" shows an under-construction notice on the card and the page. */
+  status: "building" | "ready";
   /** Version of this tool's saved-item payload schema. */
   savedItemSchemaVersion: number;
 }

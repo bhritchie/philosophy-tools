@@ -3,7 +3,6 @@ import {
   Link,
   Links,
   Meta,
-  NavLink,
   Outlet,
   Scripts,
   ScrollRestoration,
@@ -26,23 +25,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <a href="#main" className="sr-only font-sans focus:not-sr-only focus:absolute focus:bg-background focus:p-2">
           Skip to content
         </a>
-        <header className="border-b border-border">
-          <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4 font-sans text-[15px] sm:px-8">
-            <Link to="/" className="font-serif text-xl font-semibold">
+        <header className="masthead">
+          <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 pt-6 pb-10 sm:px-8">
+            <Link to="/" className="text-2xl font-bold tracking-[-0.01em] text-band-foreground hover:opacity-90">
               Philosophy Tools
             </Link>
-            <NavLink to="/tools" className={({ isActive }) =>
-                isActive ? "text-foreground underline underline-offset-4" : "text-muted-foreground hover:text-foreground"
-              }>
-              Tools
-            </NavLink>
           </nav>
         </header>
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 sm:px-8 sm:py-14">
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 sm:px-8 sm:py-12">
           {children}
         </main>
-        <footer className="border-t border-border px-6 py-5 text-center font-sans text-sm text-muted-foreground">
-          <p>Philosophy Tools</p>
+        <footer className="mx-auto w-full max-w-5xl px-6 pt-4 pb-8 text-center font-sans text-[15px] text-muted-foreground sm:px-8">
+          <div className="ornament mb-4" aria-hidden="true">
+            &#x2767;
+          </div>
+          <p data-testid="creator-credit">
+            Made by{" "}
+            <a href="https://bhritchie.com" className="prose-link">
+              Brendan Ritchie
+            </a>
+          </p>
           <p className="mt-1" data-testid="privacy-note">
             No cookies and no accounts. We count anonymous page views with Cloudflare Web Analytics.
           </p>
@@ -76,10 +78,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <div>
-      <h1 className="text-4xl font-semibold leading-tight">{message}</h1>
+      <h1 className="text-4xl leading-tight font-bold">{message}</h1>
       <p className="mt-3">{details}</p>
       <p className="mt-6">
-        <Link to="/" className="text-primary underline underline-offset-4">
+        <Link to="/" className="prose-link">
           Go to the home page
         </Link>
       </p>

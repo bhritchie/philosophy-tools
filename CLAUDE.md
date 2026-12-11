@@ -66,8 +66,12 @@ something the next session needs, propose an edit to this file in your PR.
 - Local dev and tests use a local D1 (via the Cloudflare Vite plugin), never
   the remote databases.
 - Accessibility: keyboard usable, labelled controls, works in light and dark.
-- Design ("journal"): Source Serif 4 for headings and reading text (the
-  default), `font-sans` (Inter) for controls, labels and navigation. Colours
+- Design ("paper", after bhritchie.com): Gentium Plus for headings and
+  reading text (the default), `font-sans` (Alegreya Sans) for controls and
+  labels. Maroon accent and masthead band (`bg-band`), cream paper ground,
+  small-caps section titles (`small-caps-title`), `prose-link` for links in
+  running text. Tools that aren't finished set `status: "building"` in their
+  manifest, which shows an under-construction notice. Colours
   only through tokens (`bg-background`, `text-muted-foreground`,
   `border-border`, `bg-primary`…), never raw Tailwind palette colours or
   `dark:` overrides; tokens switch with the system light/dark setting.
