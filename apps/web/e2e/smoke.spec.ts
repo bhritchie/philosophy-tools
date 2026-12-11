@@ -13,6 +13,11 @@ test("home page lists tools", async ({ page }) => {
   await expect(page).toHaveURL(/\/tools$/);
 });
 
+test("footer states the privacy position", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("privacy-note")).toContainText("No cookies");
+});
+
 test("directory links to every tool", async ({ page }) => {
   await page.goto("/tools");
   for (const t of tools) {

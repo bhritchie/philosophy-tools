@@ -42,7 +42,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <footer className="border-t border-border px-6 py-5 text-center font-sans text-sm text-muted-foreground">
-          Philosophy Tools
+          <p>Philosophy Tools</p>
+          <p className="mt-1" data-testid="privacy-note">
+            No cookies and no accounts. We count anonymous page views with Cloudflare Web Analytics.
+          </p>
         </footer>
         <ScrollRestoration />
         <Scripts />
