@@ -63,7 +63,8 @@ something the next session needs, propose an edit to this file in your PR.
   or `.dev.vars`.
 
 ## Workflow
-- Work on a branch; open a PR; never push to main.
+- The default branch is `master` (not `main`).
+- Work on a branch; open a PR; never push to master.
 - After opening a PR, wait for CI and fix failures until all checks are green.
 - If stuck after 3 attempts, comment what you tried on the issue or PR, label
   it `needs-brendan`, and stop.
@@ -75,7 +76,7 @@ something the next session needs, propose an edit to this file in your PR.
   database only when the PR changes the schema), Cloudflare preview for the
   PR, Playwright against the preview URL; delete the preview and any per-PR
   database on PR close.
-- deploy.yml (push to main): `wrangler d1 migrations apply DB --remote`, wrangler deploy, Sentry release
+- deploy.yml (push to master): `wrangler d1 migrations apply DB --remote`, wrangler deploy, Sentry release
   (release = commit SHA) + source maps, production smoke test, call the
   after-deploy scheduled task once (never on retry).
 - Secrets come from GitHub Actions secrets or Worker secrets. Never commit them.
