@@ -1,49 +1,57 @@
 /*
- * Philosophy Tools design tokens: "journal" direction.
- * Source Serif 4 for headings and reading text, Inter for controls and labels,
- * warm paper ground, ink-blue accent. Light and dark follow the system setting.
+ * Philosophy Tools design tokens: "paper" direction, after bhritchie.com.
+ * Gentium Plus for headings and reading text (it covers polytonic Greek),
+ * Alegreya Sans for controls and labels, cream paper ground, maroon accent
+ * and a maroon masthead band. Light and dark follow the system setting.
  *
  * Import once from the app's CSS, after `@import "tailwindcss"`.
  */
-@import "@fontsource-variable/source-serif-4/opsz.css";
-@import "@fontsource-variable/source-serif-4/opsz-italic.css";
-@import "@fontsource-variable/inter/index.css";
+@import "@fontsource/gentium-plus/400.css";
+@import "@fontsource/gentium-plus/400-italic.css";
+@import "@fontsource/gentium-plus/700.css";
+@import "@fontsource/alegreya-sans/400.css";
+@import "@fontsource/alegreya-sans/500.css";
+@import "@fontsource/alegreya-sans/700.css";
 
 :root {
-  --background: #faf8f3;
-  --foreground: #1c1b19;
-  --card: #ffffff;
-  --card-foreground: #1c1b19;
-  --muted: #f1ede4;
-  --muted-foreground: #5e5a52;
-  --border: #e2ddd1;
-  --input: #d6d0c2;
-  --primary: #1f3a68;
-  --primary-foreground: #ffffff;
-  --accent: #1f3a68;
+  --background: #fbf8f3;
+  --foreground: #2e2a29;
+  --card: #fffdf9;
+  --card-foreground: #2e2a29;
+  --muted: #f3eee5;
+  --muted-foreground: #6b5f5f;
+  --border: #e6dfd3;
+  --input: #d8cfc1;
+  --primary: #800000;
+  --primary-foreground: #fbf8f3;
+  --accent: #800000;
+  --band: #800000;
+  --band-foreground: #fbf8f3;
   --success: #1f5e3a;
   --destructive: #9b2c2c;
-  --ring: #1f3a68;
-  --radius: 6px;
+  --ring: #800000;
+  --radius: 4px;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #15171b;
-    --foreground: #ece8df;
-    --card: #1c1f24;
-    --card-foreground: #ece8df;
-    --muted: #23272d;
-    --muted-foreground: #a8a296;
-    --border: #2e3138;
-    --input: #3a3e46;
-    --primary: #9db8ea;
-    --primary-foreground: #0f1420;
-    --accent: #9db8ea;
+    --background: #1a1416;
+    --foreground: #f3ede4;
+    --card: #221a1c;
+    --card-foreground: #f3ede4;
+    --muted: #2a2023;
+    --muted-foreground: #b3a6a2;
+    --border: #3a2d30;
+    --input: #4a3a3d;
+    --primary: #e2705f;
+    --primary-foreground: #1a1416;
+    --accent: #e2705f;
+    --band: #4a0a12;
+    --band-foreground: #fbf8f3;
     --success: #8fd1a6;
     --destructive: #f0a3a3;
-    --ring: #9db8ea;
+    --ring: #e2705f;
     color-scheme: dark;
   }
 }
@@ -60,12 +68,14 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-ring: var(--ring);
   --radius-md: var(--radius);
-  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Gentium Plus", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-sans: "Alegreya Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -73,7 +83,7 @@
   html {
     font-family: var(--font-serif);
     font-size: 112.5%; /* 18px reading size */
-    line-height: 1.6;
+    line-height: 1.55;
     background: var(--background);
     color: var(--foreground);
   }
@@ -85,5 +95,57 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Small-caps section label, as on bhritchie.com. */
+  .small-caps-title {
+    font-variant: small-caps;
+    letter-spacing: 0.06em;
+    font-weight: 400;
+  }
+
+  /* Links in running text: no underline at rest, one draws in on hover. */
+  .prose-link {
+    color: var(--primary);
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.25s ease;
+  }
+  .prose-link:hover,
+  .prose-link:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* Fleuron between sections. */
+  .ornament {
+    text-align: center;
+    color: var(--primary);
+    font-size: 1.3rem;
+    opacity: 0.8;
+  }
+
+  /* Masthead band with a slanted lower edge. */
+  .masthead {
+    background: var(--band);
+    color: var(--band-foreground);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 22px));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 0.6s ease both;
+    }
+    .rise-delay {
+      animation-delay: 0.12s;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }

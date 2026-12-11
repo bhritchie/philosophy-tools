@@ -24,7 +24,7 @@ export default function TuringMachine() {
     <div>
       <ToolHeader tool={manifest} />
       <p className="mb-5 text-muted-foreground">
-        Placeholder: the two-state busy beaver, starting on a blank tape.
+        A first sketch: the two-state busy beaver, starting on a blank tape.
       </p>
       <ol aria-label="Tape around the head" className="flex gap-1.5 font-mono">
         {cells.map((cell) => (

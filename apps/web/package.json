@@ -14,8 +14,6 @@
     "postinstall": "wrangler types"
   },
   "dependencies": {
-    "@philosophy-tools/engine-event-calendar": "workspace:*",
-    "@philosophy-tools/engine-logic-proof": "workspace:*",
     "@philosophy-tools/engine-turing-machine": "workspace:*",
     "@philosophy-tools/ui": "workspace:*",
     "isbot": "5.2.5",
