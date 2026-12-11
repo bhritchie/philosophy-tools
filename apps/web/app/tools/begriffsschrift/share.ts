@@ -2,11 +2,16 @@
  * Share links: the formula travels in the URL fragment, compressed, so nothing
  * is stored on a server.
  *
- *   #f=<base64url(deflate-raw(JSON {f: formula, j: judgement stroke}))>
+ *   #f=<base64url(deflate-raw(JSON {f: formula, j: judgement stroke, p: notation}))>
+ *
+ * Links made before the notation choice existed have no `p` and open in 1879.
  */
+import type { Profile } from "@philosophy-tools/engine-begriffsschrift";
+
 export interface Shared {
   formula: string;
   asserted: boolean;
+  profile: Profile;
 }
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
@@ -26,7 +31,7 @@ function fromBase64Url(text: string): Uint8Array {
 }
 
 export async function encodeShare(shared: Shared): Promise<string> {
-  const json = JSON.stringify({ f: shared.formula, j: shared.asserted });
+  const json = JSON.stringify({ f: shared.formula, j: shared.asserted, p: shared.profile });
   const packed = await pipe(new TextEncoder().encode(json), new CompressionStream("deflate-raw"));
   return `f=${toBase64Url(packed)}`;
 }
@@ -39,9 +44,9 @@ export async function decodeShare(fragment: string): Promise<Shared | undefined>
     const bytes = await pipe(fromBase64Url(match[1] as string), new DecompressionStream("deflate-raw"));
     const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (typeof data !== "object" || data === null) return undefined;
-    const { f, j } = data as { f?: unknown; j?: unknown };
+    const { f, j, p } = data as { f?: unknown; j?: unknown; p?: unknown };
     if (typeof f !== "string" || f.length > 2000) return undefined;
-    return { formula: f, asserted: j !== false };
+    return { formula: f, asserted: j !== false, profile: p === "1893" ? "1893" : "1879" };
   } catch {
     return undefined;
   }

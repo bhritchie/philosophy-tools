@@ -108,7 +108,7 @@ describe("parseModern", () => {
     ["∀x", "Expected a formula after the quantifier.", 3],
     ["¬", "Expected a formula after the negation sign.", 2],
     ["F = a", "Identity holds between names, written with lower-case letters: a = b.", 1],
-    ["a = (b)", "Expected a name after the identity sign but found “(”.", 5],
+    ["a = (b)", "Expected a name or an extension {x : …} but found “(”.", 5],
     ["f(c", "Expected a closing bracket before the end.", 4],
     ["→ P", "Unexpected “→”.", 1],
   ])("reports %j clearly", (input, message, column) => {

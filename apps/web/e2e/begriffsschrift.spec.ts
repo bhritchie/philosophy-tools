@@ -68,6 +68,54 @@ test.describe("Begriffsschrift", () => {
     );
   });
 
+  test("edits the diagram from the keyboard, with undo", async ({ page }) => {
+    const tidy = page.getByTestId("bs-tidy");
+    await page.locator('[role="treeitem"][tabindex="0"]').focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("n");
+    await expect(tidy).toHaveText("∀a f(a) → ¬f(c)");
+    // Focus stays in the diagram, on the edited part.
+    await expect(page.locator('[role="treeitem"][tabindex="0"]')).toBeFocused();
+    await expect(page.getByTestId("bs-selected")).toContainText("negation stroke: not f of c");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(tidy).toHaveText("∀a f(a) → f(c)");
+    await page.getByRole("button", { name: "Redo" }).click();
+    await expect(tidy).toHaveText("∀a f(a) → ¬f(c)");
+  });
+
+  test("the toolbar edits the selected part, and a part can be retyped", async ({ page }) => {
+    const tidy = page.getByTestId("bs-tidy");
+    await page.locator('[data-node="0.0"]').click();
+    await page.getByRole("button", { name: "Add condition" }).click();
+    await expect(tidy).toHaveText("∀a f(a) → p → f(c)");
+    await page.keyboard.press("Enter");
+    const part = page.getByTestId("bs-part");
+    await expect(part).toHaveValue("p");
+    await part.fill("g(c) ∧ h");
+    await part.press("Enter");
+    await expect(tidy).toHaveText("∀a f(a) → g(c) ∧ h → f(c)");
+  });
+
+  test("draws Grundgesetze value-ranges and compares the two notations", async ({ page }) => {
+    await page.getByRole("combobox", { name: "Example" }).selectOption("gg-v");
+    await expect(page.getByTestId("bs-profile")).toHaveValue("1893");
+    await expect(page.getByTestId("bs-diagram")).toContainText("ἐ");
+    await expect(page.getByTestId("bs-latex")).toContainText("\\usepackage{grundgesetze}");
+    await page.getByRole("checkbox", { name: "Show both notations" }).check();
+    // Value-ranges have no 1879 form, so the other side explains why.
+    await expect(page.getByTestId("bs-compare")).toContainText("belong to Grundgesetze");
+    await page.getByRole("combobox", { name: "Example" }).selectOption("gg-contraposition");
+    await expect(page.getByTestId("bs-diagram-other")).toBeVisible();
+    await expect(page.getByTestId("bs-differences")).toContainText("truth-value");
+  });
+
+  test("reads a formula from begriff LaTeX", async ({ page }) => {
+    await page.getByTestId("bs-latex-in").fill("\\[ \\BGassert \\BGconditional{\\BGterm{b}}{\\BGnot \\BGterm{a}} \\]");
+    await page.getByRole("button", { name: "Read LaTeX" }).click();
+    await expect(page.getByTestId("bs-tidy")).toHaveText("b → ¬a");
+    await expect(page.getByTestId("bs-message")).toContainText("Read the formula from LaTeX");
+  });
+
   test("share links reopen the formula", async ({ page, context, browserName }) => {
     test.skip(browserName !== "chromium", "clipboard permissions");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

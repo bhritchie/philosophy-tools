@@ -1,7 +1,9 @@
 # Begriffsschrift  (slug: begriffsschrift)
 
 Proposal: "Begriffsschrift renderer: proposal" (Claude Doc, Dec 2026). This
-spec covers its MVP: modern logic to Frege's 1879 notation and back.
+spec covers its MVP (modern logic to Frege's 1879 notation and back) and
+Stage 2 (a structural editor, the *Grundgesetze* style, both notations side by
+side, LaTeX import).
 
 ## Purpose
 Philosophers and students reading Frege type a formula in modern notation and
@@ -18,11 +20,19 @@ between diagram and readings; keyboard navigation of the diagram's structure;
 SVG, PNG and `begriff` LaTeX export; share links; presets (the nine axioms of
 Part II and textbook examples).
 
-Out (not in this version): *Grundgesetze* style (horizontal as a function,
-value-ranges, the backslash, the definition stroke), editing the diagram
-directly, Frege's derivations and substitution tables, the Part III signs,
-LaTeX import, choosing between alternative rewrites, function terms such as
-f(g(a)).
+Stage 2 adds: a notation choice, 1879 or 1893 (lighter strokes, `=` for
+identity, value-ranges written ἐΦ(ε), "if and only if" as an identity of
+truth-values); both notations side by side with the differences listed;
+structural edits on the selected part (negate, remove negation, generalise,
+add a condition, swap conditions, delete, retype the part) from a toolbar or
+the keyboard, with undo and redo; `grundgesetze` LaTeX export; reading
+`begriff` and `grundgesetze` LaTeX back in.
+
+Out (not in this version): the backslash, the definition stroke and the
+descriptions of *Grundgesetze*, Frege's derivations and substitution tables
+(Stage 3), the Part III signs, choosing between alternative rewrites, function
+terms such as f(g(a)), value-ranges in LaTeX import (neither package has a
+sign for them).
 
 ## Input and notation
 Precedence, loosest first: ↔, →, ∨, ∧, then ¬ and quantifiers. → groups to the
@@ -39,6 +49,7 @@ is (∀x Fx) → Gx).
 | all | `∀x` `all x` `forall x` `(x)` (optional `.` or `:` after the variable) |
 | some | `∃x` `some x` `exists x` `(∃x)` `(Ex)` |
 | identity | `a = b` `a ≡ b`; `a ≠ b` `a != b` for its negation (lower-case names only) |
+| value-range (1893) | `{x : Fx}` `{x \| Fx}`, only as a side of an identity |
 
 Letters: a name is a letter followed by optional digits or primes. `Fxy` is F
 applied to x and y; `f(c)` and `R(a, b)` are also accepted. A letter standing
@@ -57,7 +68,25 @@ a predicate letter (`∀F(Fa → Fb)`).
 4. Read the tree back: literally (→, ¬, ∀, = only) and tidied (recognising
    ¬(A → ¬B) as A ∧ B, ¬∀x¬A as ∃x A, and converse conditions joined by ∧ as
    ↔). "If not A, then B" stays a conditional.
-5. Spoken reading of the whole judgement and of each node, in Frege's terms
+5. In the 1893 notation: identity is drawn `=`; A ↔ B becomes (—A) = (—B),
+   each side a bracketed diagram; each value-range takes the next vowel of ε,
+   α, η, ι, ο, υ, ω with a smooth breathing. In the 1879 notation a value-range
+   is an error that points at it.
+6. Edits apply to the tree, then the tidied reading of the new tree replaces
+   the formula text (it lowers to the same tree). The edited part stays
+   selected and focused. Keys on a selected part: N negate, U remove negation,
+   G generalise (over the first free object letter; the toolbar lets you pick
+   another), C add a condition with a fresh sentence letter, S swap the
+   subcomponents of nested conditions (proposition 8), Delete or Backspace
+   remove a stroke and keep what it governs (a component under a condition
+   collapses the condition to the other component), Enter or E retype the
+   part, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z redo. Typing in the formula box is
+   one undo step per visit.
+7. LaTeX pasted into the formula box, or entered under "Read a formula from
+   LaTeX", is read back: prefix commands (`\BGnot`, `\BGquant{…}`) govern the
+   rest of their group, `\BGconditional{antecedent}{consequent}`; `\GG…`
+   commands switch the notation to 1893.
+8. Spoken reading of the whole judgement and of each node, in Frege's terms
    ("Subcomponent, negation stroke: not b").
 
 Limits: none needed; formulas are typed by hand.
@@ -74,6 +103,16 @@ Limits: none needed; formulas are typed by hand.
 | `∃x(Px ∧ Wx)` | literal ¬∀x¬¬(Px → ¬Wx); tidied ∃x(Px ∧ Wx) | Readings |
 | `a → (b → a)` | LaTeX `\BGassert \BGconditional{\BGterm{a}}{\BGconditional{\BGterm{b}}{\BGterm{a}}}` | begriff export |
 | `(b → a) → (¬a → ¬b)` | spoken "if (if b, then a), then if not a, then not b" | Accessibility |
+| `{x : F(x)} = {y : G(y)}` (1893) | ἐF(ε) = ἀG(α) | Value-ranges |
+| `p ↔ q` (1893) | (—p) = (—q) | Truth-values |
+| `a = {x : Fx}` (1879) | error at column 5: value-ranges belong to Grundgesetze | Profiles |
+| `d → (b → a)`, swap at the root | `b → d → a` | Proposition 8 |
+| `c → (b → a)`, delete b | `c → a` | Edits |
+| `\BGassert \BGconditional{\BGterm{b}}{\BGterm{a}}` | `b → a`, asserted | LaTeX import |
+
+Every preset, and every edit at every node of every preset, round-trips
+through the text box; every preset's begriff and grundgesetze export reads
+back to the same formula.
 
 The nine axioms (propositions 1, 2, 8, 28, 31, 41, 52, 54, 58) are presets;
 their formulas follow Frege's letters. Propositions 1 and 2 are checked against
@@ -88,12 +127,13 @@ presentations and should be checked against a translation of Part II.
 
 ## Saved item
 Nothing is saved on a server. Share links carry the formula and the
-judgement-stroke setting in the URL fragment: `#f=<base64url(deflate-raw(JSON
-{f, j}))>`.
+judgement-stroke setting and the notation in the URL fragment:
+`#f=<base64url(deflate-raw(JSON {f, j, p}))>`. Links without `p` open in 1879.
 
 ## Done when
 - Engine tests cover every example and edge case above (coverage floor 90%).
 - e2e: load the page, see Proposition 58, type a formula and see the diagram
   and readings update, see an error with its column, highlight by focus, open
-  a share link, copy LaTeX.
+  a share link, copy LaTeX; edit from the keyboard with undo; edit from the
+  toolbar and retype a part; switch to 1893 and compare; read LaTeX.
 - Works on a phone, in light and dark, with the keyboard alone.
