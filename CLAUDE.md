@@ -14,7 +14,7 @@ something the next session needs, propose an edit to this file in your PR.
 - The Worker runtime is NOT Node. Use fetch-based or Workers-compatible
   libraries only. No fs, no native modules.
 - TypeScript strict. Tailwind + shadcn/ui. Drizzle + Cloudflare D1 (SQLite).
-- Better Auth. Sentry (@sentry/react-router, @sentry/cloudflare).
+- Better Auth (deferred: see below). Sentry (@sentry/react-router, @sentry/cloudflare).
 - Vitest, Playwright. pnpm + Turborepo.
 - Pin exact versions in package.json and commit the lockfile.
 - Any new dependency: ask first.
@@ -43,6 +43,10 @@ something the next session needs, propose an edit to this file in your PR.
   Use the connected Claude connectors for read access, or GitHub Actions.
 
 ## Rules
+- Accounts, database, saved work, sync and payments are DEFERRED until real
+  tools exist. Tools work fully signed out with no server-side storage. Don't
+  add D1 bindings, auth or saved-item storage unless an issue asks for it.
+  The D1 rules below apply once that phase starts.
 - Every behaviour change ships with tests. Engines: unit tests covering the
   spec's examples and edge cases. UI: at least one Playwright test per tool.
 - Write the failing test first when fixing a bug.
@@ -77,13 +81,13 @@ something the next session needs, propose an edit to this file in your PR.
 
 ## CI/CD
 - ci.yml: typecheck, lint, unit tests (coverage floor on packages/engines), build.
-- preview.yml: apply D1 migrations to the shared preview database (a per-PR
-  database only when the PR changes the schema), Cloudflare preview for the
-  PR, Playwright against the preview URL; delete the preview and any per-PR
-  database on PR close.
-- deploy.yml (push to master): `wrangler d1 migrations apply DB --remote`, wrangler deploy, Sentry release
-  (release = commit SHA) + source maps, production smoke test, call the
-  after-deploy scheduled task once (never on retry).
+- preview.yml: Worker Preview `pr-<N>` (URL commented on the PR), Playwright
+  against it, preview deleted on PR close. Later, with the database: D1
+  migrations on the shared preview database first.
+- deploy.yml (push to master): wrangler deploy, wait for /api/health to report
+  the commit, Playwright against production. To come: Sentry release
+  (release = commit SHA) + source maps, the after-deploy scheduled task (called
+  once, never on retry), and D1 migrations once the database exists.
 - Secrets come from GitHub Actions secrets or Worker secrets. Never commit them.
 - Pin every third-party action to a full commit SHA.
 - Never use `pull_request_target` to check out or run PR code; the repo is
