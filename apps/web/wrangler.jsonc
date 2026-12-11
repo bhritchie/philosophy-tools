@@ -14,6 +14,9 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	// Worker Previews (one per PR, see preview.yml). Preview-only vars and
+	// bindings (e.g. the preview D1 database in Phase 3) go in this block.
+	"previews": {},
 	"routes": [
 		{ "pattern": "philosophy.tools", "custom_domain": true }
 	]
