@@ -211,9 +211,22 @@ test.describe("Begriffsschrift lessons", () => {
   test("opens first, teaches step by step, and opens examples in the editor", async ({ page }) => {
     await page.goto("/tools/begriffsschrift");
     const tabs = page.getByRole("tab");
-    await expect(tabs.first()).toHaveText("Learn the notation");
+    await expect(tabs.first()).toHaveAccessibleName("Learn the notation");
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: /Step 2.*condition stroke/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "If–then: the condition stroke" })).toBeVisible();
+    // Side-by-side examples are numbered, so the text can refer to them on any screen.
+    const negation = page.locator("#learn-negation");
+    await expect(negation.getByTestId("bs-learn-figure").first()).toContainText("(i)");
+    await expect(negation.getByTestId("bs-learn-figure").first()).toContainText("Literally: if b, then not a.");
+    // A rewritten example says what it was rewritten from.
+    await expect(page.locator("#learn-connectives").getByTestId("bs-learn-rewrite").first()).toContainText(
+      "Rewritten from a ∨ b: A ∨ B becomes ¬A → B",
+    );
+    // The tab bar fits a phone without scrolling.
+    const bar = page.getByRole("tablist");
+    expect(
+      await bar.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).overflowY === "visible"),
+    ).toBe(true);
     await expect(page.getByRole("heading", { name: "Further reading" })).toBeVisible();
     // The page is server-rendered, so retry the click until React has hydrated it.
     await expect(async () => {

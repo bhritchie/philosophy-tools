@@ -43,10 +43,11 @@ export function meta(_: Route.MetaArgs) {
 type Shown = Extract<Rendered, { ok: true }>;
 type Package = "begriff" | "grundgesetze";
 type View = "learn" | "renderer" | "reader";
-const VIEWS: [View, string][] = [
-  ["learn", "Learn the notation"],
-  ["renderer", "Write and draw"],
-  ["reader", "Read Part II"],
+/** Each tab's name, and a shorter one for phones. */
+const VIEWS: [View, string, string][] = [
+  ["learn", "Learn the notation", "Learn"],
+  ["renderer", "Write and draw", "Write"],
+  ["reader", "Read Part II", "Part II"],
 ];
 
 const label = "font-sans text-sm font-semibold text-muted-foreground";
@@ -515,20 +516,21 @@ export default function Begriffsschrift() {
     <div>
       <ToolHeader tool={manifest} />
 
-      <div role="tablist" aria-label="Views" className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
-        {VIEWS.map(([v, name], i) => (
+      <div role="tablist" aria-label="Views" className="mb-6 flex gap-1 border-b border-border">
+        {VIEWS.map(([v, name, short], i) => (
           <button
             key={v}
             type="button"
             role="tab"
+            aria-label={name}
             id={`bs-tab-${v}`}
             aria-selected={view === v}
             aria-controls={`bs-panel-${v}`}
             tabIndex={view === v ? 0 : -1}
             className={
               view === v
-                ? "-mb-px min-h-11 shrink-0 rounded-t-md border border-b-0 border-border bg-background px-4 font-sans text-[15px] font-semibold"
-                : "min-h-11 shrink-0 px-4 font-sans text-[15px] text-muted-foreground hover:text-foreground"
+                ? "-mb-px min-h-11 rounded-t-md border border-b-0 border-border bg-background px-3 font-sans text-[15px] font-semibold sm:px-4"
+                : "min-h-11 px-3 font-sans text-[15px] text-muted-foreground hover:text-foreground sm:px-4"
             }
             onClick={() => chooseView(v)}
             onKeyDown={(e) => {
@@ -539,7 +541,8 @@ export default function Begriffsschrift() {
               document.getElementById(`bs-tab-${next}`)?.focus();
             }}
           >
-            {name}
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{name}</span>
           </button>
         ))}
       </div>

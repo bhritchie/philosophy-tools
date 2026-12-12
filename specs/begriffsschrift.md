@@ -117,7 +117,11 @@ a predicate letter (`∀F(Fa → Fb)`).
    draw" (`#write`, or any share link) and "Read Part II" (`#p=<n>`). The Learn tab is a step-by-step course
    (judgement and content strokes, conditions, nested conditions, negation,
    or/and, generality and scope, some, identity of content, Grundgesetze) with
-   live diagrams that open in the editor, then further reading.
+   live diagrams that open in the editor, then further reading. Each example
+   shows its modern formula above the diagram, a literal reading below, and,
+   where the formula was rewritten into Frege's primitives, the rules used.
+   Examples shown together are numbered (i), (ii) so the text never relies on
+   left and right. On phones the tabs use short names and never scroll.
 13. LaTeX is copied with an icon on the LaTeX field. SVG and PNG downloads are
    hidden for now (the engine still exports SVG).
 
