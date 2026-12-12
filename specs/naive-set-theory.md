@@ -56,12 +56,20 @@ Two small input languages, both in the engine (`packages/engines/naive-set-theor
 | 3 | 3.1 Sets from nothing | nested boxes |
 | 3 | 3.2 Pairing | pick two things |
 | 4 | 4.1 Regions of a Venn diagram | type an expression |
-| 4 | 4.2 Distributive law | two diagrams |
+| 4 | 4.2 Distributive law | step strips |
 | 4 | 4.3 Union and intersection of a collection | boxes |
-| 5 | 5.1 Difference and complement, 5.2 De Morgan | diagrams |
+| 5 | 5.1 Difference and complement | diagrams |
+| 5 | 5.2 De Morgan | step strips |
 | 5 | 5.3 The power set | Hasse diagram, pick a subset |
 | 6 | 6.1 Pairs that remember order | Kuratowski boxes |
 | 6 | 6.2 A Cartesian product | pick a cell |
+
+## Step strips
+When a figure introduces how operations combine (a law, an identity, a
+construction), show each side as a step strip: one small diagram per
+operation, inner brackets first, the last step emphasised, each with a
+plain-words label. Not for every figure; a single result needs one diagram.
+(Chosen by Brendan over layered hatching and a step-through animation.)
 
 ## Examples (become tests)
 | Input | Expected output | Why |

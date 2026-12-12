@@ -64,23 +64,13 @@ test.describe("Illustrations to accompany Halmos’ Naive Set Theory", () => {
     await expect(page.getByTestId("product-pair").getByRole("img")).toHaveAttribute("aria-label", "{{3}, {3, y}}");
   });
 
-  test("shows the distributive law step by step three ways", async ({ page }) => {
-    const strip = page.getByTestId("steps-strip");
-    await expect(strip.getByRole("img")).toHaveCount(5);
-    await expect(strip).toContainText("Keep only what A and B ∪ C share");
-    await expect(strip).toContainText("Join A ∩ B and A ∩ C");
-
-    await expect(page.getByTestId("steps-layered").getByRole("img")).toHaveCount(2);
-
-    const through = page.getByTestId("steps-through");
-    await expect(through).toContainText("Press Next to start.");
-    await through.getByRole("button", { name: "Next" }).click();
-    await expect(through).toContainText("Step 1 of 2. Join B and C.");
-    await expect(through).toContainText("Step 1 of 3. Keep only what A and B share.");
-    await through.getByRole("button", { name: "Next" }).click();
-    await through.getByRole("button", { name: "Next" }).click();
-    await expect(through).toContainText("Step 2 of 2. Keep only what A and B ∪ C share. Done.");
-    await expect(through).toContainText("Step 3 of 3. Join A ∩ B and A ∩ C.");
-    await expect(through.getByRole("button", { name: "Next" })).toBeDisabled();
+  test("works out the distributive law and De Morgan step by step", async ({ page }) => {
+    const law = page.getByTestId("figure-4.2");
+    await expect(law.getByRole("img")).toHaveCount(5);
+    await expect(law).toContainText("Keep only what A and B ∪ C share");
+    await expect(law).toContainText("Join A ∩ B and A ∩ C");
+    const deMorgan = page.getByTestId("figure-5.2");
+    await expect(deMorgan).toContainText("Take everything outside A ∪ B");
+    await expect(deMorgan).toContainText("Keep only what A′ and B′ share");
   });
 });

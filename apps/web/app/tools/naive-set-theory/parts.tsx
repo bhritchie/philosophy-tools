@@ -119,20 +119,16 @@ const CIRCLES: Record<2 | 3, { cx: number; cy: number; r: number; lx: number; ly
  * Regions are bitmasks: bit 0 is A, bit 1 is B, bit 2 is C.
  */
 /** How a layer of shading is drawn. */
-export type Fill = "solid" | "strong" | "hatch" | "hatch2";
+export type Fill = "solid" | "strong";
 
 export interface VennLayer {
   regions: readonly number[];
   fill: Fill;
-  /** Hidden layers stay in the drawing at zero opacity, so they can fade in. */
-  visible?: boolean;
 }
 
 const FILL_CLASS: Record<Fill, string> = {
   solid: "fill-primary/30",
   strong: "fill-primary/55",
-  hatch: "",
-  hatch2: "",
 };
 
 export function Venn({
@@ -157,7 +153,7 @@ export function Venn({
   const uid = useId().replace(/:/g, "");
   const circles = CIRCLES[sets];
   const drawn: readonly VennLayer[] = layers ?? [{ regions: shaded ?? [], fill: "solid" }];
-  const final = drawn.filter((l) => l.visible !== false).at(-1)?.regions ?? [];
+  const final = drawn.at(-1)?.regions ?? [];
   const words =
     description ?? (final.length === 0 ? "nothing" : final.map((r) => describeRegion(r, sets)).join("; "));
   const region = (r: number, fill: Fill) => {
@@ -169,7 +165,6 @@ export function Venn({
         height={H - 12}
         rx={6}
         className={FILL_CLASS[fill]}
-        fill={fill === "hatch" ? `url(#${uid}-h1)` : fill === "hatch2" ? `url(#${uid}-h2)` : undefined}
       />
     );
     circles.forEach((_, k) => {
@@ -205,21 +200,9 @@ export function Venn({
             <circle cx={c.cx} cy={c.cy} r={c.r} fill="black" />
           </mask>
         ))}
-        <pattern id={`${uid}-h1`} patternUnits="userSpaceOnUse" width={9} height={9} patternTransform="rotate(45)">
-          <line x1={0} y1={0} x2={0} y2={9} className="stroke-primary" strokeWidth={2.2} />
-        </pattern>
-        <pattern id={`${uid}-h2`} patternUnits="userSpaceOnUse" width={9} height={9} patternTransform="rotate(-45)">
-          <line x1={0} y1={0} x2={0} y2={9} className="stroke-foreground/55" strokeWidth={2.2} />
-        </pattern>
       </defs>
       {drawn.map((layer, i) => (
-        <g
-          key={i}
-          data-layer={layer.fill}
-          aria-hidden="true"
-          className="transition-opacity duration-500 motion-reduce:transition-none"
-          opacity={layer.visible === false ? 0 : 1}
-        >
+        <g key={i} data-layer={layer.fill} aria-hidden="true">
           {layer.regions.map((r) => region(r, layer.fill))}
         </g>
       ))}
