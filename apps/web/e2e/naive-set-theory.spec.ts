@@ -8,9 +8,8 @@ test.describe("Illustrations to accompany Halmos’ Naive Set Theory", () => {
     await expect(page.locator('[data-hydrated="true"]')).toHaveCount(1);
   });
 
-  test("shows the first six chapters in order with numbered figures", async ({ page }) => {
-    const titles = page.locator("section[data-chapter] h2");
-    await expect(titles).toHaveText([
+  test("shows the first six chapters as points with a summary each", async ({ page }) => {
+    await expect(page.locator("section[data-chapter] h2")).toHaveText([
       "The Axiom of Extension",
       "The Axiom of Specification",
       "Unordered Pairs",
@@ -18,7 +17,13 @@ test.describe("Illustrations to accompany Halmos’ Naive Set Theory", () => {
       "Complements and Powers",
       "Ordered Pairs",
     ]);
-    await expect(page.getByTestId("figure-6.2")).toBeVisible();
+    const first = page.getByTestId("points-1").locator(":scope > li");
+    await expect(first.first()).toContainText("A set has members");
+    await expect(first.first().getByRole("img")).toHaveAttribute("aria-label", "{a, b, c}");
+    for (let n = 1; n <= 6; n++) {
+      await expect(page.getByRole("complementary", { name: `Chapter ${n} in short` })).toContainText("In short");
+    }
+    await expect(page.getByTestId("summary-6")).toContainText("(a, b) = {{a}, {a, b}}.");
   });
 
   test("jumps to a chapter from the contents", async ({ page, isMobile }) => {
@@ -32,47 +37,15 @@ test.describe("Illustrations to accompany Halmos’ Naive Set Theory", () => {
     await expect(page.getByRole("heading", { name: "Complements and Powers" })).toBeInViewport();
   });
 
-  test("compares two sets by their members", async ({ page }) => {
-    const verdict = page.getByTestId("same-set-verdict");
-    await expect(verdict).toContainText("The same set.");
-    await page.getByRole("textbox", { name: "Right set" }).fill("{a, b}");
-    await expect(verdict).toContainText("Different sets. c belongs to the left set but not to the right.");
-    await page.getByRole("button", { name: "∅ and {∅}" }).click();
-    await expect(verdict).toContainText("∅ belongs to the right set but not to the left.");
-  });
-
-  test("carves out a subset by a condition", async ({ page }) => {
-    await expect(page.getByTestId("specification-result")).toHaveText("{x ∈ A : x is prime} = {2, 3, 5, 7, 11}");
-    await page.getByRole("radio", { name: "x ≠ x" }).check();
-    await expect(page.getByTestId("specification-result")).toHaveText("{x ∈ A : x ≠ x} = ∅");
-  });
-
-  test("shades a Venn diagram from an expression", async ({ page }) => {
-    const field = page.getByRole("textbox", { name: "Expression in A, B, C" });
-    const diagram = page.getByTestId("venn-explorer-diagram");
-    await expect(diagram.locator("[data-region]")).toHaveCount(3);
-    await field.fill("A ∪ B ∩ C");
-    await expect(page.getByTestId("venn-explorer-status")).toContainText("Add brackets");
-    await field.fill("(a | b)'");
-    await expect(page.getByTestId("venn-explorer-status")).toContainText("(A ∪ B)′");
-    await expect(diagram.getByRole("img")).toHaveAttribute("aria-label", /Shaded: outside A, B\.$/);
-  });
-
-  test("draws the power set and pairs", async ({ page }) => {
-    await expect(page.getByTestId("power-set-count")).toContainText("3 members, 8 subsets");
-    await page.getByRole("group", { name: "Members of the set" }).getByRole("button", { name: "{a,b,c,d}" }).click();
-    await expect(page.getByTestId("power-set-count")).toContainText("4 members, 16 subsets");
-    await page.getByRole("button", { name: "(3, y)" }).click();
-    await expect(page.getByTestId("product-pair").getByRole("img")).toHaveAttribute("aria-label", "{{3}, {3, y}}");
-  });
-
-  test("works out the distributive law and De Morgan step by step", async ({ page }) => {
-    const law = page.getByTestId("figure-4.2");
-    await expect(law.getByRole("img")).toHaveCount(5);
+  test("works out the laws step by step", async ({ page }) => {
+    const law = page.getByTestId("points-4");
     await expect(law).toContainText("Keep only what A and B ∪ C share");
     await expect(law).toContainText("Join A ∩ B and A ∩ C");
-    const deMorgan = page.getByTestId("figure-5.2");
-    await expect(deMorgan).toContainText("Take everything outside A ∪ B");
-    await expect(deMorgan).toContainText("Keep only what A′ and B′ share");
+    await expect(page.getByTestId("points-5")).toContainText("Take everything outside A ∪ B");
+  });
+
+  test("picks a pair in the product grid", async ({ page }) => {
+    await page.getByRole("button", { name: "(3, y)" }).click();
+    await expect(page.getByTestId("product-pair").getByRole("img")).toHaveAttribute("aria-label", "{{3}, {3, y}}");
   });
 });

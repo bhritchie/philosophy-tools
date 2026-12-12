@@ -3,7 +3,7 @@ import { cn } from "@philosophy-tools/ui";
 import { ConstructionNotice } from "~/components/construction-notice";
 import { StarButton } from "~/components/star-button";
 import { useStarred } from "~/lib/starred";
-import { CHAPTERS } from "./chapters";
+import { CHAPTERS } from "./points";
 import { chapterId, contents } from "./contents";
 import { manifest } from "./manifest";
 import type { Route } from "./+types/route";
@@ -142,7 +142,7 @@ export default function NaiveSetTheory() {
           />
         </div>
         <p className="mt-3 text-muted-foreground">
-          Pictures and small experiments for each chapter of Paul Halmos’ <em>Naive Set Theory</em> (1960), meant to be
+          Pictures, point by point, for each chapter of Paul Halmos’ <em>Naive Set Theory</em> (1960), meant to be
           read beside the book. Chapter numbers and titles follow it; the words and pictures here are our own.
         </p>
         {manifest.status === "building" && (
