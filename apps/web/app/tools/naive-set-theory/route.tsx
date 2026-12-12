@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@philosophy-tools/ui";
 import { ConstructionNotice } from "~/components/construction-notice";
 import { StarButton } from "~/components/star-button";
@@ -120,11 +120,15 @@ function ChapterBar({ current }: { current: number }) {
   );
 }
 
+const noSubscribe = () => () => {};
+
 export default function NaiveSetTheory() {
   const current = useCurrentChapter();
+  // True once React has hydrated, so tests can wait before using controls.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const { isStarred, toggle } = useStarred();
   return (
-    <div>
+    <div data-hydrated={hydrated}>
       <header className="rise mb-8 max-w-prose">
         <div className="flex items-start gap-3">
           <h1 className="text-4xl leading-tight font-bold tracking-[-0.01em]">

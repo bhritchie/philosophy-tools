@@ -4,6 +4,8 @@ test.describe("Illustrations to accompany Halmos’ Naive Set Theory", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/naive-set-theory");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Illustrations to accompany");
+    // Controls only respond once React has hydrated.
+    await expect(page.locator('[data-hydrated="true"]')).toHaveCount(1);
   });
 
   test("shows the first six chapters as points with a summary each", async ({ page }) => {
