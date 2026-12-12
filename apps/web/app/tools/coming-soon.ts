@@ -1,12 +1,16 @@
 import { tools } from "./registry";
+import type { ToolManifest } from "./types";
 
 /**
  * Tools in progress, shown on the home page as "Coming soon" cards that don't
  * link anywhere and can't be starred. Plain data only, like the manifests.
  *
- * A tool goes live when its PR adds its manifest to registry.ts. Its entry here
- * is then hidden automatically, so a tool's PR never needs to touch this file;
- * delete stale entries whenever convenient.
+ * Two sources: the list below, for tools whose PRs haven't merged, and any
+ * registered tool whose manifest says status "coming-soon" (merged, reachable
+ * at its URL for testing, but not linked). An entry below is hidden once a tool
+ * with its slug is registered, so a tool's PR never needs to touch this file;
+ * delete stale entries whenever convenient. To launch a merged tool, change its
+ * manifest status to "building" or "ready".
  */
 export interface ComingSoonTool {
   /** The slug the tool will have once live (its folder name and URL). */
@@ -30,11 +34,22 @@ export const comingSoon: readonly ComingSoonTool[] = [
   { slug: "godel", title: "Gödel numbering", summary: "How a formula becomes a number, and a sentence talks about itself" },
 ];
 
-/** The in-progress tools that aren't live yet, in the order above. */
+/** Registered tools that are launched, i.e. linked from the home page. */
+export function liveTools(registered: readonly ToolManifest[] = tools): ToolManifest[] {
+  return registered.filter((t) => t.status !== "coming-soon");
+}
+
+/**
+ * The home page's "Coming soon" cards: merged tools marked coming-soon, then
+ * the unmerged entries above that have no registered tool yet.
+ */
 export function comingSoonTools(
   entries: readonly ComingSoonTool[] = comingSoon,
-  live: readonly { slug: string }[] = tools,
+  registered: readonly Pick<ToolManifest, "slug" | "title" | "summary" | "status">[] = tools,
 ): ComingSoonTool[] {
-  const liveSlugs = new Set(live.map((t) => t.slug));
-  return entries.filter((t) => !liveSlugs.has(t.slug));
+  const registeredSlugs = new Set(registered.map((t) => t.slug));
+  return [
+    ...registered.filter((t) => t.status === "coming-soon").map(({ slug, title, summary }) => ({ slug, title, summary })),
+    ...entries.filter((t) => !registeredSlugs.has(t.slug)),
+  ];
 }

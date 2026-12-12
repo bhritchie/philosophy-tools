@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingSoon, comingSoonTools } from "../app/tools/coming-soon";
+import { comingSoon, comingSoonTools, liveTools } from "../app/tools/coming-soon";
 import { tools } from "../app/tools/registry";
 
 describe("coming-soon tools", () => {
@@ -21,17 +21,30 @@ describe("coming-soon tools", () => {
     }
   });
 
-  it("hide an entry once a tool with its slug is live", () => {
+  it("hide an entry once a tool with its slug is registered", () => {
     const entries = [
       { slug: "a", title: "A", summary: "a" },
       { slug: "b", title: "B", summary: "b" },
     ];
     expect(comingSoonTools(entries, []).map((t) => t.slug)).toEqual(["a", "b"]);
-    expect(comingSoonTools(entries, [{ slug: "a" }]).map((t) => t.slug)).toEqual(["b"]);
+    expect(comingSoonTools(entries, [{ slug: "a", title: "A", summary: "a", status: "building" }]).map((t) => t.slug)).toEqual(["b"]);
   });
 
-  it("never list a tool that is already in the registry", () => {
-    const live = new Set(tools.map((t) => t.slug));
+  it("include merged tools marked coming-soon, first, and keep them off the live list", () => {
+    const entries = [{ slug: "b", title: "B", summary: "b" }];
+    const registered = [
+      { ...tools[0]!, slug: "live", status: "building" as const },
+      { ...tools[0]!, slug: "merged", title: "Merged", summary: "m", status: "coming-soon" as const },
+    ];
+    expect(comingSoonTools(entries, registered)).toEqual([
+      { slug: "merged", title: "Merged", summary: "m" },
+      { slug: "b", title: "B", summary: "b" },
+    ]);
+    expect(liveTools(registered).map((t) => t.slug)).toEqual(["live"]);
+  });
+
+  it("never list a launched tool as coming soon", () => {
+    const live = new Set(liveTools().map((t) => t.slug));
     for (const t of comingSoonTools()) expect(live.has(t.slug), t.slug).toBe(false);
   });
 });

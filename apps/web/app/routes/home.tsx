@@ -2,8 +2,7 @@ import { ComingSoonCard } from "~/components/coming-soon-card";
 import { ConstructionNotice } from "~/components/construction-notice";
 import { ToolCard } from "~/components/tool-card";
 import { sortStarredFirst, useStarred } from "~/lib/starred";
-import { comingSoonTools } from "~/tools/coming-soon";
-import { tools } from "~/tools/registry";
+import { comingSoonTools, liveTools } from "~/tools/coming-soon";
 import type { Route } from "./+types/home";
 
 export function meta(_: Route.MetaArgs) {
@@ -34,7 +33,7 @@ export default function Home() {
       </div>
       <section aria-label="Tools" className="rise rise-delay">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sortStarredFirst(tools, starred).map((t) => (
+          {sortStarredFirst(liveTools(), starred).map((t) => (
             <ToolCard key={t.slug} tool={t} starred={isStarred(t.slug)} onToggleStar={() => toggle(t.slug)} />
           ))}
           {comingSoonTools().map((t) => (
