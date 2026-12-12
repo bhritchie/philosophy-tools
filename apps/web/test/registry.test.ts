@@ -33,7 +33,7 @@ describe("tool registry", () => {
   it("has a short one-line summary for every home-page card", () => {
     for (const t of tools) {
       expect(t.summary.trim(), t.slug).not.toBe("");
-      expect(t.summary.length, t.slug).toBeLessThanOrEqual(60);
+      expect(t.summary.length, t.slug).toBeLessThanOrEqual(70);
       expect(t.summary).not.toMatch(/\n/);
     }
   });

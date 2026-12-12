@@ -6,7 +6,7 @@ export interface ToolManifest {
   /** URL slug; also the folder name under app/tools and packages/engines. */
   slug: string;
   title: string;
-  /** One short line for the home-page card (at most 60 characters). */
+  /** One short line for the home-page card (at most 70 characters): the idea, not the features. */
   summary: string;
   /** A fuller description, shown at the top of the tool's own page. */
   description: string;
