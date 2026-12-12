@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const tools = [{ slug: "turing-machine", title: "Turing machine" }];
+const tools = [
+  { slug: "turing-machine", title: "Turing machine" },
+  { slug: "begriffsschrift", title: "Begriffsschrift" },
+];
 
 test("home page lists the tool, with no tools or all-tools links", async ({ page }) => {
   await page.goto("/");
