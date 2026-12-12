@@ -78,7 +78,7 @@ describe("presets", () => {
   it("all parse, have unique ids, and include the nine axioms of Part II", () => {
     const ids = presets.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const p of presets) expect(render(p.formula).ok, p.id).toBe(true);
+    for (const p of presets) expect(render(p.formula, true, p.profile).ok, p.id).toBe(true);
     const axioms = presets.filter((p) => p.group.includes("axioms")).map((p) => Number(p.title.replace("Proposition ", "")));
     expect(axioms).toEqual([1, 2, 8, 28, 31, 41, 52, 54, 58]);
   });

@@ -5,4 +5,6 @@ export * from "./layout";
 export * from "./describe";
 export * from "./export";
 export * from "./presets";
+export * from "./edits";
+export * from "./latex";
 export { render, type Rendered } from "./render";
