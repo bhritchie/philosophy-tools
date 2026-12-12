@@ -27,6 +27,7 @@
   --accent: #800000;
   --band: #800000;
   --band-foreground: #fbf8f3;
+  --band-accent: #f2a493;
   --success: #1f5e3a;
   --destructive: #9b2c2c;
   --ring: #800000;
@@ -49,6 +50,7 @@
     --accent: #e2705f;
     --band: #4a0a12;
     --band-foreground: #fbf8f3;
+    --band-accent: #e2705f;
     --success: #8fd1a6;
     --destructive: #f0a3a3;
     --ring: #e2705f;
@@ -70,6 +72,7 @@
   --color-accent: var(--accent);
   --color-band: var(--band);
   --color-band-foreground: var(--band-foreground);
+  --color-band-accent: var(--band-accent);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-ring: var(--ring);
