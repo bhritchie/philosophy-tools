@@ -12,9 +12,19 @@ test("home page lists the tool, with no tools or all-tools links", async ({ page
   await expect(page.getByRole("link", { name: /^(Tools|All tools)$/ })).toHaveCount(0);
 });
 
-test("home page says the site is under construction", async ({ page }) => {
+test("home page says the site is under construction, without the old copy", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("construction-notice")).toContainText("Check back soon");
+  await expect(page.getByTestId("construction-notice")).toContainText("under construction");
+  await expect(page.getByText("Check back soon")).toHaveCount(0);
+  await expect(page.getByText("Every tool will work without an account")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Coming first" })).toHaveCount(0);
+});
+
+test("home page lists every tool", async ({ page }) => {
+  await page.goto("/");
+  for (const t of tools) {
+    await expect(page.getByRole("link", { name: new RegExp(t.title) })).toHaveAttribute("href", `/${t.slug}`);
+  }
 });
 
 test("footer credits the creator with a link to bhritchie.com", async ({ page }) => {
@@ -25,25 +35,59 @@ test("footer credits the creator with a link to bhritchie.com", async ({ page })
 test("home page links to the Turing machine page, which is marked under construction", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /Turing machine/ }).click();
-  await expect(page).toHaveURL(/\/tools\/turing-machine$/);
+  await expect(page).toHaveURL(/\/turing-machine$/);
   await expect(page.getByTestId("construction-notice")).toContainText("Under construction");
+  await expect(page.getByTestId("construction-notice")).toContainText(
+    "This is a draft and has not been checked for correctness",
+  );
 });
 
-test("footer states the privacy position", async ({ page }) => {
+test("footer has no privacy disclaimer", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("privacy-note")).toContainText("No cookies");
+  await expect(page.getByText("No cookies")).toHaveCount(0);
 });
 
-test("directory links to every tool", async ({ page }) => {
-  await page.goto("/tools");
-  for (const t of tools) {
-    await expect(page.getByRole("link", { name: new RegExp(t.title) })).toHaveAttribute("href", `/tools/${t.slug}`);
-  }
+test("old /tools URLs redirect, keeping the query and share fragment", async ({ page, request }) => {
+  const res = await request.get("/tools/turing-machine?x=1", { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers()["location"]).toMatch(/\/turing-machine\?x=1$/);
+  const index = await request.get("/tools", { maxRedirects: 0 });
+  expect(index.status()).toBe(301);
+  expect(new URL(index.headers()["location"] ?? "", "http://x").pathname).toBe("/");
+  await page.goto("/tools/begriffsschrift#p=5");
+  await expect(page).toHaveURL(/\/begriffsschrift#p=5$/);
+});
+
+test("starring a tool on its page moves it to the front of the home list", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.getByTestId("tool-card");
+  await expect(cards.first()).toHaveAttribute("data-slug", tools[0]!.slug);
+  const last = tools[tools.length - 1]!;
+  await page.goto(`/${last.slug}`);
+  const star = page.getByRole("button", { name: `Star ${last.title}` });
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/");
+  await expect(cards.first()).toHaveAttribute("data-slug", last.slug);
+  await expect(page.getByRole("button", { name: `Star ${last.title}` })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("starring from the home page reorders the list and survives a reload", async ({ page }) => {
+  await page.goto("/");
+  const last = tools[tools.length - 1]!;
+  const cards = page.getByTestId("tool-card");
+  await page.getByRole("button", { name: `Star ${last.title}` }).click();
+  await expect(cards.first()).toHaveAttribute("data-slug", last.slug);
+  await page.reload();
+  await expect(cards.first()).toHaveAttribute("data-slug", last.slug);
+  await page.getByRole("button", { name: `Star ${last.title}` }).click();
+  await expect(cards.first()).toHaveAttribute("data-slug", tools[0]!.slug);
 });
 
 for (const t of tools) {
   test(`${t.slug} page loads`, async ({ page }) => {
-    await page.goto(`/tools/${t.slug}`);
+    await page.goto(`/${t.slug}`);
     await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
   });
 }

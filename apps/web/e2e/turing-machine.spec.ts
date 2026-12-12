@@ -6,7 +6,7 @@ test.describe("Turing machine", () => {
   test.beforeEach(async ({ page }) => {
     // Reduced motion: one click is one whole row, with no animation.
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/tools/turing-machine");
+    await page.goto("/turing-machine");
     // Wait for hydration: the table highlights the rule about to apply.
     await expect(page.locator("tr[data-active]")).toHaveCount(1);
   });
@@ -153,7 +153,7 @@ test.describe("Turing machine", () => {
 
 test("animates a row with several operations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tools/turing-machine");
+  await page.goto("/turing-machine");
   await expect(page.locator("tr[data-active]")).toHaveCount(1);
   await page.getByRole("combobox", { name: "Example" }).selectOption("turing-first-compact");
   const step = page.getByRole("button", { name: "Step", exact: true });

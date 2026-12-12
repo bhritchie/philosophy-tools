@@ -21,7 +21,9 @@ something the next session needs, propose an edit to this file in your PR.
 
 ## Layout
 - apps/web: the Worker. Tools live in app/tools/<slug>/ and are registered in
-  app/tools/registry.ts. Adding a tool never touches the shell.
+  app/tools/registry.ts. Adding a tool never touches the shell. Tools are served
+  at /<slug> (old /tools/<slug> URLs redirect), so a slug must not clash with a
+  site route such as `api`.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
 - packages/ui: design tokens (src/styles.css), shadcn-style components and `cn`.
 - packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
