@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Begriffsschrift", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/begriffsschrift");
+    await page.goto("/tools/begriffsschrift#write");
     // Wait for hydration: the diagram's first node is focusable.
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
   });
@@ -192,7 +192,7 @@ test.describe("Begriffsschrift Part II reader", () => {
   });
 
   test("moves between propositions with the keyboard and opens one in the editor", async ({ page }) => {
-    await page.goto("/tools/begriffsschrift");
+    await page.goto("/tools/begriffsschrift#write");
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
     await page.getByRole("tab", { name: "Read Part II" }).click();
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 1");
@@ -208,15 +208,19 @@ test.describe("Begriffsschrift Part II reader", () => {
 });
 
 test.describe("Begriffsschrift lessons", () => {
-  test("comes first, teaches step by step, and opens examples in the editor", async ({ page }) => {
-    await page.goto("/tools/begriffsschrift#learn");
+  test("opens first, teaches step by step, and opens examples in the editor", async ({ page }) => {
+    await page.goto("/tools/begriffsschrift");
     const tabs = page.getByRole("tab");
     await expect(tabs.first()).toHaveText("Learn the notation");
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: /Step 2.*condition stroke/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Further reading" })).toBeVisible();
-    await page.getByRole("button", { name: "Try b → a in the editor" }).click();
-    await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
+    // The page is server-rendered, so retry the click until React has hydrated it.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Try b → a in the editor" }).click();
+      await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
+    }).toPass();
+    await expect(page).toHaveURL(/#write$/);
     await expect(page.getByTestId("bs-tidy")).toHaveText("b → a");
   });
 });

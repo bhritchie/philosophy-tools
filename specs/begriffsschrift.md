@@ -113,8 +113,8 @@ a predicate letter (`∀F(Fa → Fb)`).
    breakpoint and stacked on phones: in words, with Frege's primitives (→, ¬,
    ∀ and Gothic letters), and in modern notation. The rewrites behind step 3
    sit behind an info button.
-12. Three tabs, in order: "Learn the notation" (`#learn`), "Write and draw"
-   (the default) and "Read Part II". The Learn tab is a step-by-step course
+12. Three tabs, in order: "Learn the notation" (the default), "Write and
+   draw" (`#write`, or any share link) and "Read Part II" (`#p=<n>`). The Learn tab is a step-by-step course
    (judgement and content strokes, conditions, nested conditions, negation,
    or/and, generality and scope, some, identity of content, Grundgesetze) with
    live diagrams that open in the editor, then further reading.

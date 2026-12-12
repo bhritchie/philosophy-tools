@@ -112,7 +112,7 @@ export default function Begriffsschrift() {
   const [redo, setRedo] = useState<string[]>([]);
   const [latexIn, setLatexIn] = useState("");
   const [message, setMessage] = useState<string | undefined>();
-  const [view, setView] = useState<View>("renderer");
+  const [view, setView] = useState<View>("learn");
   const [reading, setReading] = useState(1);
   const input = useRef<HTMLInputElement>(null);
   const partInput = useRef<HTMLInputElement>(null);
@@ -151,12 +151,13 @@ export default function Begriffsschrift() {
     decodeShare(window.location.hash).then((shared) => {
       if (!live) return;
       const p = /(?:^#|&)p=(\d+)/.exec(window.location.hash);
-      if (window.location.hash === "#learn") setView("learn");
+      if (window.location.hash === "#write") setView("renderer");
       if (p) {
         setView("reader");
         setReading(Math.min(68, Math.max(1, Number(p[1]))));
       }
       if (!shared) return;
+      setView("renderer");
       setPresetId("");
       setFormula(shared.formula);
       setAsserted(shared.asserted);
@@ -339,7 +340,7 @@ export default function Begriffsschrift() {
 
   function chooseView(v: View) {
     setView(v);
-    const hash = v === "reader" ? `#p=${reading}` : v === "learn" ? "#learn" : "";
+    const hash = v === "reader" ? `#p=${reading}` : v === "renderer" ? "#write" : "";
     window.history.replaceState(null, "", hash || window.location.pathname);
   }
 
