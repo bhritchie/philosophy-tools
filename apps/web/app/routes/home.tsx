@@ -31,7 +31,7 @@ export default function Home() {
         &#x2767;
       </div>
       <section aria-label="Tools" className="rise rise-delay">
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sortStarredFirst(tools, starred).map((t) => (
             <ToolCard key={t.slug} tool={t} starred={isStarred(t.slug)} onToggleStar={() => toggle(t.slug)} />
           ))}
