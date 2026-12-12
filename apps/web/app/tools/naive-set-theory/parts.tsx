@@ -118,22 +118,74 @@ const CIRCLES: Record<2 | 3, { cx: number; cy: number; r: number; lx: number; ly
  * Two or three circles in a universe E, with the given regions shaded.
  * Regions are bitmasks: bit 0 is A, bit 1 is B, bit 2 is C.
  */
+/** How a layer of shading is drawn. */
+export type Fill = "solid" | "strong" | "hatch" | "hatch2";
+
+export interface VennLayer {
+  regions: readonly number[];
+  fill: Fill;
+  /** Hidden layers stay in the drawing at zero opacity, so they can fade in. */
+  visible?: boolean;
+}
+
+const FILL_CLASS: Record<Fill, string> = {
+  solid: "fill-primary/30",
+  strong: "fill-primary/55",
+  hatch: "",
+  hatch2: "",
+};
+
 export function Venn({
   sets,
   shaded,
+  layers,
   names = ["A", "B", "C"],
   title,
+  description,
   className,
 }: {
   sets: 2 | 3;
-  shaded: readonly number[];
+  shaded?: readonly number[];
+  /** Several layers of shading, drawn in order; overrides `shaded`. */
+  layers?: readonly VennLayer[];
   names?: readonly string[];
   title: string;
+  /** Replaces the generated list of shaded regions in the accessible name. */
+  description?: string;
   className?: string;
 }) {
   const uid = useId().replace(/:/g, "");
   const circles = CIRCLES[sets];
-  const words = shaded.length === 0 ? "nothing" : shaded.map((r) => describeRegion(r, sets)).join("; ");
+  const drawn: readonly VennLayer[] = layers ?? [{ regions: shaded ?? [], fill: "solid" }];
+  const final = drawn.filter((l) => l.visible !== false).at(-1)?.regions ?? [];
+  const words =
+    description ?? (final.length === 0 ? "nothing" : final.map((r) => describeRegion(r, sets)).join("; "));
+  const region = (r: number, fill: Fill) => {
+    let shape: ReactNode = (
+      <rect
+        x={6}
+        y={6}
+        width={W - 12}
+        height={H - 12}
+        rx={6}
+        className={FILL_CLASS[fill]}
+        fill={fill === "hatch" ? `url(#${uid}-h1)` : fill === "hatch2" ? `url(#${uid}-h2)` : undefined}
+      />
+    );
+    circles.forEach((_, k) => {
+      shape =
+        r & (1 << k) ? (
+          <g clipPath={`url(#${uid}-in${k})`}>{shape}</g>
+        ) : (
+          <g mask={`url(#${uid}-out${k})`}>{shape}</g>
+        );
+    });
+    return (
+      <g key={r} data-region={r}>
+        {shape}
+      </g>
+    );
+  };
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -153,25 +205,24 @@ export function Venn({
             <circle cx={c.cx} cy={c.cy} r={c.r} fill="black" />
           </mask>
         ))}
+        <pattern id={`${uid}-h1`} patternUnits="userSpaceOnUse" width={9} height={9} patternTransform="rotate(45)">
+          <line x1={0} y1={0} x2={0} y2={9} className="stroke-primary" strokeWidth={2.2} />
+        </pattern>
+        <pattern id={`${uid}-h2`} patternUnits="userSpaceOnUse" width={9} height={9} patternTransform="rotate(-45)">
+          <line x1={0} y1={0} x2={0} y2={9} className="stroke-foreground/55" strokeWidth={2.2} />
+        </pattern>
       </defs>
-      {shaded.map((region) => {
-        let shape: ReactNode = (
-          <rect x={6} y={6} width={W - 12} height={H - 12} rx={6} className="fill-primary/30" />
-        );
-        circles.forEach((_, k) => {
-          shape =
-            region & (1 << k) ? (
-              <g clipPath={`url(#${uid}-in${k})`}>{shape}</g>
-            ) : (
-              <g mask={`url(#${uid}-out${k})`}>{shape}</g>
-            );
-        });
-        return (
-          <g key={region} data-region={region}>
-            {shape}
-          </g>
-        );
-      })}
+      {drawn.map((layer, i) => (
+        <g
+          key={i}
+          data-layer={layer.fill}
+          aria-hidden="true"
+          className="transition-opacity duration-500 motion-reduce:transition-none"
+          opacity={layer.visible === false ? 0 : 1}
+        >
+          {layer.regions.map((r) => region(r, layer.fill))}
+        </g>
+      ))}
       <rect x={6} y={6} width={W - 12} height={H - 12} rx={6} className="fill-none stroke-muted-foreground" strokeWidth={1.2} />
       <text x={16} y={28} className="fill-muted-foreground font-serif text-[15px] italic">
         E

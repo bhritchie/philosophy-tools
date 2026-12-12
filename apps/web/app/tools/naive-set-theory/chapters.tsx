@@ -19,6 +19,7 @@ import {
 } from "@philosophy-tools/engine-naive-set-theory";
 import { cn } from "@philosophy-tools/ui";
 import { chapterId, contents } from "./contents";
+import { LayeredPair, StepStrips, StepThrough } from "./steps";
 import { Figure, PowerSetLattice, SetBox, SetPicture, VennExplorer, VennOf, chip, input, label } from "./parts";
 
 // ------------------------------------------------------------------ Chapter shell
@@ -515,19 +516,36 @@ function Chapter4() {
         >
           <VennExplorer />
         </Figure>
+        <aside className="my-10 max-w-prose rounded-md border border-dashed border-primary px-5 py-4 font-sans text-[15px]" aria-label="Mock-up note">
+          <p className="small-caps-title text-lg text-primary">Three versions to choose from</p>
+          <p className="mt-1">
+            Figure 4.2 is drawn three ways below, each showing the two sides as different procedures that end in the
+            same region. Only one will stay.
+          </p>
+        </aside>
         <Figure
-          number="4.2"
-          title="Intersection distributes over union"
-          caption="Two different recipes, one region. The same holds with ∪ and ∩ exchanged."
+          number="4.2A"
+          title="Intersection distributes over union, step by step"
+          caption="Each side worked out one operation at a time, a small diagram per step. The left takes two steps, the right three, and both finish on the same region."
           wide
         >
-          <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
-            <VennOf expression="A ∩ (B ∪ C)" />
-            <span className="text-center text-3xl text-primary" aria-hidden="true">
-              =
-            </span>
-            <VennOf expression="(A ∩ B) ∪ (A ∩ C)" />
-          </div>
+          <StepStrips left="A ∩ (B ∪ C)" right="(A ∩ B) ∪ (A ∩ C)" />
+        </Figure>
+        <Figure
+          number="4.2B"
+          title="Intersection distributes over union, in layers"
+          caption="Each side’s last step, with its two inputs hatched in opposite directions and the result shaded underneath. On the left the result is where the hatchings cross; on the right it is wherever there is any hatching at all."
+          wide
+        >
+          <LayeredPair left="A ∩ (B ∪ C)" right="(A ∩ B) ∪ (A ∩ C)" />
+        </Figure>
+        <Figure
+          number="4.2C"
+          title="Intersection distributes over union, played out"
+          caption="Step through both sides together, or press Play. Each step hatches its two inputs and then shades what it makes of them. The left side finishes a step early and waits."
+          wide
+        >
+          <StepThrough left="A ∩ (B ∪ C)" right="(A ∩ B) ∪ (A ∩ C)" />
         </Figure>
         <Figure
           number="4.3"

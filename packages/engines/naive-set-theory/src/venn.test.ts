@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRegion, hasse, parseVenn, regions, sameRegions, showVenn, type VennExpr } from "./index";
+import { describeRegion, hasse, parseVenn, regions, sameRegions, showVenn, steps, type VennExpr } from "./index";
 
 function parse(text: string): { expr: VennExpr; sets: number } {
   const r = parseVenn(text);
@@ -117,5 +117,30 @@ describe("hasse", () => {
   it("handles the empty set and refuses big ones", () => {
     expect(hasse([])).toEqual({ nodes: [{ mask: 0, members: [], x: 0.5, y: 0.5 }], edges: [] });
     expect(() => hasse(["a", "b", "c", "d", "e", "f"])).toThrow(RangeError);
+  });
+});
+
+describe("steps", () => {
+  const list = (text: string) => steps(parse(text).expr).map((s) => [showVenn(s.expr), s.operands.map(showVenn)]);
+
+  it("works inner brackets first, the whole expression last", () => {
+    expect(list("A ∩ (B ∪ C)")).toEqual([
+      ["B ∪ C", ["B", "C"]],
+      ["A ∩ (B ∪ C)", ["A", "B ∪ C"]],
+    ]);
+    expect(list("(A ∩ B) ∪ (A ∩ C)")).toEqual([
+      ["A ∩ B", ["A", "B"]],
+      ["A ∩ C", ["A", "C"]],
+      ["(A ∩ B) ∪ (A ∩ C)", ["A ∩ B", "A ∩ C"]],
+    ]);
+  });
+
+  it("counts complements and skips bare names", () => {
+    expect(list("(A ∪ B)′")).toEqual([
+      ["A ∪ B", ["A", "B"]],
+      ["(A ∪ B)′", ["A ∪ B"]],
+    ]);
+    expect(list("A")).toEqual([]);
+    expect(list("E − ∅")).toEqual([["E − ∅", ["E", "∅"]]]);
   });
 });

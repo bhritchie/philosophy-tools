@@ -193,3 +193,28 @@ export function describeRegion(region: number, sets: number): string {
   if (outside.length === 0) return `in ${names.join(", ")}`;
   return `in ${inside.join(" and ")}, not ${outside.join(" or ")}`;
 }
+
+/** One operation in working out an expression, with the operands it combines. */
+export interface VennStep {
+  expr: VennExpr;
+  /** The operands: one for a complement, two otherwise. */
+  operands: VennExpr[];
+}
+
+/**
+ * The operations of an expression in the order you would carry them out:
+ * inner brackets first, left before right, the whole expression last.
+ * Bare set names are not steps.
+ */
+export function steps(e: VennExpr): VennStep[] {
+  switch (e.op) {
+    case "set":
+    case "empty":
+    case "universe":
+      return [];
+    case "complement":
+      return [...steps(e.of), { expr: e, operands: [e.of] }];
+    default:
+      return [...steps(e.left), ...steps(e.right), { expr: e, operands: [e.left, e.right] }];
+  }
+}
