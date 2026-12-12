@@ -73,7 +73,7 @@ something the next session needs, propose an edit to this file in your PR.
   labels. Maroon accent and masthead band (`bg-band`), cream paper ground,
   small-caps section titles (`small-caps-title`), `prose-link` for links in
   running text. Logo: turnstile + small-caps "philosophy.tools" wordmark in
-  app/components/logo.tsx (crossbar centred on the small capitals; keep the
+  app/components/logo.tsx (drawn to the small-cap height, crossbar at their middle; keep the
   favicons in apps/web/public in step if the mark changes). Tools that aren't finished set `status: "building"` in their
   manifest, which shows an under-construction notice. Colours
   only through tokens (`bg-background`, `text-muted-foreground`,
