@@ -103,7 +103,23 @@ a predicate letter (`∀F(Fa → Fb)`).
    "minor instance → proposition". The view opens from `#p=<n>`; J and K move
    to the next and previous proposition.
 9. Spoken reading of the whole judgement and of each node, in Frege's terms
-   ("Subcomponent, negation stroke: not b").
+   ("Subcomponent, negation stroke: not b"). On screen, "Gothic a" is shown
+   as 𝔞 and value-range vowels in Greek; screen readers keep the words.
+10. Selection: nothing is selected at first. Clicking or focusing a part
+   selects it; it stays outlined (and its reading highlighted) until Escape,
+   the clear button, or a new formula. The toolbar shows the selected part in
+   Frege's letters and only the edits that apply to it.
+11. The translation is shown in three steps, side by side from the md
+   breakpoint and stacked on phones: in words, with Frege's primitives (→, ¬,
+   ∀ and Gothic letters), and in modern notation. The rewrites behind step 3
+   sit behind an info button.
+12. Three tabs, in order: "Learn the notation" (`#learn`), "Write and draw"
+   (the default) and "Read Part II". The Learn tab is a step-by-step course
+   (judgement and content strokes, conditions, nested conditions, negation,
+   or/and, generality and scope, some, identity of content, Grundgesetze) with
+   live diagrams that open in the editor, then further reading.
+13. LaTeX is copied with an icon on the LaTeX field. SVG and PNG downloads are
+   hidden for now (the engine still exports SVG).
 
 Limits: none needed; formulas are typed by hand.
 

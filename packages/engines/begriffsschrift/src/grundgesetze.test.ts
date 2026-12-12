@@ -122,3 +122,12 @@ describe("Grundgesetze (1893)", () => {
     },
   );
 });
+
+describe("printing in Frege's letters", () => {
+  it("writes value-ranges with the breathing vowel", () => {
+    const r = render("{x : F(x)} = {x : G(x)}", true, "1893");
+    if (!r.ok) throw new Error(r.error.message);
+    expect(printReading(r.literal, "frege")).toBe("ἐFε = ἀGα");
+    expect(printReading(r.tidy)).toBe("{x : Fx} = {x : Gx}");
+  });
+});
