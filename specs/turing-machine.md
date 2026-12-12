@@ -19,10 +19,12 @@ In:
   description number (D.N.).
 - Runner: step, step back, run, reset, step limit, one-way or two-way tape,
   F-squares and E-squares, the sequence computed so far, complete configurations.
+- m-functions (§4): m-configurations with variables, and Turing's skeleton
+  tables as a library (`use: turing`).
 - Presets (listed under Examples).
 - Sharing: the URL fragment carries the machine. Nothing is stored on a server.
 
-Out (later stages): m-functions and skeleton tables, the universal machine,
+Out (later stages): the universal machine,
 quadruples, bbchallenge and JFLAP formats, D.N. decoding, state diagram, fast
 mode in a Web Worker, space-time diagram, LaTeX/SVG export, multi-tape.
 
@@ -55,6 +57,31 @@ One row per line, four columns separated by `|`:
     (`b` displays as 𝔟). Fraktur input is also accepted.
   - `@` for ə. `None` or `_` for the blank.
 - Operations are comma-separated.
+
+### m-functions (Turing's §4)
+- An m-configuration may take arguments: `go(C, α) | | Pα, R | C`. Capital
+  letters (any non-Greek name) are m-configuration variables; Greek letters are
+  symbol variables. ASCII `alpha`, `beta`, … are accepted for Greek letters.
+- A function is identified by name and number of arguments, so `e(C, B, α)`
+  and `e(B, α)` are different, as in Turing.
+- A Greek letter in the symbol column that is not a variable matches any
+  non-blank symbol and binds it for the rest of the row (Turing's `c1`).
+- `use: turing` loads Turing's skeleton tables (f, f1, f2, e, e1, pe, pe1, l,
+  r, f′, f″, c, c1, ce, re, re1, cr, cp, cp1, cp2, cpe, q, q1, pe2, ce2, ce3,
+  e(C), e1(C)). A table's own definition replaces a library one with the
+  same name and arity.
+- The start is the first row's m-configuration, which must have no variables,
+  or `start: <expression>`.
+- The machine is expanded by repeated substitution into an ordinary table,
+  starting from the start and the table's own plain m-configurations.
+  Expansion stops with an error past 2000 m-configurations (substitution need
+  not terminate).
+- Display: the table as written, followed by the skeleton-table rows it uses,
+  with the row that produced the current rule highlighted. Expanded
+  m-configurations are shown with labels like 𝔢₁(𝔠𝔢(𝔡𝔬𝔫𝔢, x), 𝔡𝔬𝔫𝔢, x).
+- Translations use the expanded table. Turing's table prints the source as
+  written; a machine with instance-like names but no source gets them renamed
+  m1, m2, ….
 
 ### Quintuples
 One rule per line: `state symbol write move next`, whitespace-separated.
@@ -126,8 +153,12 @@ direction means no move; `l`/`r` directions; `;` comments; a trailing `!`
 | Unary doubling on `111` | `111111`, halts | textbook |
 | Palindrome on `10101` / `1011` | accept / reject | textbook |
 | BB(2), BB(3), BB(4) | Halt after 6, 21, 107 steps with 4, 5, 13 ones | busy beaver |
+| `e(done, x)` on `əə1x0x1x` | `əə1_0_1`, ends in 𝔡𝔬𝔫𝔢 | §4 |
+| `ce(done, x)` on `əə1x0x1x` | `əə1_0_1_1_0_1`, ends in 𝔡𝔬𝔫𝔢 | §4 |
+| `cpe(different, same, x, y)` on `əə1x0x1x1y0y1y` / `əə1x0x1x1y1y1y` | same / different | §4 |
+| Every skeleton table | Expands without ambiguity | §4 |
 | Every preset | Parse, print, parse again gives the same machine | round trip |
-| Every preset, translated to each notation | Same tape as the original for 200 steps | translation |
+| Every preset, translated to each notation | Same final tape and state, or the same figures printed for a machine that runs on | translation |
 
 ## Edge cases and errors
 - Syntax errors: message with the line number; the last valid machine stays loaded.
@@ -136,6 +167,10 @@ direction means no move; `l`/`r` directions; `;` comments; a trailing `!`
 - Empty source: "no rules yet"; nothing to run.
 - Non-halting machines: Run stops at the step limit with the message above.
 - Head falls off the left end of a one-way tape: stops with that error.
+- m-functions: an unknown function or wrong number of arguments, a symbol
+  where an m-configuration is expected (or the reverse), an unbound symbol
+  variable, a repeated variable, a first row with variables and no `start:`,
+  or substitution that runs past the limit: error with the line number.
 - A format that can't express the machine: the export panel shows the reason
   instead of output.
 

@@ -56,6 +56,34 @@ f | Any  | R, R                             | f
 `,
   },
   {
+    id: "turing-copy",
+    title: "Copying marked figures (skeleton tables)",
+    group: "Turing 1936",
+    notation: "turing",
+    note: "Turing’s §4 m-function 𝔠𝔢(𝔅, α) copies every figure marked α to the end of the tape, in order, erasing the marks. The table is one row; the rest comes from Turing’s skeleton tables by substitution.",
+    source: `# Turing 1936, §4: copy every figure marked x to the end.
+# use: turing loads Turing's skeleton tables (f, e, pe, c, ce, cp, cpe, …).
+# Capitals are m-configuration variables; Greek letters are symbols.
+use: turing
+input: @@1x0x1x
+
+b | | R | ce(done, x)
+`,
+  },
+  {
+    id: "turing-compare",
+    title: "Comparing marked sequences (skeleton tables)",
+    group: "Turing 1936",
+    notation: "turing",
+    note: "Turing’s §4 m-function 𝔠𝔭𝔢(𝔘, 𝔈, α, β) compares the figures marked α with those marked β, erasing the marks as it goes. It ends in 𝔈 if the sequences are the same and in 𝔘 if they differ. Try changing the input.",
+    source: `# Turing 1936, §4: are the figures marked x the same as those marked y?
+use: turing
+input: @@1x0x1x1y0y1y
+
+b | | R | cpe(different, same, x, y)
+`,
+  },
+  {
     id: "binary-increment",
     title: "Binary increment",
     group: "Textbook",

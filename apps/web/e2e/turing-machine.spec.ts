@@ -40,6 +40,21 @@ test.describe("Turing machine", () => {
     await expect(page.getByTestId("tm-steps")).toHaveText("6");
   });
 
+  test("runs an m-function table on Turing's skeleton tables", async ({ page }) => {
+    await page.getByRole("combobox", { name: "Example" }).selectOption("turing-copy");
+    const table = page.getByRole("table", { name: "The machine in Turing’s notation" });
+    await expect(table).toContainText("𝔠𝔢(𝔡𝔬𝔫𝔢, x)");
+    await expect(table.getByText("Turing’s skeleton tables in use")).toBeVisible();
+    await expect(table).toContainText("𝔭𝔢₁(ℭ, β)");
+    await page.getByRole("button", { name: "Step", exact: true }).click();
+    await page.getByRole("button", { name: "Step", exact: true }).click();
+    await expect(page.getByTestId("tm-status")).toContainText("𝔠𝔢(𝔠𝔢(𝔡𝔬𝔫𝔢, x), 𝔡𝔬𝔫𝔢, x)");
+    await page.getByRole("combobox", { name: "Speed" }).selectOption("max");
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("tm-status")).toContainText("𝔡𝔬𝔫𝔢");
+    await expect(page.getByTestId("tm-status")).toContainText("halted");
+  });
+
   test("detects a pasted turingmachine.io machine", async ({ page, context, browserName }) => {
     test.skip(browserName !== "chromium", "clipboard permissions");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

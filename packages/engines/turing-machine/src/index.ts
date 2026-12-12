@@ -6,4 +6,6 @@ export * from "./turing-script";
 export * from "./presets";
 export { notations, notation, detectNotation } from "./notations";
 export type { Notation, NotationId, ParseResult, PrintResult } from "./notations";
-export { turingRows, conditionText, opsText, type TuringRow } from "./notations/turing";
+export { turingRows, conditionText, opsText, stateLabel, type TuringRow } from "./notations/turing";
+export { SKELETON_TABLES } from "./skeleton-tables";
+export { MAX_INSTANCES } from "./mfunctions";

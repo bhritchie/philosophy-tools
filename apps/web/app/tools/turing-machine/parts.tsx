@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ASCII_ALIASES,
   BLANK,
@@ -13,8 +13,8 @@ import {
   opInstruction,
   opsDone,
   standardDescription,
+  stateLabel,
   statesOf,
-  toFraktur,
   toStandardForm,
   turingRows,
 } from "@philosophy-tools/engine-turing-machine";
@@ -56,11 +56,19 @@ export function TuringTable({
         </thead>
         <tbody>
           {rows.map((row, i) => {
-            const isNext = row.rule === next;
-            const isLast = row.rule === last;
+            const isNext = row.covers(next);
+            const isLast = row.covers(last);
+            const firstLibraryRow = row.library && !rows[i - 1]?.library;
             return (
+              <Fragment key={i}>
+              {firstLibraryRow && (
+                <tr className="border-t-2 border-border">
+                  <th scope="rowgroup" colSpan={5} className="small-caps-title px-3 pt-4 pb-1 text-left text-muted-foreground">
+                    Turing’s skeleton tables in use
+                  </th>
+                </tr>
+              )}
               <tr
-                key={i}
                 data-active={isNext ? "true" : undefined}
                 data-last={isLast ? "true" : undefined}
                 className={cn(isNext && "bg-muted", row.state && i > 0 && "border-t border-border")}
@@ -80,6 +88,7 @@ export function TuringTable({
                 <td className="px-2 py-1 sm:px-3">{row.operations}</td>
                 <td className="px-2 py-1 sm:px-3 text-xl">{row.next}</td>
               </tr>
+              </Fragment>
             );
           })}
         </tbody>
@@ -94,8 +103,8 @@ function sym(s: string): string {
   return s === BLANK ? "None" : s;
 }
 
-function Fraktur({ name }: { name: string }) {
-  return <span className="font-serif text-lg">{toFraktur(name)}</span>;
+function State({ run, name }: { run: Run; name: string }) {
+  return <span className="font-serif text-lg">{stateLabel(run.machine, name)}</span>;
 }
 
 /** "Next" and "Last step" lines: what is about to happen and what just did. */
@@ -110,7 +119,7 @@ export function Transition({ run }: { run: Run }) {
         {next ? (
           <>
             {run.midStep ? "Continuing the row for " : "In "}
-            <Fraktur name={run.state} />, scanning {sym(run.rowScanned)}:{" "}
+            <State run={run} name={run.state} />, scanning {sym(run.rowScanned)}:{" "}
             {next.ops.length === 0
               ? "no operations"
               : next.ops.map((op: Op, i) => (
@@ -126,7 +135,7 @@ export function Transition({ run }: { run: Run }) {
                     </span>
                   </span>
                 ))}
-            , then go to <Fraktur name={next.next} />.
+            , then go to <State run={run} name={next.next} />.
             {run.midStep && (
               <span className="ml-2 font-sans text-sm text-muted-foreground">
                 (operation {done + 1} of {next.ops.length})
@@ -143,9 +152,9 @@ export function Transition({ run }: { run: Run }) {
       <dd data-testid="tm-last" className="text-muted-foreground">
         {last ? (
           <>
-            In <Fraktur name={last.from} />, scanning {sym(last.scanned)}: {opsDone(last.rule.ops)}, and{" "}
+            In <State run={run} name={last.from} />, scanning {sym(last.scanned)}: {opsDone(last.rule.ops)}, and{" "}
             {last.rule.next === last.from ? "stayed in " : "went to "}
-            <Fraktur name={last.rule.next} />.
+            <State run={run} name={last.rule.next} />.
           </>
         ) : (
           "None yet."
@@ -240,7 +249,7 @@ export function Tape({ run, version, smooth }: { run: Run; version: number; smoo
   );
 }
 
-export function ConfigurationLog({ log }: { log: ConfigurationEntry[] }) {
+export function ConfigurationLog({ log, machine }: { log: ConfigurationEntry[]; machine: Machine }) {
   const recent = log.slice(-40).reverse();
   return (
     <details className="mt-4">
@@ -253,7 +262,7 @@ export function ConfigurationLog({ log }: { log: ConfigurationEntry[] }) {
           <li key={e.step} className="whitespace-pre">
             <span className="inline-block w-14 text-muted-foreground">{e.step}</span>
             {e.before.map(cellText).map((c) => c || " ").join("")}
-            <span className="font-serif font-semibold text-primary">{toFraktur(e.state)}</span>
+            <span className="font-serif font-semibold text-primary">{stateLabel(machine, e.state)}</span>
             {e.after.map(cellText).map((c) => c || " ").join("")}
           </li>
         ))}
@@ -383,7 +392,8 @@ export function NotationHelp() {
           symbol (print), <code>E</code> (erase), <code>L</code>, <code>R</code> and <code>N</code> (no move),
           separated by commas. The symbol column takes a symbol, <code>None</code>, <code>Any</code>,{" "}
           <code>not x</code>, <code>x or y</code>, or nothing (any symbol at all). Optional first lines:{" "}
-          <code>input: 1011</code>, <code>tape: two-way</code>, <code>squares: plain</code>.
+          <code>input: 1011</code>, <code>tape: two-way</code>, <code>squares: plain</code>,{" "}
+          <code>start: b</code>.
         </p>
         <p>You can type plain ASCII; the table always shows Turing’s notation:</p>
         <table className="font-sans text-sm">
@@ -404,6 +414,15 @@ export function NotationHelp() {
             ))}
           </tbody>
         </table>
+        <p>
+          <strong>m-functions (Turing’s §4).</strong> An m-configuration can take variables, as in{" "}
+          <code className="font-mono text-sm">go(C, α) | | Pα, R | C</code>. Capital letters stand for
+          m-configurations and Greek letters for symbols (type <code>alpha</code>, <code>beta</code>, … if you like).
+          A Greek letter in the symbol column that isn’t a variable matches any non-blank symbol and names it, as in
+          Turing’s 𝔠₁. Add <code>use: turing</code> to use Turing’s skeleton tables (𝔣, 𝔢, 𝔭𝔢, 𝔠, 𝔠𝔢, 𝔯𝔢, 𝔠𝔭,
+          𝔠𝔭𝔢, 𝔮 and the rest); the rows you use are listed under your table. The machine runs the table that
+          substitution produces, and the translations show that full table.
+        </p>
         <p>
           <strong>Quintuples.</strong> <code className="font-mono text-sm">state symbol write move next</code>, with{" "}
           <code>_</code> for the blank and moves <code>L</code>, <code>R</code>, <code>N</code>. Optional{" "}

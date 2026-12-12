@@ -1,8 +1,19 @@
-import { BLANK, type Machine, type Op, type Rule, type SymbolCondition, alphabetOf, statesOf } from "../model";
+import { type Def, type Expr, type RawRow, definitions, displayExpr, expand, greekAlias, isGreek, parseExpr } from "../mfunctions";
+import {
+  BLANK,
+  type Machine,
+  type Op,
+  type Rule,
+  type SkeletonRow,
+  type SymbolCondition,
+  alphabetOf,
+  statesOf,
+} from "../model";
+import { SKELETON_TABLES } from "../skeleton-tables";
 import { fromFraktur, normaliseSymbol, toFraktur } from "../turing-script";
 import { type Notation, ParseError, header, padTable, reservedSymbol, safeParse, sourceLines } from "./common";
 
-const HEADERS = ["input", "tape", "squares", "start"] as const;
+const HEADERS = ["input", "tape", "squares", "start", "use"] as const;
 
 /** Parse a tape given as characters: `_` or space for blank, `@` for ə. */
 export function parseTapeInput(text: string): string[] {
@@ -58,45 +69,157 @@ function parseStateName(cell: string, line: number): string {
   return t;
 }
 
-export function parseTuring(source: string): Machine {
-  const rules: Rule[] = [];
-  const m: Machine = { startState: "", rules, input: [], tape: "one-way", figureSquares: true };
-  let start: string | undefined;
-  let current: string | undefined;
+interface Cells {
+  head: string;
+  cond: string;
+  ops: string;
+  next: string;
+  line: number;
+}
+
+interface Settings {
+  input: string[];
+  tape: Machine["tape"];
+  figureSquares: boolean;
+  start?: { text: string; line: number };
+  use?: "turing";
+}
+
+function readTable(source: string): { cells: Cells[]; settings: Settings } {
+  const settings: Settings = { input: [], tape: "one-way", figureSquares: true };
+  const cells: Cells[] = [];
+  let head: string | undefined;
   for (const { n, text } of sourceLines(source, "#")) {
     if (!text.includes("|")) {
       const h = header(text, HEADERS);
       if (!h) throw new ParseError("Expected a row: m-config | symbol | operations | final m-config.", n);
       const [key, value] = h;
-      if (key === "input") m.input = parseTapeInput(value);
-      else if (key === "start") start = parseStateName(value, n);
-      else if (key === "tape") {
+      if (key === "input") settings.input = parseTapeInput(value);
+      else if (key === "start") settings.start = { text: value.trim(), line: n };
+      else if (key === "use") {
+        if (!/^turing$/i.test(value)) throw new ParseError("use: takes one library, turing (Turing’s skeleton tables).", n);
+        settings.use = "turing";
+      } else if (key === "tape") {
         if (value !== "one-way" && value !== "two-way") throw new ParseError("tape must be one-way or two-way.", n);
-        m.tape = value;
+        settings.tape = value;
       } else {
         if (!/^(f\/e|plain)$/i.test(value)) throw new ParseError("squares must be F/E or plain.", n);
-        m.figureSquares = /^f\/e$/i.test(value);
+        settings.figureSquares = /^f\/e$/i.test(value);
       }
       continue;
     }
-    const cells = text.split("|");
-    if (cells.length !== 4) {
-      throw new ParseError(`Expected 4 columns separated by |, found ${cells.length}.`, n);
+    const parts = text.split("|");
+    if (parts.length !== 4) {
+      throw new ParseError(`Expected 4 columns separated by |, found ${parts.length}.`, n);
     }
-    const [c0, c1, c2, c3] = cells as [string, string, string, string];
-    if (c0.trim()) current = parseStateName(c0, n);
-    if (!current) throw new ParseError("The first row needs an m-configuration.", n);
-    rules.push({
-      state: current,
-      cond: parseCondition(c1, n),
-      ops: parseOps(c2, n),
-      next: parseStateName(c3, n),
-      line: n,
-    });
+    const [c0, c1, c2, c3] = parts as [string, string, string, string];
+    if (c0.trim()) head = c0.trim();
+    if (!head) throw new ParseError("The first row needs an m-configuration.", n);
+    cells.push({ head, cond: c1, ops: c2, next: c3.trim(), line: n });
   }
-  if (!rules.length) throw new ParseError("No rules yet.");
-  m.startState = start ?? (rules[0] as Rule).state;
-  return m;
+  return { cells, settings };
+}
+
+/** Does the table use m-functions: variables, arguments or symbol variables? */
+function usesMFunctions(cells: Cells[], settings: Settings): boolean {
+  if (settings.use) return true;
+  return cells.some((c) => /[(),α-ω]/.test(c.head + c.next) || /[α-ω]/.test(c.cond + c.ops));
+}
+
+function greekSymbols(cond: SymbolCondition): SymbolCondition {
+  return cond.kind === "symbols" || cond.kind === "not" ? { ...cond, symbols: cond.symbols.map(greekAlias) } : cond;
+}
+
+function rawRows(cells: Cells[], origin?: "library"): RawRow[] {
+  return cells.map((c) => ({
+    head: parseExpr(fromFraktur(c.head), c.line),
+    cond: greekSymbols(parseCondition(c.cond, c.line)),
+    ops: parseOps(c.ops, c.line).map((op) => (op.kind === "print" ? { ...op, symbol: greekAlias(op.symbol) } : op)),
+    next: parseExpr(fromFraktur(c.next), c.line),
+    line: c.line,
+    origin,
+  }));
+}
+
+let libraryRows: RawRow[] | undefined;
+
+function library(): RawRow[] {
+  libraryRows ??= rawRows(readTable(SKELETON_TABLES).cells, "library");
+  return libraryRows;
+}
+
+function skeletonRows(rows: RawRow[], defs: Map<string, Def>): SkeletonRow[] {
+  const out: SkeletonRow[] = [];
+  let previous: RawRow | undefined;
+  for (const r of rows) {
+    const same = previous && previous.origin === r.origin && sameExpr(previous.head, r.head);
+    out.push({
+      state: same ? "" : displayExpr(r.head, defs),
+      symbol: conditionText(r.cond),
+      operations: opsText(r.ops),
+      next: displayExpr(r.next, defs),
+      line: r.line,
+      origin: r.origin,
+    });
+    previous = r;
+  }
+  return out;
+}
+
+function sameExpr(a: Expr, b: Expr): boolean {
+  return a.name === b.name && a.args.length === b.args.length && a.args.every((x, i) => sameExpr(x, b.args[i] as Expr));
+}
+
+function parseMFunctions(source: string, cells: Cells[], settings: Settings): Machine {
+  const own = rawRows(cells);
+  const rows = settings.use ? [...library(), ...own] : own;
+  const defs = definitions(rows);
+  const first = own[0] ?? rows[0];
+  if (!first) throw new ParseError("No rules yet.");
+  const start = settings.start ? parseExpr(fromFraktur(settings.start.text), settings.start.line) : first.head;
+  if (!settings.start && start.args.length) {
+    throw new ParseError("The first m-configuration has variables, so add a start: line naming where to begin.", first.line);
+  }
+  const alphabet = new Set<string>(settings.input);
+  for (const r of own) {
+    if (r.cond.kind === "symbols" || r.cond.kind === "not") r.cond.symbols.filter((x) => !isGreek(x)).forEach((x) => alphabet.add(x));
+    for (const op of r.ops) if (op.kind === "print" && !isGreek(op.symbol)) alphabet.add(op.symbol);
+  }
+  const roots = own.filter((r) => !r.head.args.length).map((r) => r.head);
+  const expansion = expand(defs, start, [...alphabet], roots);
+  const used = rows.filter((r) => !r.origin || expansion.used.has(`${r.head.name}/${r.head.args.length}`));
+  // Only show library definitions that the user's own rows don't replace.
+  const shown = used.filter((r) => !r.origin || defs.get(`${r.head.name}/${r.head.args.length}`)?.origin === "library");
+  return {
+    startState: expansion.start,
+    rules: expansion.rules,
+    input: settings.input,
+    tape: settings.tape,
+    figureSquares: settings.figureSquares,
+    labels: expansion.labels,
+    skeleton: skeletonRows([...shown.filter((r) => !r.origin), ...shown.filter((r) => r.origin)], defs),
+    turingSource: source,
+  };
+}
+
+export function parseTuring(source: string): Machine {
+  const { cells, settings } = readTable(source);
+  if (!cells.length) throw new ParseError("No rules yet.");
+  if (usesMFunctions(cells, settings)) return parseMFunctions(source, cells, settings);
+  const rules: Rule[] = cells.map((c) => ({
+    state: parseStateName(c.head, c.line),
+    cond: parseCondition(c.cond, c.line),
+    ops: parseOps(c.ops, c.line),
+    next: parseStateName(c.next, c.line),
+    line: c.line,
+  }));
+  return {
+    startState: settings.start ? parseStateName(settings.start.text, settings.start.line) : (rules[0] as Rule).state,
+    rules,
+    input: settings.input,
+    tape: settings.tape,
+    figureSquares: settings.figureSquares,
+  };
 }
 
 /** A condition as Turing writes it. */
@@ -126,28 +249,51 @@ export interface TuringRow {
   symbol: string;
   operations: string;
   next: string;
-  rule: Rule;
+  /** True for rows from Turing's skeleton tables, shown after the machine's own rows. */
+  library: boolean;
+  /** Whether this row produced `rule` (for an m-function table, one row covers many expanded rules). */
+  covers: (rule: Rule | undefined) => boolean;
 }
 
-/** Rows for display in Turing's typography (Fraktur names, ə). */
+/** Rows for display in Turing's typography (Fraktur names, ə): the table as written. */
 export function turingRows(m: Machine): TuringRow[] {
+  if (m.skeleton) {
+    return m.skeleton.map((row) => ({
+      state: row.state,
+      symbol: row.symbol,
+      operations: row.operations,
+      next: row.next,
+      library: row.origin === "library",
+      covers: (r) => !!r && r.line === row.line && r.origin === row.origin,
+    }));
+  }
   const rows: TuringRow[] = [];
   const order: string[] = [];
   for (const r of m.rules) if (!order.includes(r.state)) order.push(r.state);
   for (const state of order) {
     m.rules
       .filter((r) => r.state === state)
-      .forEach((r, i) =>
+      .forEach((rule, i) =>
         rows.push({
-          state: i === 0 ? toFraktur(state) : "",
-          symbol: conditionText(r.cond),
-          operations: opsText(r.ops),
-          next: toFraktur(r.next),
-          rule: r,
+          state: i === 0 ? stateLabel(m, state) : "",
+          symbol: conditionText(rule.cond),
+          operations: opsText(rule.ops),
+          next: stateLabel(m, rule.next),
+          library: false,
+          covers: (r) => r === rule,
         }),
       );
   }
   return rows;
+}
+
+/** A state's name in Turing's typography: its m-function label, or its name in Fraktur. */
+export function stateLabel(m: Machine, state: string): string {
+  const label = m.labels?.[state];
+  if (label) return label;
+  const chained = /^(.*)\.(\d+)$/.exec(state);
+  const base = chained && m.labels?.[chained[1] as string];
+  return base ? `${base}.${chained[2]}` : toFraktur(state);
 }
 
 export function printTuring(m: Machine): string {
@@ -169,6 +315,32 @@ export function printTuring(m: Machine): string {
   return head + padTable(rows) + "\n";
 }
 
+/**
+ * States named like m-function instances, `f(b,x)`, would be read back as
+ * m-functions, so they are renamed m1, m2, … (an expanded table has no
+ * variables left).
+ */
+function withPlainStateNames(m: Machine): Machine {
+  const states = statesOf(m);
+  if (!states.some((s) => /[(),]/.test(s))) return m;
+  const names = new Map<string, string>();
+  let i = 0;
+  for (const s of states) {
+    if (!/[(),]/.test(s)) continue;
+    let name: string;
+    do name = `m${++i}`;
+    while (states.includes(name));
+    names.set(s, name);
+  }
+  const rename = (s: string) => names.get(s) ?? s;
+  return {
+    ...m,
+    startState: rename(m.startState),
+    rules: m.rules.map((r) => ({ ...r, state: rename(r.state), next: rename(r.next) })),
+    extraStates: m.extraStates?.map(rename),
+  };
+}
+
 const TURING_RESERVED: Record<string, string> = {
   "|": "“|” separates columns.",
   ",": "“,” separates operations.",
@@ -185,6 +357,8 @@ export const turingNotation: Notation = {
   label: "Turing’s table",
   parse: (source) => safeParse(() => parseTuring(source)),
   print: (m) => {
+    if (m.turingSource !== undefined) return { ok: true, text: m.turingSource };
+    m = withPlainStateNames(m);
     for (const s of statesOf(m)) {
       if (/[\s|]/.test(s)) return { ok: false, reason: `The state name “${s}” contains a space or “|”.` };
     }
