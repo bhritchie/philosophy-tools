@@ -105,3 +105,26 @@ test("health endpoint reports status and version", async ({ request }) => {
   expect(body.status).toBe("ok");
   expect(body.version).toBeTruthy();
 });
+
+test("header shows the turnstile logo and wordmark, linking home", async ({ page }) => {
+  await page.goto("/turing-machine");
+  const home = page.getByRole("link", { name: "philosophy.tools home" });
+  await expect(home).toHaveAttribute("href", "/");
+  await expect(home.locator("svg")).toBeVisible();
+  await expect(home.getByTestId("wordmark")).toHaveText("philosophy.tools");
+});
+
+test("favicons and the app icon are linked and served", async ({ page, request }) => {
+  await page.goto("/");
+  for (const [sel, type] of [
+    ['link[rel="icon"][href="/favicon.ico"]', "image/"],
+    ['link[rel="icon"][href="/favicon.svg"]', "image/svg+xml"],
+    ['link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]', "image/png"],
+  ] as const) {
+    const href = await page.locator(sel).getAttribute("href");
+    expect(href).toBeTruthy();
+    const res = await request.get(href!);
+    expect(res.ok()).toBe(true);
+    expect(res.headers()["content-type"]).toContain(type);
+  }
+});
