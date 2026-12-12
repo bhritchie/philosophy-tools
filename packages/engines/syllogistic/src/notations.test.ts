@@ -15,7 +15,7 @@ describe("words", () => {
     ["Not every cat is black", "O", "cat", "black"],
     ["All men who are wise are happy", "A", "men who are wise", "happy"],
   ])("%s", (text, form, subject, predicate) => {
-    expect(parseWords(text)).toEqual({ ok: true, proposition: { form, subject, predicate } });
+    expect(parseWords(text)).toMatchObject({ ok: true, proposition: { form, subject, predicate } });
   });
 
   it("flags All S are not P as ambiguous and offers both readings", () => {
@@ -58,7 +58,7 @@ describe("letters", () => {
   it("uses initials when there is no syllogism", () => {
     const r = parseArgument("All cats are mammals\n∴ All cats are animals\n");
     if (!r.ok) throw new Error();
-    expect(letters(r.argument, "SaP")).toEqual({ cats: "C", mammals: "M", animals: "A" });
+    expect(letters(r.argument, "SaP")).toEqual({ cat: "C", mammal: "M", animal: "A" });
   });
 });
 
@@ -67,7 +67,7 @@ describe("arguments", () => {
     const r = parseArgument("All men are mortals\nAll Greeks are men.\nTherefore, all greeks are mortal");
     expect(r).toMatchObject({
       ok: true,
-      argument: { labels: { men: "men", mortal: "mortal", greeks: "Greeks" } },
+      argument: { labels: { man: "men", mortal: "mortals", greek: "Greeks" } },
     });
     if (r.ok) expect(shapeOf(r.argument)).toMatchObject({ ok: true, shape: { mood: "AAA", figure: 1 } });
   });
@@ -115,5 +115,28 @@ describe("presets", () => {
     const { preset, DEFAULT_PRESET } = await import("./presets");
     expect(preset(DEFAULT_PRESET)?.id).toBe("barbara");
     for (const p of presets) expect(parseArgument(p.text).ok).toBe(true);
+  });
+});
+
+describe("singular and plural terms", () => {
+  it("matches man and men, and prints the plural (Brendan’s Barbara)", () => {
+    const r = parseArgument("Every man is mortal\nAll Greeks are men\n∴ All Greeks are mortal");
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(shapeOf(r.argument)).toMatchObject({ ok: true, shape: { mood: "AAA", figure: 1 } });
+    expect(printArgument(r.argument, { profile: "nonempty" })).toBe("All men are mortal\nAll Greeks are men\n∴ All Greeks are mortal");
+  });
+
+  it("pluralises a term only ever written in the singular, but not adjectives", () => {
+    const r = parseArgument("Every philosopher is a person\nSome person is wise\n∴ Some philosopher is wise");
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(printArgument(r.argument, { profile: "nonempty" })).toBe(
+      "All philosophers are people\nSome people are wise\n∴ Some philosophers are wise",
+    );
+  });
+
+  it("matches -ies, -es and relative clauses on the head word", () => {
+    const r = parseArgument("All cities that are old are crowded places\nSome city that is old is a port\n∴ Some ports are crowded places");
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(Object.keys(r.argument.labels).sort()).toEqual(["city that is old", "crowded place", "port"]);
   });
 });

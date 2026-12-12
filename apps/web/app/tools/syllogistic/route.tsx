@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   type Argument,
   DEFAULT_PRESET,
@@ -42,6 +43,7 @@ import { Button, cn } from "@philosophy-tools/ui";
 import { CopyIcon, Info } from "~/components/info";
 import { ToolHeader } from "~/components/tool-header";
 import { manifest } from "./manifest";
+import { Learn } from "./learn";
 import { decodeShare, encodeShare } from "./share";
 import { Venn, describeVenn, regionName } from "./venn";
 import type { Route } from "./+types/route";
@@ -72,6 +74,17 @@ const PROFILE_PHRASE: Record<Profile, string> = {
 const FIGURE_NAMES: Record<Figure, string> = { 1: "First figure", 2: "Second figure", 3: "Third figure", 4: "Fourth figure" };
 
 const noSubscribe = () => () => {};
+
+type View = "learn" | "check";
+const VIEWS: [View, string][] = [
+  ["learn", "Learn"],
+  ["check", "Check"],
+];
+
+/** The tab a URL fragment opens: #check or a share link for the checker, anything else Learn. */
+function viewOf(hash: string): View {
+  return hash === "#check" || /(?:^#|&)a=/.test(hash) ? "check" : "learn";
+}
 
 const initial = preset(DEFAULT_PRESET) ?? (presets[0] as (typeof presets)[number]);
 const CONCLUSION_MARK = /^\s*(?:∴|⊢|\|-|(?:therefore|so|hence|thus)\b,?)\s*/i;
@@ -108,6 +121,15 @@ export default function Syllogistic() {
   const [message, setMessage] = useState<string | undefined>();
 
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  // The tab lives in the URL fragment, so Back and Forward move between tabs. The server never sees the
+  // fragment, so the first render (and hydration) shows Learn.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const view: View = hydrated ? viewOf(location.hash) : "learn";
+
+  function chooseView(v: View) {
+    if (v !== view) void navigate({ hash: v === "check" ? "check" : "" });
+  }
 
   // Open a share link once, after hydration.
   useEffect(() => {
@@ -183,192 +205,237 @@ export default function Syllogistic() {
     <div data-hydrated={hydrated ? "true" : undefined}>
       <ToolHeader tool={manifest} />
 
-      <section aria-labelledby="sy-argument" className="space-y-4">
-        <h2 id="sy-argument" className="sr-only">
-          Argument
-        </h2>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex items-end">
-            <label className="flex flex-col gap-1">
-              <span className={label_}>Example</span>
-              <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
-                {presetId === "" && <option value="">Your argument</option>}
-                {presets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {preset(presetId) && (
-              <Info label="About this example" className="mb-1.5 ml-1" testId="sy-note">
-                {preset(presetId)?.note}
-              </Info>
-            )}
-          </div>
-          <label className="flex flex-col gap-1">
-            <span className={label_}>Mood</span>
-            <select
-              className={select}
-              value={currentMoodValue}
-              onChange={(e) => {
-                const m = MOODS.find((x) => x.name === e.target.value);
-                if (m) chooseMood(m.mood, m.figure);
-              }}
-            >
-              {currentMoodValue === "" && <option value="">Choose a mood</option>}
-              {([1, 2, 3, 4] as Figure[])
-                .filter((f) => !(threeFigures && f === 4))
-                .map((f) => (
-                  <optgroup key={f} label={FIGURE_NAMES[f]}>
-                    {shownMoods
-                      .filter((m) => m.figure === f)
-                      .map((m) => (
-                        <option key={m.name} value={m.name}>
-                          {m.name} ({m.mood})
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-            </select>
-          </label>
-          <div className="flex items-end">
-            <label className="flex flex-col gap-1">
-              <span className={label_}>Assumptions</span>
-              <select
-                className={select}
-                value={profile}
-                onChange={(e) => setProfile(e.target.value as Profile)}
-                data-testid="sy-profile"
-              >
-                {PROFILES.map((p) => (
-                  <option key={p} value={p}>
-                    {PROFILE_NAMES[p]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Info label="About the assumptions" className="mb-1.5 ml-1">
-              {PROFILES.map((p) => (
-                <span key={p} className="mb-2 block last:mb-0">
-                  <strong className="font-semibold">{PROFILE_NAMES[p]}.</strong> {PROFILE_HELP[p]}
-                </span>
-              ))}
-            </Info>
-          </div>
-          <label className="flex flex-col gap-1">
-            <span className={label_}>Letters</span>
-            <select className={select} value={style} onChange={(e) => setStyle(e.target.value as LetterStyle)}>
-              <option value="SaP">Textbook (SaP)</option>
-              <option value="Aab">Aristotle (Aab)</option>
-            </select>
-          </label>
-          <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={threeFigures}
-              onChange={(e) => setThreeFigures(e.target.checked)}
-            />
-            Aristotle’s three figures only
-          </label>
-          <Button variant="outline" onClick={() => void copyLink()}>
-            Copy link
-          </Button>
-        </div>
-        {message && (
-          <p className="font-sans text-[15px]" role="status" data-testid="sy-message">
-            {message}
-          </p>
-        )}
+      <div role="tablist" aria-label="Views" className="mb-6 flex gap-1 border-b border-border">
+        {VIEWS.map(([v, name], i) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            id={`sy-tab-${v}`}
+            aria-selected={view === v}
+            aria-controls={`sy-panel-${v}`}
+            tabIndex={view === v ? 0 : -1}
+            className={
+              view === v
+                ? "-mb-px min-h-11 rounded-t-md border border-b-0 border-border bg-background px-3 font-sans text-[15px] font-semibold sm:px-4"
+                : "min-h-11 px-3 font-sans text-[15px] text-muted-foreground hover:text-foreground sm:px-4"
+            }
+            onClick={() => chooseView(v)}
+            onKeyDown={(e) => {
+              const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+              if (by === 0) return;
+              const next = VIEWS[(i + by + VIEWS.length) % VIEWS.length]?.[0] ?? v;
+              chooseView(next);
+              document.getElementById(`sy-tab-${next}`)?.focus();
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
 
-        <div>
-          <div className="flex items-center">
-            <label htmlFor="sy-input" className={label_}>
-              Premises and conclusion, one per line
-            </label>
-            <Info label="Typing tips">
-              <span className="block">
-                Write each line as <em>All S are P</em>, <em>No S are P</em>, <em>Some S are P</em>, <em>Some S are not P</em> or{" "}
-                <em>Not all S are P</em>. <em>Every</em> and <em>is</em> work too.
-              </span>
-              <span className="mt-2 block">
-                Or use letters: <code>MaP</code> in textbook order (subject, form, predicate), or <code>Aab</code> in Aristotle’s
-                (a belongs to every b). <code>Aab, Abc ⊢ Aac</code> on one line works too.
-              </span>
-              <span className="mt-2 block">
-                The last line is the conclusion; you can mark it with ∴, <em>So</em> or <em>Therefore</em>. Use the same words for a
-                term each time (a plural -s is ignored).
-              </span>
-            </Info>
-          </div>
-          <textarea
-            id="sy-input"
-            className="mt-1 min-h-32 w-full max-w-2xl rounded-md border border-input bg-card p-3 font-serif text-lg leading-relaxed"
-            value={text}
-            onChange={(e) => change(e.target.value)}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            aria-invalid={parsed.ok ? undefined : true}
-            aria-describedby="sy-errors"
+      {view === "learn" && (
+        <div role="tabpanel" id="sy-panel-learn" aria-labelledby="sy-tab-learn">
+          <Learn
+            onTry={(t) => {
+              change(t);
+              setMessage("Opened the example in the checker.");
+              chooseView("check");
+            }}
           />
-          <div id="sy-errors" data-testid="sy-errors" className="mt-1 space-y-1 font-sans text-[15px]">
-            {!parsed.ok &&
-              parsed.errors.map((e, i) => (
-                <p key={i} className="text-destructive">
-                  Line {e.line}: {e.message}{" "}
-                  {e.alternatives?.map((alt) => (
-                    <button
-                      key={alt}
-                      type="button"
-                      className="mr-2 rounded-md border border-input bg-card px-2 py-1 text-foreground hover:bg-muted"
-                      onClick={() => applyAlternative(e.line, alt)}
-                    >
-                      Use “{alt}”
-                    </button>
-                  ))}
-                </p>
-              ))}
-            {analysis && "tooMany" in analysis && (
-              <p className="text-destructive">
-                This argument has {analysis.tooMany} terms. The checker handles up to {MAX_TERMS}; longer chains come in a later version.
-              </p>
-            )}
-          </div>
         </div>
-      </section>
-
-      {a && (
-        <>
-          <VerdictSection a={a} profile={profile} setProfile={setProfile} threeFigures={threeFigures} />
-          <DiagramSection a={a} profile={profile} />
-          <NotationsSection a={a} profile={profile} style={style} symbols={symbols} setSymbols={setSymbols} copy={copy} />
-        </>
       )}
 
-      <FolSection
-        text={folText}
-        setText={setFolText}
-        profile={profile}
-        onOpen={(letters) => {
-          change(letters);
-          setMessage("Opened the formulas as a syllogism.");
-          document.getElementById("sy-input")?.focus();
-        }}
-      />
+      {view === "check" && (
+        <div role="tabpanel" id="sy-panel-check" aria-labelledby="sy-tab-check">
+          <section aria-labelledby="sy-argument" className="space-y-4">
+            <h2 id="sy-argument" className="sr-only">
+              Argument
+            </h2>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex items-end">
+                <label className="flex flex-col gap-1">
+                  <span className={label_}>Example</span>
+                  <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
+                    {presetId === "" && <option value="">Your argument</option>}
+                    {presets.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {preset(presetId) && (
+                  <Info label="About this example" className="mb-1.5 ml-1" testId="sy-note">
+                    {preset(presetId)?.note}
+                  </Info>
+                )}
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className={label_}>Mood</span>
+                <select
+                  className={select}
+                  value={currentMoodValue}
+                  onChange={(e) => {
+                    const m = MOODS.find((x) => x.name === e.target.value);
+                    if (m) chooseMood(m.mood, m.figure);
+                  }}
+                >
+                  {currentMoodValue === "" && <option value="">Choose a mood</option>}
+                  {([1, 2, 3, 4] as Figure[])
+                    .filter((f) => !(threeFigures && f === 4))
+                    .map((f) => (
+                      <optgroup key={f} label={FIGURE_NAMES[f]}>
+                        {shownMoods
+                          .filter((m) => m.figure === f)
+                          .map((m) => (
+                            <option key={m.name} value={m.name}>
+                              {m.name} ({m.mood})
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                </select>
+              </label>
+              <div className="flex items-end">
+                <label className="flex flex-col gap-1">
+                  <span className={label_}>Assumptions</span>
+                  <select
+                    className={select}
+                    value={profile}
+                    onChange={(e) => setProfile(e.target.value as Profile)}
+                    data-testid="sy-profile"
+                  >
+                    {PROFILES.map((p) => (
+                      <option key={p} value={p}>
+                        {PROFILE_NAMES[p]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Info label="About the assumptions" className="mb-1.5 ml-1">
+                  {PROFILES.map((p) => (
+                    <span key={p} className="mb-2 block last:mb-0">
+                      <strong className="font-semibold">{PROFILE_NAMES[p]}.</strong> {PROFILE_HELP[p]}
+                    </span>
+                  ))}
+                </Info>
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className={label_}>Letters</span>
+                <select className={select} value={style} onChange={(e) => setStyle(e.target.value as LetterStyle)}>
+                  <option value="SaP">Textbook (SaP)</option>
+                  <option value="Aab">Aristotle (Aab)</option>
+                </select>
+              </label>
+              <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={threeFigures}
+                  onChange={(e) => setThreeFigures(e.target.checked)}
+                />
+                Aristotle’s three figures only
+              </label>
+              <Button variant="outline" onClick={() => void copyLink()}>
+                Copy link
+              </Button>
+            </div>
+            {message && (
+              <p className="font-sans text-[15px]" role="status" data-testid="sy-message">
+                {message}
+              </p>
+            )}
 
-      <MoodTable
-        moods={shownMoods}
-        profile={profile}
-        figure={figureFilter}
-        setFigure={setFigureFilter}
-        threeFigures={threeFigures}
-        roles={
-          a?.shape ? { S: label(a.arg, a.shape.minor), M: label(a.arg, a.shape.middle), P: label(a.arg, a.shape.major) } : undefined
-        }
-        onOpen={chooseMood}
-      />
+            <div>
+              <div className="flex items-center">
+                <label htmlFor="sy-input" className={label_}>
+                  Premises and conclusion, one per line
+                </label>
+                <Info label="Typing tips">
+                  <span className="block">
+                    Write each line as <em>All S are P</em>, <em>No S are P</em>, <em>Some S are P</em>, <em>Some S are not P</em> or{" "}
+                    <em>Not all S are P</em>. <em>Every</em> and <em>is</em> work too.
+                  </span>
+                  <span className="mt-2 block">
+                    Or use letters: <code>MaP</code> in textbook order (subject, form, predicate), or <code>Aab</code> in Aristotle’s
+                    (a belongs to every b). <code>Aab, Abc ⊢ Aac</code> on one line works too.
+                  </span>
+                  <span className="mt-2 block">
+                    The last line is the conclusion; you can mark it with ∴, <em>So</em> or <em>Therefore</em>. Use the same words for a
+                    term each time; singular and plural match (man, men).
+                  </span>
+                </Info>
+              </div>
+              <textarea
+                id="sy-input"
+                className="mt-1 min-h-32 w-full max-w-2xl rounded-md border border-input bg-card p-3 font-serif text-lg leading-relaxed"
+                value={text}
+                onChange={(e) => change(e.target.value)}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                aria-invalid={parsed.ok ? undefined : true}
+                aria-describedby="sy-errors"
+              />
+              <div id="sy-errors" data-testid="sy-errors" className="mt-1 space-y-1 font-sans text-[15px]">
+                {!parsed.ok &&
+                  parsed.errors.map((e, i) => (
+                    <p key={i} className="text-destructive">
+                      Line {e.line}: {e.message}{" "}
+                      {e.alternatives?.map((alt) => (
+                        <button
+                          key={alt}
+                          type="button"
+                          className="mr-2 rounded-md border border-input bg-card px-2 py-1 text-foreground hover:bg-muted"
+                          onClick={() => applyAlternative(e.line, alt)}
+                        >
+                          Use “{alt}”
+                        </button>
+                      ))}
+                    </p>
+                  ))}
+                {analysis && "tooMany" in analysis && (
+                  <p className="text-destructive">
+                    This argument has {analysis.tooMany} terms. The checker handles up to {MAX_TERMS}; longer chains come in a later version.
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {a && (
+            <>
+              <VerdictSection a={a} profile={profile} setProfile={setProfile} threeFigures={threeFigures} />
+              <DiagramSection a={a} profile={profile} />
+              <NotationsSection a={a} profile={profile} style={style} symbols={symbols} setSymbols={setSymbols} copy={copy} />
+            </>
+          )}
+
+          <FolSection
+            text={folText}
+            setText={setFolText}
+            profile={profile}
+            onOpen={(letters) => {
+              change(letters);
+              setMessage("Opened the formulas as a syllogism.");
+              document.getElementById("sy-input")?.focus();
+            }}
+          />
+
+          <MoodTable
+            moods={shownMoods}
+            profile={profile}
+            figure={figureFilter}
+            setFigure={setFigureFilter}
+            threeFigures={threeFigures}
+            roles={
+              a?.shape ? { S: label(a.arg, a.shape.minor), M: label(a.arg, a.shape.middle), P: label(a.arg, a.shape.major) } : undefined
+            }
+            onOpen={chooseMood}
+          />
+        </div>
+      )}
     </div>
   );
 }

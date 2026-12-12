@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Syllogistic", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/syllogistic");
+    await page.goto("/syllogistic#check");
     await expect(page.locator("[data-hydrated]")).toHaveCount(1);
   });
 
@@ -25,6 +25,14 @@ test.describe("Syllogistic", () => {
     await expect(page.getByTestId("sy-verdict-text")).toContainText("Invalid on the modern reading: existential fallacy");
     await expect(page.getByTestId("sy-counterexample")).toBeVisible();
     await expect(page.getByTestId("sy-sets")).toContainText("unicorns = {}");
+  });
+
+  test("matches singular and plural terms", async ({ page }) => {
+    await page
+      .getByRole("textbox", { name: /Premises and conclusion/ })
+      .fill("Every man is mortal\nAll Greeks are men\n∴ All Greeks are mortal");
+    await expect(page.getByTestId("sy-shape")).toContainText("First figure, AAA, Barbara");
+    await expect(page.getByTestId("sy-words")).toContainText("All men are mortal");
   });
 
   test("names the broken rule of an invalid argument", async ({ page }) => {
@@ -79,5 +87,29 @@ test.describe("Syllogistic", () => {
     await expect(page.locator("[data-hydrated]")).toHaveCount(1);
     await expect(page.getByRole("textbox", { name: /Premises and conclusion/ })).toHaveValue(/No reptiles are warm-blooded/);
     await expect(page.getByRole("combobox", { name: "Assumptions" })).toHaveValue("medieval");
+  });
+});
+
+test.describe("Syllogistic: Learn", () => {
+  test("opens on Learn, and Try it opens an example in the checker", async ({ page }) => {
+    await page.goto("/syllogistic");
+    await expect(page.locator("[data-hydrated]")).toHaveCount(1);
+    await expect(page.getByRole("tab", { name: "Learn" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "Empty terms and existential import" })).toBeVisible();
+    await expect(page.getByTestId("sy-further-reading")).toContainText("Prior Analytics");
+    await page.getByRole("button", { name: /Try “All unicorns are horned…”/ }).click();
+    await expect(page).toHaveURL(/#check$/);
+    await expect(page.getByTestId("sy-shape")).toContainText("Darapti");
+    await page.goBack();
+    await expect(page.getByRole("tab", { name: "Learn" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("the tabs work from the keyboard", async ({ page }) => {
+    await page.goto("/syllogistic");
+    await expect(page.locator("[data-hydrated]")).toHaveCount(1);
+    await page.getByRole("tab", { name: "Learn" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: "Check" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: /Premises and conclusion/ })).toBeVisible();
   });
 });

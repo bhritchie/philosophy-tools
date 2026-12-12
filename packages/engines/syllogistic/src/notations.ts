@@ -9,12 +9,15 @@
  */
 import { type Argument, type Form, type Profile, type Proposition, label } from "./model";
 import { type Shape, shapeOf } from "./moods";
+import { pluralPhrase, termKey, withoutArticle } from "./terms";
 
 /** A proposition with its terms as written, before terms are matched up across lines. */
 export interface RawProposition {
   form: Form;
   subject: string;
   predicate: string;
+  /** The copula as written, which says the subject's number: "are" plural, "is" singular. Absent for letters. */
+  copula?: "are" | "is";
 }
 
 export type PropositionResult =
@@ -41,7 +44,7 @@ export function parseLetters(text: string): RawProposition | undefined {
 }
 
 /** Split "S copula P" at the last copula, so "All men who are wise are happy" keeps the relative clause. */
-function split(rest: string, negated: boolean): { subject: string; predicate: string } | undefined {
+function split(rest: string, negated: boolean): { subject: string; predicate: string; copula: "are" | "is" } | undefined {
   const copula = negated ? /\s(?:are|is)\s+not\s|\s(?:aren['’]t|isn['’]t)\s/gi : /\s(?:are|is)\s/gi;
   let last: RegExpExecArray | undefined;
   for (let m = copula.exec(rest); m; m = copula.exec(rest)) last = m;
@@ -49,7 +52,7 @@ function split(rest: string, negated: boolean): { subject: string; predicate: st
   const subject = tidy(rest.slice(0, last.index));
   const predicate = tidy(rest.slice(last.index + last[0].length));
   if (!subject || !predicate) return undefined;
-  return { subject, predicate };
+  return { subject, predicate, copula: /are/i.test(last[0]) ? "are" : "is" };
 }
 
 export function parseWords(text: string): PropositionResult {
@@ -95,8 +98,8 @@ export function parseWords(text: string): PropositionResult {
   };
 }
 
-function trimmed(parts: { subject: string; predicate: string }) {
-  return { subject: tidy(parts.subject), predicate: tidy(parts.predicate) };
+function trimmed(parts: { subject: string; predicate: string; copula: "are" | "is" }) {
+  return { subject: tidy(parts.subject), predicate: tidy(parts.predicate), copula: parts.copula };
 }
 
 export function parseProposition(text: string): PropositionResult {
@@ -115,26 +118,41 @@ export type ArgumentResult = { ok: true; argument: Argument } | { ok: false; err
 
 const CONCLUSION = /^(?:∴|⊢|\|-|(?:therefore|so|hence|thus)\b,?)\s*/i;
 
-/** Term keys: case and spacing ignored, and a plural ending in -s or -es matches the singular. */
+/**
+ * Term keys: case and spacing ignored, the head word in the singular, and an
+ * article dropped from a predicate ("is a man"). Labels are plural, as standard
+ * form prints them: the plural as written where there is one, otherwise the
+ * singular made plural if the term was used as a noun (a subject, or after an
+ * article), otherwise the word as written ("mortal").
+ */
 function keyed(raws: RawProposition[]): { props: Proposition[]; labels: Record<string, string> } {
-  const labels: Record<string, string> = {};
-  const norm = (s: string) => s.toLowerCase();
-  for (const r of raws) for (const t of [r.subject, r.predicate]) labels[norm(t)] ??= t;
-  const keys = Object.keys(labels);
-  const canon = (k: string): string => {
-    if (k.length > 2 && k.endsWith("es") && keys.includes(k.slice(0, -2))) return k.slice(0, -2);
-    if (k.length > 1 && k.endsWith("s") && keys.includes(k.slice(0, -1))) return k.slice(0, -1);
-    return k;
+  interface Seen {
+    first: string;
+    pluralForm?: string;
+    singularNoun?: string;
+  }
+  const seen = new Map<string, Seen>();
+  const note = (text: string, role: "subject" | "predicate", copula: RawProposition["copula"]): string => {
+    const { phrase, article } = role === "predicate" ? withoutArticle(text) : { phrase: text, article: false };
+    const key = termKey(phrase);
+    const s = seen.get(key) ?? { first: phrase };
+    seen.set(key, s);
+    const looksPlural = termKey(phrase) !== phrase.toLowerCase() || /^[a-z]$/i.test(phrase);
+    if (role === "subject" && copula === "are") s.pluralForm ??= phrase;
+    else if (role === "predicate" && copula === "are" && !article && looksPlural) s.pluralForm ??= phrase;
+    else if ((role === "subject" && copula === "is") || article) s.singularNoun ??= phrase;
+    return key;
   };
-  const finalLabels: Record<string, string> = {};
-  const props = raws.map((r) => {
-    const subject = canon(norm(r.subject));
-    const predicate = canon(norm(r.predicate));
-    finalLabels[subject] ??= labels[subject] ?? r.subject;
-    finalLabels[predicate] ??= labels[predicate] ?? r.predicate;
-    return { form: r.form, subject, predicate };
-  });
-  return { props, labels: finalLabels };
+  const props = raws.map((r) => ({
+    form: r.form,
+    subject: note(r.subject, "subject", r.copula),
+    predicate: note(r.predicate, "predicate", r.copula),
+  }));
+  const labels: Record<string, string> = {};
+  for (const [key, s] of seen) {
+    labels[key] = s.pluralForm ?? (s.singularNoun ? pluralPhrase(s.singularNoun) : s.first);
+  }
+  return { props, labels };
 }
 
 export function parseArgument(text: string): ArgumentResult {

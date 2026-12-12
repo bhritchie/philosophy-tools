@@ -6,3 +6,4 @@ export * from "./notations";
 export * from "./fol";
 export * from "./venn";
 export * from "./presets";
+export * from "./terms";

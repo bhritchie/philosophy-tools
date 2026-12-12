@@ -19,7 +19,9 @@ three sets of assumptions; figure, mood and medieval name; counterexamples; the
 traditional rules; a Venn diagram of the premises and of a counterexample;
 printing in words, letters (SaP or Aab) and predicate logic (Unicode, ASCII,
 LaTeX); reading monadic predicate logic and recognising categorical
-propositions in it; a table of the 24 moods; share links; examples.
+propositions in it; a table of the 24 moods; share links; examples; a Learn
+tab (a concise review with examples to open in the checker, and further
+reading), which the page opens on (#check opens the checker).
 
 Out (not in this version): the square of opposition and immediate inferences
 as a mode, proofs and reduction to the first figure, Euler diagrams, term
@@ -46,8 +48,12 @@ also works. List numbering ("1.", "-") and a final full stop are ignored.
 | O | Some S are/is not P, Some S aren't P, Not all/every S are/is P | SoP | Ops |
 
 Words split at the last "are"/"is", so "All men who are wise are happy" keeps
-the relative clause in the subject. Terms match across lines ignoring case and
-a plural -s or -es. "All S are not P" is ambiguous: the tool offers "No S are
+the relative clause in the subject. Terms match across lines ignoring case,
+an article before a predicate ("is a man"), and number: the head word (the
+last word, or the word before who/that/which) is put in the singular by rule
+(-s, -es, -ies) or from a short list of irregular plurals (men, people,
+children…). Standard form prints terms in the plural ("Every man is mortal"
+prints as "All men are mortal"); adjectives stay as written. "All S are not P" is ambiguous: the tool offers "No S are
 P" and "Not all S are P" and never guesses.
 
 Predicate logic: one-place predicates (capitals), variables s–z, ¬ ~ ! not,
@@ -76,6 +82,7 @@ narrowest scope; → groups to the right. Up to four predicate letters.
 | All men are mortal / All Greeks are men / ∴ All Greeks are mortal | Valid on all three; first figure, AAA, Barbara | Barbara |
 | All unicorns are horned / All unicorns are horses / ∴ Some horses are horned | Valid (non-empty, medieval), invalid (modern); needs unicorns | Darapti needs its middle term |
 | All dogs are mammals / All cats are mammals / ∴ All cats are dogs | Invalid; undistributed middle | |
+| Every man is mortal / All Greeks are men / ∴ All Greeks are mortal | Barbara; prints "All men are mortal" | man and men are one term |
 | Eab / Abc / ∴ Eac | Celarent | Aristotle's order |
 | Each of the 24 moods | Valid with non-empty or medieval assumptions | |
 | The 15 moods without subaltern or existential conclusions | Valid on the modern reading; the other 9 need one named term | |
