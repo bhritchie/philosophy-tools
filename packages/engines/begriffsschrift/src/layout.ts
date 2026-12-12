@@ -238,8 +238,6 @@ class Builder {
     };
     /** In Grundgesetze a lone sentence letter names its truth-value only behind a horizontal: (—a). */
     const horizontal = (body: Extract<Frege, { k: "atom" }>, id: string) => {
-      // The bracket's curve already leaves room, so close up a space before it.
-      if (open?.text.endsWith(" ")) x -= 3;
       open = undefined;
       const top = -s.fontSize * 0.5 - 3;
       const bottom = s.fontSize * 0.55 + 3;
@@ -267,7 +265,14 @@ class Builder {
     else {
       if (s.bracketIdentity) text("(", node.id);
       term(node.l);
-      text(` ${node.sign} `, node.id);
+      if (node.l.k === "truth" || node.r.k === "truth") {
+        // Between brackets, fixed gaps look even where an estimated space would not.
+        open = undefined;
+        x += 5;
+        text(node.sign, node.id);
+        open = undefined;
+        x += 5;
+      } else text(` ${node.sign} `, node.id);
       term(node.r);
       if (s.bracketIdentity) text(")", node.id);
     }

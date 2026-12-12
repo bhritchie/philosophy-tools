@@ -21,6 +21,11 @@ interface Lesson {
   examples: Example[];
 }
 
+/** A formula or sign in running text, set off like the formulas in the diagrams' frames. */
+function F({ children }: { children: ReactNode }) {
+  return <span className="rounded bg-muted px-1 py-px font-serif whitespace-nowrap">{children}</span>;
+}
+
 const LESSONS: Lesson[] = [
   {
     id: "judgement",
@@ -33,13 +38,12 @@ const LESSONS: Lesson[] = [
         </p>
         <p>
           A short vertical line at its left end, the <b>judgement stroke</b> (<i>Urtheilsstrich</i>), asserts that content.
-          The first diagram below asserts a. The second only presents it, as you might when you ask whether a is so
-          (Begriffsschrift §2).
+          The first diagram below asserts <F>a</F>. The second only presents it, as you might when you ask whether{" "}
+          <F>a</F> is so (Begriffsschrift §2).
         </p>
         <p>
-          Modern logic has no separate sign for asserting a formula: writing it down on its own line does the job. (Its
-          turnstile ⊢ descends from Frege’s judgement stroke, but now means that a formula can be proved.) So from here on,
-          every example is asserted and starts with the judgement stroke.
+          Modern logic has no separate sign for asserting a formula, so from here on every example is asserted and starts
+          with the judgement stroke.
         </p>
       </>
     ),
@@ -52,9 +56,9 @@ const LESSONS: Lesson[] = [
       <>
         <p>
           A vertical <b>condition stroke</b> (<i>Bedingungsstrich</i>) joins two contents. The diagram denies only one case:
-          that the lower holds and the upper doesn’t. So it reads “if b, then a”, with the condition <i>below</i> (§5). In
-          Grundgesetze Frege calls the upper content the <b>supercomponent</b> (<i>Oberglied</i>) and the lower one the{" "}
-          <b>subcomponent</b> (<i>Unterglied</i>).
+          that the lower holds and the upper doesn’t. So it reads “if <F>b</F>, then <F>a</F>”, with the condition{" "}
+          <i>below</i> (§5). In Grundgesetze Frege calls the upper content the <b>supercomponent</b> (<i>Oberglied</i>) and
+          the lower one the <b>subcomponent</b> (<i>Unterglied</i>).
         </p>
         <p>This is the reverse of the modern habit of writing the antecedent first, and it’s the most common stumbling block.</p>
       </>
@@ -68,11 +72,12 @@ const LESSONS: Lesson[] = [
       <>
         <p>
           A condition can itself have conditions. When the conditions hang one below another on the right, read them from
-          the bottom up: “if c, then if b, then a”. Frege’s first axiom, a → (b → a), says that if a holds, then a holds
-          whatever b is.
+          the bottom up: “if <F>c</F>, then if <F>b</F>, then <F>a</F>”. Frege’s first axiom, <F>a → (b → a)</F>, says that
+          if <F>a</F> holds, then <F>a</F> holds whatever <F>b</F> is.
         </p>
         <p>
-          When the whole of “if c, then b” is the condition, it hangs below as its own little diagram, as in (c → b) → a.
+          When the whole of “if <F>c</F>, then <F>b</F>” is the condition, it hangs below as its own little diagram, as in{" "}
+          <F>(c → b) → a</F>.
         </p>
       </>
     ),
@@ -82,12 +87,11 @@ const LESSONS: Lesson[] = [
     id: "negation",
     title: "Negation",
     body: (
-      <>
-        <p>
-          A small stroke hanging under the content stroke, the <b>negation stroke</b> (<i>Verneinungsstrich</i>), denies
-          everything to its right (§7). Its position matters: in b → ¬a only a is denied; in ¬(b → a) the whole conditional is.
-        </p>
-      </>
+      <p>
+        A small stroke hanging under the content stroke, the <b>negation stroke</b> (<i>Verneinungsstrich</i>), denies
+        everything to its right (§7). Its position matters: in <F>b → ¬a</F> only <F>a</F> is denied; in{" "}
+        <F>¬(b → a)</F> the whole conditional is.
+      </p>
     ),
     examples: [{ formula: "b → ¬a" }, { formula: "¬(b → a)" }],
   },
@@ -97,12 +101,13 @@ const LESSONS: Lesson[] = [
     body: (
       <>
         <p>
-          Frege has no signs for “or” and “and”. He writes them with conditions and negation (§7). “a or b” becomes “if not
-          a, then b”. “a and b” becomes “not (if a, then not b)”.
+          Frege has no signs for “or” and “and”. He writes them with conditions and negation (§7). <F>a ∨ b</F> becomes{" "}
+          <F>¬a → b</F>, “if not <F>a</F>, then <F>b</F>”. <F>a ∧ b</F> becomes <F>¬(a → ¬b)</F>, “not (if <F>a</F>, then
+          not <F>b</F>)”.
         </p>
         <p>
-          The editor does this for you: type ∨ or ∧ and it draws Frege’s version, then translates it back into modern signs
-          under the diagram.
+          The editor does this for you: type <F>∨</F> or <F>∧</F> and it draws Frege’s version, then translates it back
+          into modern signs under the diagram.
         </p>
       </>
     ),
@@ -114,14 +119,14 @@ const LESSONS: Lesson[] = [
     body: (
       <>
         <p>
-          A Latin letter in an asserted formula is already general: asserting F(a) asserts it for every a, across the whole
-          judgement (§11).
+          A Latin letter in an asserted formula is already general: asserting <F>F(a)</F> asserts it for every{" "}
+          <F>a</F>, across the whole judgement (§11).
         </p>
         <p>
           To limit generality to part of a formula, Frege uses a <b>concavity</b> (<i>Höhlung</i>): a dip in the content
-          stroke holding a Gothic letter, such as 𝔵. Everything to its right holds whatever 𝔵 stands for. Where the
-          concavity sits sets the scope: the first says “if everything is F, then p”; the second says “everything is such
-          that if it is F, then p”.
+          stroke holding a Gothic letter, such as <F>𝔵</F>. Everything to its right holds whatever <F>𝔵</F> stands for.
+          Where the concavity sits sets the scope: <F>∀x F(x) → p</F> says “if everything is <F>F</F>, then <F>p</F>”;{" "}
+          <F>∀x (F(x) → p)</F> says “everything is such that if it is <F>F</F>, then <F>p</F>”.
         </p>
       </>
     ),
@@ -132,8 +137,8 @@ const LESSONS: Lesson[] = [
     title: "“Some”",
     body: (
       <p>
-        There is no sign for “some” either. “Something is F” becomes “not everything is not F”: a negation stroke on each side
-        of the concavity (§12).
+        There is no sign for “some” either. “Something is <F>F</F>” becomes “not everything is not <F>F</F>”,{" "}
+        <F>¬∀x ¬F(x)</F>: a negation stroke on each side of the concavity (§12).
       </p>
     ),
     examples: [{ formula: "∃x F(x)" }],
@@ -143,8 +148,8 @@ const LESSONS: Lesson[] = [
     title: "Identity of content",
     body: (
       <p>
-        In 1879, c ≡ d says that the names c and d have the same content (§8). Frege uses it for definitions and, with whole
-        formulas on either side, to say that two contents come to the same thing.
+        In 1879, <F>c ≡ d</F> says that the names <F>c</F> and <F>d</F> have the same content (§8). Frege uses it for
+        definitions and, with whole formulas on either side, to say that two contents come to the same thing.
       </p>
     ),
     examples: [{ formula: "c ≡ d" }],
@@ -155,13 +160,27 @@ const LESSONS: Lesson[] = [
     body: (
       <>
         <p>
-          In <i>Grundgesetze der Arithmetik</i> the strokes are lighter and the reading changes. Sentences now name
-          truth-values, the content stroke becomes the <b>horizontal</b> (<i>Waagerechte</i>), and identity is written =. “a if and only if b” is
-          an identity between two truth-values.
+          In <i>Grundgesetze der Arithmetik</i> (volume 1, 1893) Frege keeps the shapes of the notation but changes what
+          they mean. By then he distinguished the sense of a sign from what it refers to, and he took a sentence to refer to
+          one of two objects, the <b>truth-values</b>: the True and the False.
         </p>
         <p>
-          Grundgesetze adds <b>value-ranges</b> (<i>Werthverläufe</i>), written with a Greek vowel and a smooth breathing: ἐF(ε) is the value-range
-          of F. Basic Law V, which says when two value-ranges are the same, is the law Russell’s paradox brought down.
+          The content stroke becomes the <b>horizontal</b> (<i>Waagerechte</i>), a function from objects to truth-values:{" "}
+          <F>—Δ</F> is the True when <F>Δ</F> is the True, and the False for any other object. The judgement stroke now
+          asserts that what follows is the True. Negation, the condition stroke and the concavity are likewise functions
+          whose values are truth-values.
+        </p>
+        <p>
+          The separate sign <F>≡</F> for identity of content goes, and one identity sign <F>=</F> serves for all objects.
+          Since truth-values are objects, “<F>a</F> if and only if <F>b</F>” can be written as an identity of truth-values,{" "}
+          <F>(—a) = (—b)</F>. The horizontals make sure each side names a truth-value, whatever <F>a</F> and <F>b</F> are.
+        </p>
+        <p>
+          Grundgesetze also adds <b>value-ranges</b> (<i>Werthverläufe</i>). <F>ἐF(ε)</F>, written with a Greek vowel and a
+          smooth breathing, is the value-range of the function <F>F</F>; for a concept it is roughly the concept’s
+          extension, written here in modern notation as <F>{"{x : F(x)}"}</F>. Basic Law V says that two functions have the
+          same value-range just when they have the same value for every argument. Russell showed in 1902 that this law
+          leads to a contradiction.
         </p>
       </>
     ),
@@ -209,7 +228,7 @@ function Figure({
           {literal !== printModern(shown.modern) && (
             <span data-testid="bs-learn-literal">
               <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
-              <span className="font-serif text-lg">{literal}</span>
+              <F>{literal}</F>
             </span>
           )}
         </span>
@@ -263,41 +282,11 @@ export function Learn({ onTry }: { onTry: (formula: string, how: TryIt) => void 
         ))}
       </ol>
 
-      <section aria-labelledby="learn-reading" className="mt-14 max-w-prose">
+      <section aria-labelledby="learn-reading" className="mt-14 max-w-prose" data-testid="bs-further-reading">
         <h2 id="learn-reading" className="small-caps-title text-2xl">
           Further reading
         </h2>
-        <ul className="mt-4 space-y-3 text-[17px]">
-          <li>
-            Gottlob Frege, <i>Begriffsschrift</i> (1879), translated by Stefan Bauer-Mengelberg, in Jean van Heijenoort (ed.),{" "}
-            <i>From Frege to Gödel</i> (Harvard University Press, 1967). The standard English translation.
-          </li>
-          <li>
-            Gottlob Frege, <i>Conceptual Notation and Related Articles</i>, translated and edited by Terrell Ward Bynum (Oxford:
-            Clarendon Press, 1972). Another translation, with a long introduction.
-          </li>
-          <li>
-            Gottlob Frege, <i>Basic Laws of Arithmetic</i>, translated and edited by Philip A. Ebert and Marcus Rossberg, with
-            Crispin Wright (Oxford University Press, 2013). The first complete English Grundgesetze, in Frege’s notation.
-          </li>
-          <li>
-            Michael Beaney (ed.), <i>The Frege Reader</i> (Blackwell, 1997). Selections from all of Frege’s work.
-          </li>
-          <li>
-            Edward N. Zalta,{" "}
-            <a className="prose-link" href="https://plato.stanford.edu/entries/frege/">
-              “Gottlob Frege”
-            </a>
-            , <i>Stanford Encyclopedia of Philosophy</i>. A survey of Frege’s logic and philosophy.
-          </li>
-          <li>
-            The{" "}
-            <a className="prose-link" href="https://github.com/metamath/set.mm">
-              Metamath set.mm database
-            </a>{" "}
-            transcribes the propositions of Part II with machine-checked proofs; the “Read Part II” tab is built from it.
-          </li>
-        </ul>
+        <p className="mt-2 text-muted-foreground">Coming soon.</p>
       </section>
     </div>
   );
