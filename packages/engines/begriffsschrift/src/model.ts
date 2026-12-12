@@ -26,7 +26,7 @@ export type Modern =
   | { k: "atom"; pred: string; args: string[] }
   | { k: "eq"; l: ModernTerm; r: ModernTerm }
   | { k: "not"; f: Modern }
-  | { k: "and" | "or" | "imp" | "iff"; l: Modern; r: Modern }
+  | { k: "and" | "or" | "imp" | "iff" | "same"; l: Modern; r: Modern }
   | { k: "all" | "some"; v: string; f: Modern };
 
 /**
@@ -39,7 +39,7 @@ export type Reading = { ref: string } & (
   | { k: "atom"; pred: Letter; args: Letter[] }
   | { k: "eq"; l: ReadingTerm; r: ReadingTerm }
   | { k: "not"; f: Reading }
-  | { k: "and" | "or" | "imp" | "iff"; l: Reading; r: Reading }
+  | { k: "and" | "or" | "imp" | "iff" | "same"; l: Reading; r: Reading }
   | { k: "all" | "some"; v: string; f: Reading }
 );
 

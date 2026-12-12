@@ -3,7 +3,7 @@
 Proposal: "Begriffsschrift renderer: proposal" (Claude Doc, Dec 2026). This
 spec covers its MVP (modern logic to Frege's 1879 notation and back) and
 Stage 2 (a structural editor, the *Grundgesetze* style, both notations side by
-side, LaTeX import).
+side, LaTeX import) and Stage 3 (a reader for Part II).
 
 ## Purpose
 Philosophers and students reading Frege type a formula in modern notation and
@@ -28,9 +28,14 @@ add a condition, swap conditions, delete, retype the part) from a toolbar or
 the keyboard, with undo and redo; `grundgesetze` LaTeX export; reading
 `begriff` and `grundgesetze` LaTeX back in.
 
+Stage 3 adds a "Read Part II" view: propositions 1 to 68, each with its page
+in the 1879 edition, its diagram, and its derivation stepped through (major
+premise, its substitution table, minor premise and its table, conclusion),
+plus links to the premises and to the propositions that use it.
+
 Out (not in this version): the backslash, the definition stroke and the
-descriptions of *Grundgesetze*, Frege's derivations and substitution tables
-(Stage 3), the Part III signs, choosing between alternative rewrites, function
+descriptions of *Grundgesetze*, Frege's own derivation layout (colon and
+double-colon notation), the Part III signs and propositions 69 to 133, choosing between alternative rewrites, function
 terms such as f(g(a)), value-ranges in LaTeX import (neither package has a
 sign for them).
 
@@ -45,10 +50,11 @@ is (∀x Fx) → Gx).
 | and | `∧` `&` `/\` `and` |
 | or | `∨` `\|` `\/` `or`, and `v` between formulas |
 | if … then | `→` `->` `=>` `⊃` `>` |
-| iff | `↔` `<->` `<=>` `iff`, and `≡` between formulas |
+| iff | `↔` `<->` `<=>` `iff`, and `=` between formulas |
 | all | `∀x` `all x` `forall x` `(x)` (optional `.` or `:` after the variable) |
 | some | `∃x` `some x` `exists x` `(∃x)` `(Ex)` |
 | identity | `a = b` `a ≡ b`; `a ≠ b` `a != b` for its negation (lower-case names only) |
+| identity of content between contents | `A ≡ B` `A == B` between formulas (Frege's proposition 68) |
 | value-range (1893) | `{x : Fx}` `{x \| Fx}`, only as a side of an identity |
 
 Letters: a name is a letter followed by optional digits or primes. `Fxy` is F
@@ -86,7 +92,17 @@ a predicate letter (`∀F(Fa → Fb)`).
    LaTeX", is read back: prefix commands (`\BGnot`, `\BGquant{…}`) govern the
    rest of their group, `\BGconditional{antecedent}{consequent}`; `\GG…`
    commands switch the notation to 1893.
-8. Spoken reading of the whole judgement and of each node, in Frege's terms
+8. Part II data comes from the "Propositions from Begriffsschrift" section of
+   Metamath's set.mm (public domain): statements, pages and the two premises
+   of each derivation. Letters are renamed in order of use (a, b, c, d, e, g,
+   h), so they may differ from Frege's. 52 to 68 use set.mm's class versions,
+   written with names c, d, e, function letters f, g, h and the Gothic 𝔞.
+   Tables apply all rows at once; f(Γ) rows replace a function letter; a name
+   replaced by a content turns c ≡ d into an identity of content (68 from 57).
+   A derivation checks when the major premise's instance is exactly
+   "minor instance → proposition". The view opens from `#p=<n>`; J and K move
+   to the next and previous proposition.
+9. Spoken reading of the whole judgement and of each node, in Frege's terms
    ("Subcomponent, negation stroke: not b").
 
 Limits: none needed; formulas are typed by hand.
@@ -109,6 +125,9 @@ Limits: none needed; formulas are typed by hand.
 | `d → (b → a)`, swap at the root | `b → d → a` | Proposition 8 |
 | `c → (b → a)`, delete b | `c → a` | Edits |
 | `\BGassert \BGconditional{\BGterm{b}}{\BGterm{a}}` | `b → a`, asserted | LaTeX import |
+
+All 59 derivations in Part II check, and the nine axiom presets match
+set.mm's statements up to the names of letters.
 
 Every preset, and every edit at every node of every preset, round-trips
 through the text box; every preset's begriff and grundgesetze export reads
@@ -135,5 +154,7 @@ judgement-stroke setting and the notation in the URL fragment:
 - e2e: load the page, see Proposition 58, type a formula and see the diagram
   and readings update, see an error with its column, highlight by focus, open
   a share link, copy LaTeX; edit from the keyboard with undo; edit from the
-  toolbar and retype a part; switch to 1893 and compare; read LaTeX.
+  toolbar and retype a part; switch to 1893 and compare; read LaTeX; open
+  a Part II proposition from a link, step through its derivation, follow a
+  premise, move with J and K, open a proposition in the editor.
 - Works on a phone, in light and dark, with the keyboard alone.

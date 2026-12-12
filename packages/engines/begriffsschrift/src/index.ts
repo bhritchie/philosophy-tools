@@ -8,3 +8,4 @@ export * from "./presets";
 export * from "./edits";
 export * from "./latex";
 export { render, type Rendered } from "./render";
+export * from "./part2";
