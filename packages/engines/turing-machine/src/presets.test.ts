@@ -65,8 +65,8 @@ describe("presets", () => {
 
   describe.each(presets.map((p) => [p.id]))("%s translates", (id) => {
     const m = load(id);
-    const reference = runOf(m, 200);
-    it.each(notations.map((n) => [n.id]))("to %s and back with the same tape after 200 steps", (nid) => {
+    const reference = runOf(m, 2000);
+    it.each(notations.map((n) => [n.id]))("to %s and back with the same tape", (nid) => {
       const n = notations.find((x) => x.id === nid);
       const printed = n?.print(m);
       expect(printed?.ok).toBe(true);
@@ -76,8 +76,11 @@ describe("presets", () => {
       const run = new Run(back?.machine as never);
       // Translations via standard form take more steps; compare at halt, or by
       // running long enough for a non-halting machine to pass the same point.
-      run.runFor(reference.running ? 2000 : 100_000);
-      if (reference.running) expect(run.contents().startsWith(reference.contents())).toBe(true);
+      run.runFor(reference.running ? 20_000 : 100_000);
+      // Marks on E-squares come and go, so a running machine is compared by
+      // the figures it has printed (or the whole tape, without F/E squares).
+      const output = (r: Run) => (m.figureSquares ? r.sequence() : r.contents());
+      if (reference.running) expect(output(run).startsWith(output(reference))).toBe(true);
       else {
         expect(run.contents()).toBe(reference.contents());
         expect(run.state).toBe(reference.state);
