@@ -56,9 +56,9 @@ describe("truth conditions", () => {
     expect([at("A", "medieval"), at("E", "medieval"), at("I", "medieval"), at("O", "medieval")]).toEqual([false, true, false, true]);
   });
 
-  it("models come smallest first", () => {
+  it("models come smallest first, the empty universe last", () => {
     const first = [...models(["S"])].map((m) => m.inhabited.filter(Boolean).length);
-    expect(first).toEqual([0, 1, 1, 2]);
+    expect(first).toEqual([1, 1, 2, 0]);
   });
 });
 

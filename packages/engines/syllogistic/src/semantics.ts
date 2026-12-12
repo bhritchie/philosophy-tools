@@ -52,7 +52,12 @@ export function holds(p: Proposition, model: Model, profile: Profile): boolean {
 
 const orders = new Map<number, number[]>();
 
-/** Every mask over `regions` bits, fewest inhabited regions first, so counterexamples are as small as possible. */
+/**
+ * Every mask over `regions` bits, fewest inhabited regions first, so
+ * counterexamples are as small as possible. The empty universe comes last:
+ * standard first-order logic has no such model, and a counterexample where
+ * something exists is easier to read.
+ */
 function masks(regions: number): number[] {
   let list = orders.get(regions);
   if (!list) {
@@ -61,7 +66,7 @@ function masks(regions: number): number[] {
       for (let x = m; x; x &= x - 1) c++;
       return c;
     };
-    list = Array.from({ length: 2 ** regions }, (_, m) => m).sort((a, b) => count(a) - count(b) || a - b);
+    list = Array.from({ length: 2 ** regions }, (_, m) => m).sort((a, b) => (a === 0 ? 1 : 0) - (b === 0 ? 1 : 0) || count(a) - count(b) || a - b);
     orders.set(regions, list);
   }
   return list;
