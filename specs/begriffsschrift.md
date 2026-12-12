@@ -117,7 +117,8 @@ a predicate letter (`∀F(Fa → Fb)`).
    draw" (`#write`, or any share link) and "Read Part II" (`#p=<n>`). The Learn tab is a step-by-step course
    (judgement and content strokes, conditions, nested conditions, negation,
    or/and, generality and scope, some, identity of content, Grundgesetze) with
-   live diagrams that open in the editor, then further reading. Each example
+   live diagrams that open in the editor, then further reading (marked
+   "coming soon" for now). Formulas in the lesson text are set off. Each example
    shows its modern formula above the diagram, a literal reading below, and,
    where the formula was rewritten into Frege's primitives, the rules used.
    Examples shown together are numbered (i), (ii) so the text never relies on
