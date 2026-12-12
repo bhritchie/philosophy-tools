@@ -5,7 +5,8 @@
     "app/tools/types.ts",
     "app/tools/registry.ts",
     "app/tools/*/manifest.ts",
-    "app/tools/*/share.ts"
+    "app/tools/*/share.ts",
+    "app/lib/starred-store.ts"
   ],
   "compilerOptions": {
     "composite": true,
