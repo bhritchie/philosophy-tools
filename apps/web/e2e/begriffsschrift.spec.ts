@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Begriffsschrift", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/begriffsschrift");
+    await page.goto("/begriffsschrift#write");
     // Wait for hydration: the diagram's first node is focusable.
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
   });
@@ -14,15 +14,16 @@ test.describe("Begriffsschrift", () => {
     await expect(diagram).toContainText("f(c)");
     await expect(page.getByTestId("bs-tidy")).toHaveText("∀a f(a) → f(c)");
     await expect(page.getByTestId("bs-description")).toHaveText(
-      "Judgement: if (for every Gothic a, f of Gothic a), then f of c.",
+      "Judgement: if (for every 𝔞, f of 𝔞), then f of c.",
     );
   });
 
   test("redraws as you type, explains the rewrites, and reads the result back", async ({ page }) => {
     const input = page.getByRole("textbox", { name: "Formula in modern notation" });
     await input.fill("some x (Px & Wx)");
-    await expect(page.getByTestId("bs-literal")).toHaveText("¬∀x¬¬(Px → ¬Wx)");
+    await expect(page.getByTestId("bs-literal")).toHaveText("¬∀𝔵¬¬(P𝔵 → ¬W𝔵)");
     await expect(page.getByTestId("bs-tidy")).toHaveText("∃x(Px ∧ Wx)");
+    await page.getByRole("button", { name: "How it was translated" }).click();
     await expect(page.getByTestId("bs-rewrites")).toContainText("∃x A becomes ¬∀x¬A");
     await expect(page.getByTestId("bs-rewrites")).toContainText("A ∧ B becomes ¬(A → ¬B)");
     await expect(page.getByRole("combobox", { name: "Example" })).toHaveValue("");
@@ -76,7 +77,7 @@ test.describe("Begriffsschrift", () => {
     await expect(tidy).toHaveText("∀a f(a) → ¬f(c)");
     // Focus stays in the diagram, on the edited part.
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toBeFocused();
-    await expect(page.getByTestId("bs-selected")).toContainText("negation stroke: not f of c");
+    await expect(page.getByTestId("bs-selected")).toContainText("¬f(c)");
     await page.keyboard.press("ControlOrMeta+z");
     await expect(tidy).toHaveText("∀a f(a) → f(c)");
     await page.getByRole("button", { name: "Redo" }).click();
@@ -110,6 +111,7 @@ test.describe("Begriffsschrift", () => {
   });
 
   test("reads a formula from begriff LaTeX", async ({ page }) => {
+    await page.getByText("Read a formula from LaTeX").click();
     await page.getByTestId("bs-latex-in").fill("\\[ \\BGassert \\BGconditional{\\BGterm{b}}{\\BGnot \\BGterm{a}} \\]");
     await page.getByRole("button", { name: "Read LaTeX" }).click();
     await expect(page.getByTestId("bs-tidy")).toHaveText("b → ¬a");
@@ -133,17 +135,43 @@ test.describe("Begriffsschrift", () => {
     await expect(page.getByRole("checkbox", { name: /Judgement stroke/ })).not.toBeChecked();
   });
 
-  test("downloads an SVG", async ({ page }) => {
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download SVG" }).click();
-    const file = await download;
-    expect(file.suggestedFilename()).toBe("proposition-58.svg");
+  test("copies LaTeX from the icon on the field", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "clipboard permissions");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Copy LaTeX" }).click();
+    await expect(page.getByTestId("bs-message")).toContainText("LaTeX copied");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain("\\BGassert");
+  });
+
+  test("keeps the selected part outlined until it is cleared", async ({ page }) => {
+    await expect(page.getByTestId("bs-diagram-selection")).toHaveCount(0);
+    await page.locator('[data-node="0.0"]').click();
+    await expect(page.getByTestId("bs-diagram-selection")).toHaveCount(1);
+    await expect(page.getByTestId("bs-selected")).toContainText("f(c)");
+    // Clicking elsewhere on the page doesn't lose the selection.
+    await page.getByRole("heading", { name: "In Frege’s notation" }).click();
+    await expect(page.getByTestId("bs-diagram-selection")).toHaveCount(1);
+    await page.getByRole("button", { name: "Retype part" }).click();
+    await expect(page.getByTestId("bs-part")).toHaveValue("f(c)");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Clear the selection" }).click();
+    await expect(page.getByTestId("bs-diagram-selection")).toHaveCount(0);
+    await expect(page.getByText("Click part of the diagram to edit it.")).toBeVisible();
+  });
+
+  test("explains the example on request", async ({ page }) => {
+    await expect(page.getByTestId("bs-note")).toHaveCount(0);
+    await page.getByRole("button", { name: "About this example" }).click();
+    await expect(page.getByTestId("bs-note")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("bs-note")).toHaveCount(0);
   });
 });
 
 test.describe("Begriffsschrift Part II reader", () => {
   test("opens a proposition from the link and walks through its derivation", async ({ page }) => {
-    await page.goto("/tools/begriffsschrift#p=5");
+    await page.goto("/begriffsschrift#p=5");
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 5");
     await expect(page.getByRole("tab", { name: "Read Part II" })).toHaveAttribute("aria-selected", "true");
     const derivation = page.getByTestId("bs-derivation");
@@ -164,7 +192,7 @@ test.describe("Begriffsschrift Part II reader", () => {
   });
 
   test("moves between propositions with the keyboard and opens one in the editor", async ({ page }) => {
-    await page.goto("/tools/begriffsschrift");
+    await page.goto("/begriffsschrift#write");
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
     await page.getByRole("tab", { name: "Read Part II" }).click();
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 1");
@@ -176,5 +204,40 @@ test.describe("Begriffsschrift Part II reader", () => {
     await page.getByRole("button", { name: "Open in the editor" }).click();
     await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("bs-tidy")).toHaveText("∀a f(a) → f(c)");
+  });
+});
+
+test.describe("Begriffsschrift lessons", () => {
+  test("opens first, teaches step by step, and opens examples in the editor", async ({ page }) => {
+    await page.goto("/begriffsschrift");
+    const tabs = page.getByRole("tab");
+    await expect(tabs.first()).toHaveAccessibleName("Learn the notation");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "If–then: the condition stroke" })).toBeVisible();
+    // Each diagram carries its modern formula inside its frame.
+    const negation = page.locator("#learn-negation");
+    await expect(negation.getByTestId("bs-learn-modern").first()).toHaveText(/b → ¬a/);
+    // Only a rewritten example spells out its literal reading and what it was rewritten from.
+    await expect(negation.getByTestId("bs-learn-literal")).toHaveCount(0);
+    await expect(page.locator("#learn-connectives").getByTestId("bs-learn-literal").first()).toHaveText("Literally: ¬a → b");
+    // The tab bar fits a phone without scrolling.
+    const bar = page.getByRole("tablist");
+    expect(
+      await bar.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).overflowY === "visible"),
+    ).toBe(true);
+    await expect(page.getByRole("heading", { name: "Further reading" })).toBeVisible();
+    // The page is server-rendered, so retry the click until React has hydrated it.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Try b → a in the editor" }).click();
+      await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
+    }).toPass();
+    await expect(page).toHaveURL(/#write$/);
+    // Back returns to the lesson.
+    await page.goBack();
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "Try b → a in the editor" })).toBeInViewport();
+    await page.goForward();
+    await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("bs-tidy")).toHaveText("b → a");
   });
 });

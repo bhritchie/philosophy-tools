@@ -236,17 +236,43 @@ class Builder {
       up = Math.max(up, -top);
       down = Math.max(down, bottom);
     };
+    /** In Grundgesetze a lone sentence letter names its truth-value only behind a horizontal: (—a). */
+    const horizontal = (body: Extract<Frege, { k: "atom" }>, id: string) => {
+      open = undefined;
+      const top = -s.fontSize * 0.5 - 3;
+      const bottom = s.fontSize * 0.55 + 3;
+      bracket(true, id, top, bottom);
+      strokes.push({ kind: "line", id, x1: round(x), y1: 0, x2: round(x + s.segment), y2: 0, width: s.stroke });
+      x += s.segment + 2;
+      text(atomText(body.pred, body.args), id);
+      open = undefined;
+      x += 1;
+      bracket(false, id, top, bottom);
+      open = undefined;
+      up = Math.max(up, -top);
+      down = Math.max(down, bottom);
+    };
     const term = (t: Term) => {
       if (t.k === "letter") return text(display(t.letter), node.id);
       if (t.k === "vr") text(breathing(t.vowel), node.id);
-      if (t.body.k === "atom") return text(atomText(t.body.pred, t.body.args), node.id);
+      if (t.body.k === "atom") {
+        if (t.k === "truth" && !s.bracketIdentity) return horizontal(t.body, node.id);
+        return text(atomText(t.body.pred, t.body.args), node.id);
+      }
       nested(t.body, node.id);
     };
     if (node.k === "atom") text(atomText(node.pred, node.args), node.id);
     else {
       if (s.bracketIdentity) text("(", node.id);
       term(node.l);
-      text(` ${node.sign} `, node.id);
+      if (node.l.k === "truth" || node.r.k === "truth") {
+        // Between brackets, fixed gaps look even where an estimated space would not.
+        open = undefined;
+        x += 5;
+        text(node.sign, node.id);
+        open = undefined;
+        x += 5;
+      } else text(` ${node.sign} `, node.id);
       term(node.r);
       if (s.bracketIdentity) text(")", node.id);
     }

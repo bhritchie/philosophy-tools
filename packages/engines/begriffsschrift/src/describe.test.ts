@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeJudgement, structure } from "./describe";
+import { describeJudgement, structure, withFregeLetters } from "./describe";
 import { toBegriff, toSvg } from "./export";
 import { DEFAULT_PRESET, preset, presets } from "./presets";
 import { render } from "./render";
@@ -92,5 +92,14 @@ describe("presets", () => {
 describe("render", () => {
   it("passes parse errors through", () => {
     expect(render("a →")).toEqual({ ok: false, error: { message: "The formula stops too early.", column: 4 } });
+  });
+});
+
+describe("withFregeLetters", () => {
+  it("writes Gothic letters as letters for the eye", () => {
+    expect(withFregeLetters("for every Gothic x, if H of Gothic x, then M of Gothic x")).toBe("for every 𝔵, if H of 𝔵, then M of 𝔵");
+  });
+  it("writes value-range vowels in Greek", () => {
+    expect(withFregeLetters("the value-range of (F of epsilon) over epsilon")).toBe("the value-range of (F of ε) over ε");
   });
 });

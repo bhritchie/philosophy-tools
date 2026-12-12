@@ -37,7 +37,7 @@ function Figure({
 }) {
   const shown = useMemo(() => rendered(formula), [formula]);
   const [highlight, setHighlight] = useState<string | undefined>();
-  const [selected, setSelected] = useState("0");
+  const [selected, setSelected] = useState<string | undefined>();
   if (!shown) return <p className="text-destructive">Can’t draw {formula}.</p>;
   return (
     <div>
