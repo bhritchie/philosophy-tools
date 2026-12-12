@@ -32,6 +32,19 @@ export interface Rule {
   next: string;
   /** 1-based source line, for messages. */
   line?: number;
+  /** Set when the rule was expanded from Turing's skeleton tables, so `line` is a line of that library. */
+  origin?: "library";
+}
+
+/** A row of an abbreviated (m-function) table as written, in Turing's typography. */
+export interface SkeletonRow {
+  /** Empty when continuing the previous m-configuration. */
+  state: string;
+  symbol: string;
+  operations: string;
+  next: string;
+  line: number;
+  origin?: "library";
 }
 
 export type TapeModel = "one-way" | "two-way";
@@ -49,6 +62,12 @@ export interface Machine {
    * (e.g. YAML halting states with no entries).
    */
   extraStates?: string[];
+  /** Display names for states, e.g. expanded m-function instances like 𝔣(𝔢₁(𝔟, 𝔟, x), 𝔟, x). */
+  labels?: Record<string, string>;
+  /** The abbreviated table as written, when the machine uses m-functions. */
+  skeleton?: SkeletonRow[];
+  /** The Turing-notation source of an m-function machine, printed back as written. */
+  turingSource?: string;
 }
 
 export function makeMachine(partial: Partial<Machine> & Pick<Machine, "startState" | "rules">): Machine {
