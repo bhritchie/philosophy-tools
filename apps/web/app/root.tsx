@@ -45,9 +45,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
               Brendan Ritchie
             </a>
           </p>
-          <p className="mt-1" data-testid="privacy-note">
-            No cookies and no accounts. We count anonymous page views with Cloudflare Web Analytics.
-          </p>
         </footer>
         <ScrollRestoration />
         <Scripts />

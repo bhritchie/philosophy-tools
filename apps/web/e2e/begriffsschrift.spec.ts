@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Begriffsschrift", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/begriffsschrift#translate");
+    await page.goto("/begriffsschrift#translate");
     // Wait for hydration: the diagram's first node is focusable.
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
   });
@@ -174,7 +174,7 @@ test.describe("Begriffsschrift", () => {
 
 test.describe("Begriffsschrift Part II reader", () => {
   test("opens a proposition from the link and walks through its derivation", async ({ page }) => {
-    await page.goto("/tools/begriffsschrift#p=5");
+    await page.goto("/begriffsschrift#p=5");
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 5");
     await expect(page.getByRole("tab", { name: "Read", exact: true })).toHaveAttribute("aria-selected", "true");
     const derivation = page.getByTestId("bs-derivation");
@@ -196,7 +196,7 @@ test.describe("Begriffsschrift Part II reader", () => {
 
   test("moves between propositions with the keyboard and opens one in the editor", async ({ page }) => {
     // The older #write link still opens the Translate tab.
-    await page.goto("/tools/begriffsschrift#write");
+    await page.goto("/begriffsschrift#write");
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
     await page.getByRole("tab", { name: "Read", exact: true }).click();
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 1");
@@ -219,7 +219,7 @@ test.describe("Begriffsschrift Part II reader", () => {
 
 test.describe("Begriffsschrift lessons", () => {
   test("opens first, teaches step by step, and opens examples in the editor", async ({ page }) => {
-    await page.goto("/tools/begriffsschrift");
+    await page.goto("/begriffsschrift");
     const tabs = page.getByRole("tab");
     await expect(tabs.first()).toHaveAccessibleName("Learn");
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");

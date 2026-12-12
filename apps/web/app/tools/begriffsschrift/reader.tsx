@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   PART_TWO,
   type Proposition,
@@ -176,23 +176,31 @@ export function Reader({ n, onGo, onEdit }: { n: number; onGo: (n: number) => vo
   const p = proposition(n) ?? (PART_TWO[0] as Proposition);
   const later = usedBy(p.n);
 
+  // The key handler reads the latest proposition from a ref set before paint, so a key pressed
+  // right after a move never acts on the proposition shown before it.
+  const latest = useRef({ n: p.n, onGo });
+  useLayoutEffect(() => {
+    latest.current = { n: p.n, onGo };
+  });
+
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
+      const { n: current, onGo: go } = latest.current;
       const t = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Diagrams and the tab bar use the arrow keys themselves.
       if (t && (t.closest("input, select, textarea, [role=tree], [role=tablist]") || t.isContentEditable)) return;
-      if (e.key === "ArrowRight" && p.n < LAST) {
+      if (e.key === "ArrowRight" && current < LAST) {
         e.preventDefault();
-        onGo(p.n + 1);
-      } else if (e.key === "ArrowLeft" && p.n > FIRST) {
+        go(current + 1);
+      } else if (e.key === "ArrowLeft" && current > FIRST) {
         e.preventDefault();
-        onGo(p.n - 1);
+        go(current - 1);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [p.n, onGo]);
+  }, []);
 
   return (
     <section aria-labelledby="bs-reader" data-testid="bs-reader">

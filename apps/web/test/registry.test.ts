@@ -10,6 +10,10 @@ describe("tool registry", () => {
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
+  it("has no slug that clashes with a site route, since tools live at /<slug>", () => {
+    for (const { slug } of tools) expect(["api", "tools"]).not.toContain(slug);
+  });
+
   it("has a route module and an engine package for every tool", () => {
     for (const { slug } of tools) {
       const route = fileURLToPath(new URL(`../app/tools/${slug}/route.tsx`, import.meta.url));

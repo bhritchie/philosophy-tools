@@ -3,8 +3,10 @@ import { tools } from "./tools/registry";
 
 export default [
   index("routes/home.tsx"),
-  route("tools", "routes/directory.tsx"),
-  ...tools.map((t) => route(`tools/${t.slug}`, `tools/${t.slug}/route.tsx`)),
+  ...tools.map((t) => route(t.slug, `tools/${t.slug}/route.tsx`)),
   route("api/health", "routes/api.health.ts"),
+  // Old /tools and /tools/<slug> URLs redirect to the new ones.
+  route("tools/*", "routes/legacy-tools.ts", { id: "legacy-tools-splat" }),
+  route("tools", "routes/legacy-tools.ts", { id: "legacy-tools-index" }),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;
