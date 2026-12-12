@@ -20,6 +20,14 @@ test("home page says the site is under construction, without the old copy", asyn
   await expect(page.getByRole("heading", { name: "Coming first" })).toHaveCount(0);
 });
 
+test("home cards are compact: one-line summary and a Draft tag", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('[data-testid="tool-card"][data-slug="turing-machine"]');
+  await expect(card).toContainText("Run Turing’s 1936 machines and translate their notation.");
+  await expect(card).toContainText("Draft");
+  await expect(card).not.toContainText("m-functions included");
+});
+
 test("home page lists every tool", async ({ page }) => {
   await page.goto("/");
   for (const t of tools) {
