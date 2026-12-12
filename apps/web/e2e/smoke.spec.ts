@@ -20,6 +20,14 @@ test("home page says the site is under construction, without the old copy", asyn
   await expect(page.getByRole("heading", { name: "Coming first" })).toHaveCount(0);
 });
 
+test("home cards are compact: one-line summary and a Draft tag", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('[data-testid="tool-card"][data-slug="turing-machine"]');
+  await expect(card).toContainText("A simulator for the machines of Turing’s “On Computable Numbers”");
+  await expect(card).toContainText("Draft");
+  await expect(card).not.toContainText("m-functions included");
+});
+
 test("home page lists every tool", async ({ page }) => {
   await page.goto("/");
   for (const t of tools) {
@@ -104,4 +112,27 @@ test("health endpoint reports status and version", async ({ request }) => {
   const body = (await res.json()) as { status: string; version: string };
   expect(body.status).toBe("ok");
   expect(body.version).toBeTruthy();
+});
+
+test("header shows the turnstile logo and wordmark, linking home", async ({ page }) => {
+  await page.goto("/turing-machine");
+  const home = page.getByRole("link", { name: "philosophy.tools home" });
+  await expect(home).toHaveAttribute("href", "/");
+  await expect(home.locator("svg")).toBeVisible();
+  await expect(home.getByTestId("wordmark")).toHaveText("philosophy.tools");
+});
+
+test("favicons and the app icon are linked and served", async ({ page, request }) => {
+  await page.goto("/");
+  for (const [sel, type] of [
+    ['link[rel="icon"][href="/favicon.ico"]', "image/"],
+    ['link[rel="icon"][href="/favicon.svg"]', "image/svg+xml"],
+    ['link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]', "image/png"],
+  ] as const) {
+    const href = await page.locator(sel).getAttribute("href");
+    expect(href).toBeTruthy();
+    const res = await request.get(href!);
+    expect(res.ok()).toBe(true);
+    expect(res.headers()["content-type"]).toContain(type);
+  }
 });

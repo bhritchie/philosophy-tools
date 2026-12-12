@@ -9,7 +9,14 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { Turnstile, Wordmark } from "./components/logo";
 import "./app.css";
+
+export const links: Route.LinksFunction = () => [
+  { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -27,8 +34,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </a>
         <header className="masthead">
           <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 pt-6 pb-10 sm:px-8">
-            <Link to="/" className="text-2xl font-bold tracking-[-0.01em] text-band-foreground hover:opacity-90">
-              Philosophy Tools
+            <Link
+              to="/"
+              aria-label="philosophy.tools home"
+              className="text-[2.125rem] leading-none whitespace-nowrap text-band-foreground hover:opacity-90"
+            >
+              <Turnstile />
+              <Wordmark />
             </Link>
           </nav>
         </header>

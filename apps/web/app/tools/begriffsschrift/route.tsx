@@ -44,11 +44,11 @@ export function meta(_: Route.MetaArgs) {
 type Shown = Extract<Rendered, { ok: true }>;
 type Package = "begriff" | "grundgesetze";
 type View = "learn" | "renderer" | "reader";
-/** Each tab's name, and a shorter one for phones. */
-const VIEWS: [View, string, string][] = [
-  ["learn", "Learn the notation", "Learn"],
-  ["renderer", "Write and draw", "Write"],
-  ["reader", "Read Part II", "Part II"],
+/** Each tab and its name. */
+const VIEWS: [View, string][] = [
+  ["learn", "Learn"],
+  ["renderer", "Translate"],
+  ["reader", "Read"],
 ];
 
 const label = "font-sans text-sm font-semibold text-muted-foreground";
@@ -86,10 +86,10 @@ const SYMBOLS: Symbol[] = [
 
 const initial = preset(DEFAULT_PRESET) ?? (presets[0] as (typeof presets)[number]);
 
-/** The tab a URL fragment opens: #write or a share link for the editor, #p=<n> for Part II, anything else Learn. */
+/** The tab a URL fragment opens: #translate (or the older #write) or a share link for the editor, #p=<n> for Part II, anything else Learn. */
 function viewOf(hash: string): View {
   if (/(?:^#|&)p=\d+/.test(hash)) return "reader";
-  if (hash === "#write" || /^#f=/.test(hash)) return "renderer";
+  if (hash === "#translate" || hash === "#write" || /^#f=/.test(hash)) return "renderer";
   return "learn";
 }
 
@@ -356,7 +356,7 @@ export default function Begriffsschrift() {
   function chooseView(v: View) {
     if (v === view) return;
     if (view === "reader") setLastReading(reading);
-    navigate({ hash: v === "reader" ? `p=${reading}` : v === "renderer" ? "write" : "" });
+    navigate({ hash: v === "reader" ? `p=${reading}` : v === "renderer" ? "translate" : "" });
   }
 
   function openInEditor(text: string, how: { profile?: Profile; asserted?: boolean; message: string }) {
@@ -530,12 +530,11 @@ export default function Begriffsschrift() {
       <ToolHeader tool={manifest} />
 
       <div role="tablist" aria-label="Views" className="mb-6 flex gap-1 border-b border-border">
-        {VIEWS.map(([v, name, short], i) => (
+        {VIEWS.map(([v, name], i) => (
           <button
             key={v}
             type="button"
             role="tab"
-            aria-label={name}
             id={`bs-tab-${v}`}
             aria-selected={view === v}
             aria-controls={`bs-panel-${v}`}
@@ -554,8 +553,7 @@ export default function Begriffsschrift() {
               document.getElementById(`bs-tab-${next}`)?.focus();
             }}
           >
-            <span className="sm:hidden">{short}</span>
-            <span className="hidden sm:inline">{name}</span>
+            {name}
           </button>
         ))}
       </div>
@@ -813,11 +811,32 @@ export default function Begriffsschrift() {
             {compare && <NotationDifferences here={shown} there={otherResult?.ok ? otherResult : undefined} />}
           </section>
 
-          <section aria-labelledby="bs-latex" className="mt-10">
-            <h2 id="bs-latex" className="text-2xl font-semibold">
-              LaTeX
-            </h2>
-            <div className="mt-2 flex items-end">
+          <details className="group mt-10" data-testid="bs-latex-section">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="font-sans text-muted-foreground transition-transform group-open:rotate-90">
+                ▸
+              </span>
+              <h2 id="bs-latex" className="text-2xl font-semibold">
+                LaTeX
+              </h2>
+            </summary>
+            <p className="mt-2 max-w-prose text-[15px] text-muted-foreground">
+              For papers and handouts: the formula as LaTeX for the{" "}
+              <a className="prose-link" href="https://ctan.org/pkg/begriff">
+                begriff
+              </a>{" "}
+              package (Josh Parsons) or the{" "}
+              <a className="prose-link" href="https://ctan.org/pkg/grundgesetze">
+                grundgesetze
+              </a>{" "}
+              package (Marcus Rossberg). Gothic letters also need <code>amssymb</code> from{" "}
+              <a className="prose-link" href="https://ctan.org/pkg/amsfonts">
+                amsfonts
+              </a>
+              . Neither package has a value-range sign, so value-ranges use an acute accent in place of Frege’s smooth
+              breathing.
+            </p>
+            <div className="mt-3 flex items-end">
               <label className="flex flex-col gap-1">
                 <span className={label}>Package</span>
                 <select
@@ -830,10 +849,6 @@ export default function Begriffsschrift() {
                   <option value="grundgesetze">grundgesetze (Marcus Rossberg)</option>
                 </select>
               </label>
-              <Info label="About the packages" className="mb-1.5 ml-1">
-                Gothic letters need <code>\mathfrak</code> from <code>amssymb</code>. Neither package has a value-range sign, so
-                value-ranges are written with an acute accent standing in for Frege’s smooth breathing.
-              </Info>
             </div>
             <div className="relative mt-2">
               <pre
@@ -852,12 +867,10 @@ export default function Begriffsschrift() {
                 <CopyIcon />
               </button>
             </div>
-            <details className="mt-4 max-w-prose">
-              <summary className="cursor-pointer font-sans text-[15px] text-muted-foreground hover:text-foreground">
-                Read a formula from LaTeX
-              </summary>
+            <div className="mt-6 max-w-prose">
+              <h3 className={label}>Read a formula from LaTeX</h3>
               <form
-                className="mt-2 space-y-2"
+                className="mt-1 space-y-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (importLatex(latexIn)) setLatexIn("");
@@ -876,8 +889,8 @@ export default function Begriffsschrift() {
                   Read LaTeX
                 </Button>
               </form>
-            </details>
-          </section>
+            </div>
+          </details>
         </div>
       )}
     </div>
