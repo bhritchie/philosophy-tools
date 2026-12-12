@@ -37,6 +37,9 @@ test("home page links to the Turing machine page, which is marked under construc
   await page.getByRole("link", { name: /Turing machine/ }).click();
   await expect(page).toHaveURL(/\/turing-machine$/);
   await expect(page.getByTestId("construction-notice")).toContainText("Under construction");
+  await expect(page.getByTestId("construction-notice")).toContainText(
+    "This is a draft and has not been checked for correctness",
+  );
 });
 
 test("footer has no privacy disclaimer", async ({ page }) => {

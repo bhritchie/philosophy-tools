@@ -13,13 +13,15 @@ export function ToolHeader({ tool }: { tool: ToolManifest }) {
           title={tool.title}
           starred={isStarred(tool.slug)}
           onToggle={() => toggle(tool.slug)}
-          className="mt-1"
+          className="mt-2"
         />
       </div>
       <p className="mt-3 text-muted-foreground">{tool.description}</p>
       {tool.status === "building" && (
         <div className="mt-6">
-          <ConstructionNotice title="Under construction" />
+          <ConstructionNotice title="Under construction">
+            This is a draft and has not been checked for correctness.
+          </ConstructionNotice>
         </div>
       )}
     </header>

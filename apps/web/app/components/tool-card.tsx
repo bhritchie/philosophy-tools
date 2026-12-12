@@ -24,7 +24,7 @@ export function ToolCard({
         )}
       </Link>
       {/* Outside the link: a button can't sit inside an <a>. */}
-      <StarButton title={tool.title} starred={starred} onToggle={onToggleStar} className="absolute top-3 right-3" />
+      <StarButton title={tool.title} starred={starred} onToggle={onToggleStar} className="absolute top-5 right-3" />
     </li>
   );
 }
