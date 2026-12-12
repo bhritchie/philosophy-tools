@@ -317,9 +317,25 @@ export function NotationDifferences({ here, there }: { here: Compared; there: Co
   const specific = [...only(early, late), ...only(late, early)];
   return (
     <section aria-labelledby="bs-differences" className="mt-6 max-w-prose" data-testid="bs-differences">
-      <h3 id="bs-differences" className="small-caps-title text-lg">
-        What changes between 1879 and 1893
-      </h3>
+      <div className="flex items-center">
+        <h3 id="bs-differences" className="small-caps-title text-lg">
+          What changes between 1879 and 1893
+        </h3>
+        <Info label="What changes in general" className="ml-1">
+      <ul className="list-disc space-y-1 pl-5">
+        <li>The strokes are drawn lighter in Grundgesetze, and the concavity is shallower.</li>
+        <li>
+          In 1879 a content stroke turns what follows into a judgeable content. In 1893 the same stroke is the horizontal, a
+          function whose value is a truth-value.
+        </li>
+        <li>
+          Identity of content, written ≡ between names, gives way to the ordinary identity sign =. Since sentences now name
+          truth-values, “if and only if” becomes an identity between two truth-values.
+        </li>
+        <li>Value-ranges, written with a Greek vowel and a smooth breathing, exist only in Grundgesetze.</li>
+      </ul>
+        </Info>
+      </div>
       {specific.length === 0 && (
         <p className="mt-1 text-[15px] text-muted-foreground">Nothing in this formula is written differently, apart from the strokes.</p>
       )}
@@ -336,20 +352,6 @@ export function NotationDifferences({ here, there }: { here: Compared; there: Co
           ))}
         </ul>
       )}
-      <Info label="In general" className="mt-2">
-      <ul className="list-disc space-y-1 pl-5">
-        <li>The strokes are drawn lighter in Grundgesetze, and the concavity is shallower.</li>
-        <li>
-          In 1879 a content stroke turns what follows into a judgeable content. In 1893 the same stroke is the horizontal, a
-          function whose value is a truth-value.
-        </li>
-        <li>
-          Identity of content, written ≡ between names, gives way to the ordinary identity sign =. Since sentences now name
-          truth-values, “if and only if” becomes an identity between two truth-values.
-        </li>
-        <li>Value-ranges, written with a Greek vowel and a smooth breathing, exist only in Grundgesetze.</li>
-      </ul>
-      </Info>
     </section>
   );
 }
