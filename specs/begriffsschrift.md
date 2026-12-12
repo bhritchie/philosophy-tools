@@ -100,7 +100,7 @@ a predicate letter (`∀F(Fa → Fb)`).
    Tables apply all rows at once; f(Γ) rows replace a function letter; a name
    replaced by a content turns c ≡ d into an identity of content (68 from 57).
    A derivation checks when the major premise's instance is exactly
-   "minor instance → proposition". The view opens from `#p=<n>`; J and K move
+   "minor instance → proposition". The view opens from `#p=<n>`; the left and right arrow keys move
    to the next and previous proposition.
 9. Spoken reading of the whole judgement and of each node, in Frege's terms
    ("Subcomponent, negation stroke: not b"). On screen, "Gothic a" is shown
@@ -113,8 +113,8 @@ a predicate letter (`∀F(Fa → Fb)`).
    breakpoint and stacked on phones: in words, with Frege's primitives (→, ¬,
    ∀ and Gothic letters), and in modern notation. The rewrites behind step 3
    sit behind an info button.
-12. Three tabs, in order: "Learn the notation" (the default), "Write and
-   draw" (`#write`, or any share link) and "Read Part II" (`#p=<n>`). The Learn tab is a step-by-step course
+12. Three tabs, in order: "Learn" (the default), "Translate" (`#translate`,
+   the older `#write`, or any share link) and "Read" (`#p=<n>`). The Learn tab is a step-by-step course
    (judgement and content strokes, conditions, nested conditions, negation,
    or/and, generality and scope, some, identity of content, Grundgesetze) with
    live diagrams that open in the editor, then further reading (marked
@@ -177,5 +177,5 @@ judgement-stroke setting and the notation in the URL fragment:
   a share link, copy LaTeX; edit from the keyboard with undo; edit from the
   toolbar and retype a part; switch to 1893 and compare; read LaTeX; open
   a Part II proposition from a link, step through its derivation, follow a
-  premise, move with J and K, open a proposition in the editor.
+  premise, move with the arrow keys, open a proposition in the editor.
 - Works on a phone, in light and dark, with the keyboard alone.
