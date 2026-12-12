@@ -143,6 +143,14 @@ export function lower(m: Modern, asserted = true, profile: Profile = "1879"): Lo
       case "or":
         used("or");
         return { k: "cond", sup: go(f.r, scope), sub: { k: "not", body: go(f.l, scope) } };
+      case "same":
+        // Identity of content between two contents: drawn as an identity whose sides are diagrams.
+        return {
+          k: "ident",
+          sign: profile === "1879" ? "≡" : "=",
+          l: { k: "truth", body: go(f.l, scope) },
+          r: { k: "truth", body: go(f.r, scope) },
+        };
       case "iff":
         if (profile === "1893") {
           used("iff-truth");
@@ -174,7 +182,7 @@ function raiseIdent(node: Extract<Frege, { k: "ident" }>, raise: Raise): Reading
   if (node.l.k === "truth" || node.r.k === "truth") {
     const side = (t: Term): Reading =>
       t.k === "letter" ? { ref: node.id, k: "atom", pred: t.letter, args: [] } : raise(t.body);
-    return { ref: node.id, k: "iff", l: side(node.l), r: side(node.r) };
+    return { ref: node.id, k: node.sign === "≡" ? "same" : "iff", l: side(node.l), r: side(node.r) };
   }
   const term = (t: Exclude<Term, { k: "truth" }>): ReadingTerm =>
     t.k === "letter" ? t.letter : { k: "ext", ref: t.body.id, v: t.v, f: raise(t.body) };

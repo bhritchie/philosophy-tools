@@ -140,3 +140,41 @@ test.describe("Begriffsschrift", () => {
     expect(file.suggestedFilename()).toBe("proposition-58.svg");
   });
 });
+
+test.describe("Begriffsschrift Part II reader", () => {
+  test("opens a proposition from the link and walks through its derivation", async ({ page }) => {
+    await page.goto("/tools/begriffsschrift#p=5");
+    await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 5");
+    await expect(page.getByRole("tab", { name: "Read Part II" })).toHaveAttribute("aria-selected", "true");
+    const derivation = page.getByTestId("bs-derivation");
+    await expect(derivation).toContainText("From (4) and (1)");
+    // The full derivation shows first; step back to the start.
+    await expect(page.getByTestId("bs-step")).toContainText("Step 4 of 4");
+    await expect(page.getByTestId("bs-conclusion")).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Previous step" }).click();
+    await expect(page.getByTestId("bs-step")).toContainText("Step 1 of 4: Start from proposition 4.");
+    await expect(page.getByTestId("bs-minor")).toHaveCount(0);
+    await page.getByRole("button", { name: "Next step" }).click();
+    await page.getByRole("button", { name: "Next step" }).click();
+    await expect(page.getByTestId("bs-minor-table")).toContainText("a → b");
+    await expect(page.getByTestId("bs-minor-reading")).toHaveText("(a → b) → c → a → b");
+    await derivation.getByRole("button", { name: "(4)" }).click();
+    await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 4");
+    expect(page.url()).toMatch(/#p=4$/);
+  });
+
+  test("moves between propositions with the keyboard and opens one in the editor", async ({ page }) => {
+    await page.goto("/tools/begriffsschrift");
+    await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
+    await page.getByRole("tab", { name: "Read Part II" }).click();
+    await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 1");
+    await expect(page.getByTestId("bs-reader")).toContainText("one of the nine basic judgements");
+    await page.keyboard.press("j");
+    await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 2");
+    await page.getByRole("button", { name: "Proposition 58, a basic judgement" }).click();
+    await expect(page.getByTestId("bs-used-by")).toContainText("(59)");
+    await page.getByRole("button", { name: "Open in the editor" }).click();
+    await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("bs-tidy")).toHaveText("∀a f(a) → f(c)");
+  });
+});
