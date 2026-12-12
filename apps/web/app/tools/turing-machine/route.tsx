@@ -11,7 +11,7 @@ import {
   notations,
   preset,
   presets,
-  toFraktur,
+  stateLabel,
 } from "@philosophy-tools/engine-turing-machine";
 import { Button } from "@philosophy-tools/ui";
 import { ToolHeader } from "~/components/tool-header";
@@ -258,7 +258,7 @@ export default function TuringMachine() {
         </div>
         <p className="mt-3 font-sans text-[15px] text-muted-foreground" role="status" data-testid="tm-status">
           m-configuration{" "}
-          <strong className="font-serif text-lg text-foreground">{toFraktur(run.state)}</strong>, scanning{" "}
+          <strong className="font-serif text-lg text-foreground">{stateLabel(run.machine, run.state)}</strong>, scanning{" "}
           <strong className="text-foreground">{scanned === BLANK ? "None" : scanned}</strong>, step{" "}
           <span data-testid="tm-steps">{run.steps}</span>
           {run.status.kind === "halted" ? " (halted)" : ""}
@@ -328,7 +328,7 @@ export default function TuringMachine() {
           operation performs one print, erase or move at a time. Keyboard: Space steps, Shift+Space steps back,
           Enter runs or pauses.
         </p>
-        <ConfigurationLog log={store.log} />
+        <ConfigurationLog log={store.log} machine={machine} />
       </section>
 
       <section aria-labelledby="tm-translate" className="mt-10">
