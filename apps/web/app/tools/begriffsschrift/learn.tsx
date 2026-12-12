@@ -228,7 +228,7 @@ function Figure({
           {literal !== printModern(shown.modern) && (
             <span data-testid="bs-learn-literal">
               <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
-              <span className="font-serif text-lg">{literal}</span>
+              <F>{literal}</F>
             </span>
           )}
         </span>
