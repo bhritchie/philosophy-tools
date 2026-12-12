@@ -9,3 +9,4 @@ export type { Notation, NotationId, ParseResult, PrintResult } from "./notations
 export { turingRows, conditionText, opsText, stateLabel, type TuringRow } from "./notations/turing";
 export { SKELETON_TABLES } from "./skeleton-tables";
 export { MAX_INSTANCES } from "./mfunctions";
+export { printDescription } from "./notations/description";

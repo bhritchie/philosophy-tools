@@ -7,12 +7,11 @@ import {
   type Op,
   type Rule,
   type Run,
-  descriptionNumber,
   notation,
   numberedLine,
+  printDescription,
   opInstruction,
   opsDone,
-  standardDescription,
   stateLabel,
   statesOf,
   toStandardForm,
@@ -281,23 +280,29 @@ const TARGETS: { id: Target; label: string }[] = [
   { id: "dn", label: "Description number (D.N.)" },
   { id: "turing", label: "Turing’s table" },
   { id: "quintuples", label: "Quintuples" },
+  { id: "quadruples", label: "Quadruples (Post, Davis)" },
   { id: "grid", label: "Transition grid" },
   { id: "yaml", label: "turingmachine.io YAML" },
   { id: "morphett", label: "Morphett" },
+  { id: "bbchallenge", label: "bbchallenge (1RB1LB_1LA1RZ)" },
 ];
 
 function translate(machine: Machine, target: Target): { ok: true; text: string } | { ok: false; reason: string } {
-  if (target === "standard" || target === "sd" || target === "dn") {
+  if (target === "standard") {
     const sf = toStandardForm(machine);
-    if (target === "standard") {
-      const states = sf.states.map((s, i) => `q${i + 1} = ${s}`).join(", ");
-      const symbols = sf.symbols.map((s, i) => `S${i} = ${s === BLANK ? "blank" : s}`).join(", ");
-      return { ok: true, text: `${sf.lines.map((l) => numberedLine(sf, l)).join("\n")}\n\n${states}\n${symbols}\n` };
-    }
-    const sd = standardDescription(sf);
-    return { ok: true, text: target === "sd" ? sd : descriptionNumber(sd) };
+    const states = sf.states.map((s, i) => `q${i + 1} = ${s}`).join(", ");
+    const symbols = sf.symbols.map((s, i) => `S${i} = ${s === BLANK ? "blank" : s}`).join(", ");
+    return { ok: true, text: `${sf.lines.map((l) => numberedLine(sf, l)).join("\n")}\n\n${states}\n${symbols}\n` };
   }
+  if (target === "sd" || target === "dn") return printDescription(machine, target);
+  if (target === "description") return printDescription(machine, "sd");
   return notation(target).print(machine);
+}
+
+/** The notation to edit a translation in. */
+function editAs(target: Target): NotationId | undefined {
+  if (target === "standard") return undefined;
+  return target === "sd" || target === "dn" ? "description" : target;
 }
 
 export function Translations({ machine, onEdit }: { machine: Machine; onEdit: (id: NotationId, text: string) => void }) {
@@ -306,7 +311,7 @@ export function Translations({ machine, onEdit }: { machine: Machine; onEdit: (i
   const result = translate(machine, target);
   const sf = toStandardForm(machine);
   const added = sf.states.length - statesOf(machine).length;
-  const editable = target !== "standard" && target !== "sd" && target !== "dn";
+  const editId = editAs(target);
 
   async function copy(text: string) {
     await navigator.clipboard.writeText(text);
@@ -349,8 +354,8 @@ export function Translations({ machine, onEdit }: { machine: Machine; onEdit: (i
             <Button variant="outline" onClick={() => download(result.text)}>
               Download
             </Button>
-            {editable && (
-              <Button variant="ghost" onClick={() => onEdit(target, result.text)}>
+            {editId && (
+              <Button variant="ghost" onClick={() => onEdit(editId, result.text)}>
                 Edit in this notation
               </Button>
             )}
@@ -433,8 +438,24 @@ export function NotationHelp() {
           then one row per state with cells like <code>1R B</code> (write, move, next) or <code>-</code>.
         </p>
         <p>
+          <strong>Quadruples</strong> (Post, Davis, Boolos and Jeffrey).{" "}
+          <code className="font-mono text-sm">state symbol action next</code>, where the action is <code>L</code>,{" "}
+          <code>R</code> or a symbol to write: each instruction writes or moves, never both.
+        </p>
+        <p>
+          <strong>Standard description or description number.</strong> Paste Turing’s S.D. (letters{" "}
+          <code>A C D L R N ;</code>) or D.N. (digits 1 to 7) to get the machine back, with m-configurations
+          numbered 𝔮1, 𝔮2, …. S1 is 0 and S2 is 1; name other symbols with a line like{" "}
+          <code>symbols: 0 1 ə x</code>.
+        </p>
+        <p>
+          <strong>bbchallenge</strong> strings like <code className="font-mono text-sm">1RB1LB_1LA1RZ</code>, the
+          busy-beaver community’s format: one group per state (A, B, …), three characters per symbol read (write,
+          move, next state), 0 for the blank, <code>---</code> for no rule, and Z to halt.
+        </p>
+        <p>
           <strong>turingmachine.io YAML</strong> and <strong>Morphett</strong> files can be pasted as they are. The
-          notation is detected when you paste over the whole machine.
+          notation of anything above is detected when you paste over the whole machine.
         </p>
         <p className="text-muted-foreground">
           A machine stops when no row applies. Turing’s own machines never stop: they print an infinite sequence,

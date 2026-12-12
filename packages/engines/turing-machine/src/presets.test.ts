@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PRESET, checkMachine, notations, preset, presets, Run } from "./index";
+import { DEFAULT_PRESET, alphabetOf, checkMachine, notations, preset, presets, Run } from "./index";
 import { load, runOf } from "./test/helpers";
 
 describe("presets", () => {
@@ -69,6 +69,11 @@ describe("presets", () => {
     it.each(notations.map((n) => [n.id]))("to %s and back with the same tape", (nid) => {
       const n = notations.find((x) => x.id === nid);
       const printed = n?.print(m);
+      // bbchallenge's format only has digits for symbols, with 0 for the blank.
+      if (nid === "bbchallenge" && alphabetOf(m).some((s) => !/^[ 1-9]$/.test(s))) {
+        expect(printed?.ok).toBe(false);
+        return;
+      }
       expect(printed?.ok).toBe(true);
       if (!printed?.ok) return;
       const back = n?.parse(printed.text);
@@ -83,7 +88,9 @@ describe("presets", () => {
       if (reference.running) expect(output(run).startsWith(output(reference))).toBe(true);
       else {
         expect(run.contents()).toBe(reference.contents());
-        expect(run.state).toBe(reference.state);
+        // These two number the states (q1, q2, … or A, B, …) instead of naming them.
+        if (nid !== "description" && nid !== "bbchallenge") expect(run.state).toBe(reference.state);
+        else expect(run.status.kind).toBe(reference.status.kind);
       }
     });
   });
