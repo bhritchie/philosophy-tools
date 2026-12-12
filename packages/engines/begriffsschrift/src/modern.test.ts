@@ -66,8 +66,9 @@ describe("parseModern", () => {
     expect(parse("a != b")).toEqual(parse("a ≠ b"));
   });
 
-  it("reads ≡ between formulas as the biconditional", () => {
-    expect(parse("P ≡ Q")).toEqual({ k: "iff", l: P, r: Q });
+  it("reads ≡ between formulas as identity of content", () => {
+    expect(parse("P ≡ Q")).toEqual({ k: "same", l: P, r: Q });
+    expect(parse("P == Q")).toEqual({ k: "same", l: P, r: Q });
   });
 
   it("reads quantifiers in several styles", () => {

@@ -25,6 +25,7 @@ const SYMBOLS: [string, Op][] = [
   ["/\\", "and"],
   ["\\/", "or"],
   ["!=", "neq"],
+  ["==", "equiv"],
   ["↔", "iff"],
   ["≡", "equiv"],
   ["→", "imp"],
@@ -144,10 +145,11 @@ class Parser {
 
   private iff(): Modern {
     let l = this.imp();
-    // = or ≡ between formulas (not names) is the biconditional, as in Grundgesetze.
+    // ↔, or = between formulas (as in Grundgesetze), is the biconditional;
+    // ≡ between formulas is Frege's identity of content (§8, proposition 68).
     while (this.peek().t === "iff" || this.peek().t === "equiv" || this.peek().t === "eq") {
-      this.next();
-      l = { k: "iff", l, r: this.imp() };
+      const op = this.next().t;
+      l = { k: op === "equiv" ? "same" : "iff", l, r: this.imp() };
     }
     return l;
   }
@@ -350,12 +352,12 @@ export interface Segment {
 
 export type ModernStyle = "unicode" | "ascii";
 
-const SIGNS: Record<ModernStyle, Record<"not" | "and" | "or" | "imp" | "iff" | "all" | "some" | "neq", string>> = {
-  unicode: { not: "¬", and: " ∧ ", or: " ∨ ", imp: " → ", iff: " ↔ ", all: "∀", some: "∃", neq: " ≠ " },
-  ascii: { not: "~", and: " & ", or: " v ", imp: " -> ", iff: " <-> ", all: "all ", some: "some ", neq: " != " },
+const SIGNS: Record<ModernStyle, Record<"not" | "and" | "or" | "imp" | "iff" | "same" | "all" | "some" | "neq", string>> = {
+  unicode: { not: "¬", and: " ∧ ", or: " ∨ ", imp: " → ", iff: " ↔ ", same: " ≡ ", all: "∀", some: "∃", neq: " ≠ " },
+  ascii: { not: "~", and: " & ", or: " v ", imp: " -> ", iff: " <-> ", same: " == ", all: "all ", some: "some ", neq: " != " },
 };
 
-const PREC = { iff: 1, imp: 2, or: 3, and: 4 } as const;
+const PREC = { iff: 1, same: 1, imp: 2, or: 3, and: 4 } as const;
 
 function precedence(r: Reading): number {
   if (r.k in PREC) return PREC[r.k as keyof typeof PREC];
@@ -427,7 +429,7 @@ export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segme
         const lp = precedence(node.l);
         const rp = precedence(node.r);
         // → groups to the right; ∧ and ∨ to the left; ↔ is always bracketed when nested.
-        const leftParens = lp < p || (lp === p && (node.k === "imp" || node.k === "iff"));
+        const leftParens = lp < p || (lp === p && (node.k === "imp" || node.k === "iff" || node.k === "same"));
         const rightParens = rp < p || (rp === p && node.k !== "imp");
         go(node.l, refs, leftParens);
         emit(s[node.k], refs);

@@ -125,3 +125,23 @@ describe("sameReading", () => {
     expect(sameReading(read("¬a"), read("a"))).toBe(false);
   });
 });
+
+describe("identity of content between contents", () => {
+  it("draws ≡ between formulas as an identity whose sides are diagrams (proposition 68)", () => {
+    const { judgement, rewrites } = lowered("(∀a f(a) ≡ b) → (b → f(c))");
+    const cond = judgement.content as Extract<Frege, { k: "cond" }>;
+    const ident = cond.sub as Extract<Frege, { k: "ident" }>;
+    expect(ident.k).toBe("ident");
+    expect(ident.sign).toBe("≡");
+    expect([ident.l.k, ident.r.k]).toEqual(["truth", "truth"]);
+    expect(rewrites).toEqual([]);
+    expect(printReading(raiseTidy(judgement.content))).toBe("(∀a f(a) ≡ b) → b → f(c)");
+    expect(printReading(raiseLiteral(judgement.content))).toBe("(∀a f(a) ≡ b) → b → f(c)");
+  });
+
+  it("uses = in Grundgesetze", () => {
+    const ident = lowered("P ≡ Q", "1893").judgement.content as Extract<Frege, { k: "ident" }>;
+    expect(ident.sign).toBe("=");
+    expect(printReading(raiseTidy(ident))).toBe("P ↔ Q");
+  });
+});
