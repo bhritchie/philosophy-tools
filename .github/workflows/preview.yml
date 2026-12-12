@@ -82,6 +82,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # GitHub's Ubuntu image lists Microsoft's package repository, which we never use. The browser
+      # install runs apt-get update, which fails if that repository does, so drop it first.
+      - name: Drop unused Microsoft apt sources
+        run: grep -l packages.microsoft.com /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null | grep -v '^/etc/apt/sources.list$' | xargs -r sudo rm -f
       - run: pnpm --filter web exec playwright install --with-deps chromium
       - name: Playwright against the preview
         env:
