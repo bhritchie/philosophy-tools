@@ -217,8 +217,11 @@ test.describe("Begriffsschrift lessons", () => {
     // Side-by-side examples are numbered, so the text can refer to them on any screen.
     const negation = page.locator("#learn-negation");
     await expect(negation.getByTestId("bs-learn-figure").first()).toContainText("(i)");
-    await expect(negation.getByTestId("bs-learn-figure").first()).toContainText("Literally: if b, then not a.");
-    // A rewritten example says what it was rewritten from.
+    // Only a rewritten example spells out its literal reading and what it was rewritten from.
+    await expect(negation.getByTestId("bs-learn-literal")).toHaveCount(0);
+    await expect(page.locator("#learn-connectives").getByTestId("bs-learn-literal").first()).toContainText(
+      "Literally: if not a, then b.",
+    );
     await expect(page.locator("#learn-connectives").getByTestId("bs-learn-rewrite").first()).toContainText(
       "Rewritten from a ∨ b: A ∨ B becomes ¬A → B",
     );

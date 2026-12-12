@@ -200,7 +200,7 @@ function Figure({
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {numbered && <span className="font-sans text-sm font-semibold text-muted-foreground">({NUMERALS[index]})</span>}
         <span className="inline-flex items-baseline gap-2 rounded-md border border-border bg-muted px-2.5 py-1">
-          <span className="font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">Modern</span>
+          <span className="sr-only">In modern notation: </span>
           <span className="font-serif text-lg">{example.formula}</span>
           {!asserted && <span className="font-sans text-xs text-muted-foreground">(not asserted)</span>}
         </span>
@@ -215,10 +215,12 @@ function Figure({
         testId="bs-learn-diagram"
       />
       <figcaption className="mt-2 space-y-1 text-[16px]">
-        <span className="block">
-          <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
-          {literally(shown.description)}
-        </span>
+        {shown.rewrites.length > 0 && (
+          <span className="block" data-testid="bs-learn-literal">
+            <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
+            {literally(shown.description)}
+          </span>
+        )}
         {shown.rewrites.length > 0 && (
           <span className="block text-muted-foreground" data-testid="bs-learn-rewrite">
             <span aria-hidden="true">↳ </span>
