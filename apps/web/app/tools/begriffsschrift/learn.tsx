@@ -204,16 +204,18 @@ function Figure({
           </span>
         }
       />
-      <figcaption className="mt-2 space-y-1 text-[16px]">
-        {literal !== printModern(shown.modern) && (
-          <span className="block" data-testid="bs-learn-literal">
-            <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
-            <span className="font-serif text-lg">{literal}</span>
-          </span>
-        )}
+      <figcaption className="mt-0.5 flex flex-wrap items-start justify-between gap-x-4 text-[16px]">
+        <span className="pt-1">
+          {literal !== printModern(shown.modern) && (
+            <span data-testid="bs-learn-literal">
+              <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
+              <span className="font-serif text-lg">{literal}</span>
+            </span>
+          )}
+        </span>
         <Button
           variant="ghost"
-          className="-ml-2 min-h-9 px-2 text-sm font-medium text-primary"
+          className="-mr-2 ml-auto min-h-8 px-2 text-sm font-medium text-primary"
           onClick={() => onTry(example.formula, { profile, asserted })}
           aria-label={`Try ${example.formula} in the editor`}
         >
