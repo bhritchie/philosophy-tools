@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_STATE, formatState, parseState } from "../app/tools/llull/state";
+import { DEFAULT_STATE, formatState, parseState } from "../app/tools/llull/share";
 
 describe("Llull's Art URL state", () => {
   it("opens on the alphabet when the fragment is empty or unknown", () => {

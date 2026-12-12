@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { ToolHeader } from "~/components/tool-header";
 import { manifest } from "./manifest";
 import { AlphabetView, FirstFigure, FourthFigure, SecondFigure, TableView, ThirdFigure } from "./figures";
-import { DEFAULT_STATE, type State, VIEWS, type View, formatState, parseState } from "./state";
+import { DEFAULT_STATE, type State, VIEWS, type View, formatState, parseState } from "./share";
 import type { Route } from "./+types/route";
 
 export function meta(_: Route.MetaArgs) {
