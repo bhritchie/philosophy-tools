@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { type Profile, REWRITES, render, structure, withFregeLetters } from "@philosophy-tools/engine-begriffsschrift";
+import { type Profile, printModern, printReading, render, structure } from "@philosophy-tools/engine-begriffsschrift";
 import { Button } from "@philosophy-tools/ui";
 import { Diagram } from "./parts";
 
@@ -172,12 +172,7 @@ const LESSONS: Lesson[] = [
   },
 ];
 
-/** The sentence of a spoken reading, without its "Judgement:" opening. */
-function literally(description: string): string {
-  return withFregeLetters(description.replace(/^(Judgement|Content, not asserted): /, ""));
-}
-
-/** A diagram to look at, with the modern formula above it and how to read it below. */
+/** A diagram to look at, with its modern formula inset and, where Frege had to rewrite it, his literal form below. */
 function Figure({
   example,
   onTry,
@@ -190,6 +185,7 @@ function Figure({
   const shown = useMemo(() => render(example.formula, asserted, profile), [example.formula, asserted, profile]);
   const [highlight, setHighlight] = useState<string | undefined>();
   if (!shown.ok) return null;
+  const literal = printReading(shown.literal);
   return (
     <figure className="min-w-0" data-testid="bs-learn-figure">
       <Diagram
@@ -209,25 +205,10 @@ function Figure({
         }
       />
       <figcaption className="mt-2 space-y-1 text-[16px]">
-        {shown.rewrites.length > 0 && (
+        {literal !== printModern(shown.modern) && (
           <span className="block" data-testid="bs-learn-literal">
             <span className="font-sans text-sm font-semibold text-muted-foreground">Literally: </span>
-            {literally(shown.description)}
-          </span>
-        )}
-        {shown.rewrites.length > 0 && (
-          <span className="block text-muted-foreground" data-testid="bs-learn-rewrite">
-            <span aria-hidden="true">↳ </span>
-            <span className="font-sans text-sm font-semibold">Rewritten from {example.formula}: </span>
-            {shown.rewrites.map(({ rule }, i) => (
-              <span key={rule}>
-                {i > 0 && "; "}
-                <span className="font-serif">
-                  {REWRITES[rule].modern} becomes {REWRITES[rule].frege}
-                </span>
-              </span>
-            ))}
-            .
+            <span className="font-serif text-lg">{literal}</span>
           </span>
         )}
         <Button

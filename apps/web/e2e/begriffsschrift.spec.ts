@@ -219,12 +219,7 @@ test.describe("Begriffsschrift lessons", () => {
     await expect(negation.getByTestId("bs-learn-modern").first()).toHaveText(/b → ¬a/);
     // Only a rewritten example spells out its literal reading and what it was rewritten from.
     await expect(negation.getByTestId("bs-learn-literal")).toHaveCount(0);
-    await expect(page.locator("#learn-connectives").getByTestId("bs-learn-literal").first()).toContainText(
-      "Literally: if not a, then b.",
-    );
-    await expect(page.locator("#learn-connectives").getByTestId("bs-learn-rewrite").first()).toContainText(
-      "Rewritten from a ∨ b: A ∨ B becomes ¬A → B",
-    );
+    await expect(page.locator("#learn-connectives").getByTestId("bs-learn-literal").first()).toHaveText("Literally: ¬a → b");
     // The tab bar fits a phone without scrolling.
     const bar = page.getByRole("tablist");
     expect(
