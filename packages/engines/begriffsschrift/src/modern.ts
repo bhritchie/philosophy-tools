@@ -3,7 +3,7 @@
  * formulas, and printers that keep track of which Frege node each piece of
  * text came from.
  */
-import type { Letter, Modern, ModernTerm, Reading, ReadingTerm } from "./model";
+import { type Letter, type Modern, type ModernTerm, type Reading, type ReadingTerm, breathing, display, gothic } from "./model";
 
 export interface ParseError {
   message: string;
@@ -350,10 +350,12 @@ export interface Segment {
   refs: string[];
 }
 
-export type ModernStyle = "unicode" | "ascii";
+/** unicode and ascii print modern letters; frege prints bound letters in Gothic and value-range letters in Greek, as on the diagram. */
+export type ModernStyle = "unicode" | "ascii" | "frege";
 
 const SIGNS: Record<ModernStyle, Record<"not" | "and" | "or" | "imp" | "iff" | "same" | "all" | "some" | "neq", string>> = {
   unicode: { not: "¬", and: " ∧ ", or: " ∨ ", imp: " → ", iff: " ↔ ", same: " ≡ ", all: "∀", some: "∃", neq: " ≠ " },
+  frege: { not: "¬", and: " ∧ ", or: " ∨ ", imp: " → ", iff: " ↔ ", same: " ≡ ", all: "∀", some: "∃", neq: " ≠ " },
   ascii: { not: "~", and: " & ", or: " v ", imp: " -> ", iff: " <-> ", same: " == ", all: "all ", some: "some ", neq: " != " },
 };
 
@@ -364,15 +366,34 @@ function precedence(r: Reading): number {
   return r.k === "atom" || r.k === "eq" ? 6 : 5;
 }
 
-function atomText(pred: Letter, args: Letter[]): string {
-  if (args.length === 0) return pred.name;
+function atomText(pred: Letter, args: Letter[], nm: (l: Letter) => string): string {
+  if (args.length === 0) return nm(pred);
   const compact = /^\p{Lu}$/u.test(pred.name) && args.every((a) => Array.from(a.name).length === 1);
-  return compact ? pred.name + args.map((a) => a.name).join("") : `${pred.name}(${args.map((a) => a.name).join(", ")})`;
+  return compact ? nm(pred) + args.map(nm).join("") : `${nm(pred)}(${args.map(nm).join(", ")})`;
 }
 
-/** Print a reading as segments. Concatenating the texts gives a formula `parseModern` reads back. */
+/** The Greek letter that stands for the value-range variable v in its body, if the lowering gave it one. */
+function greekFor(r: Reading, v: string): string | undefined {
+  const pick = (t: ReadingTerm): string | undefined =>
+    "k" in t ? greekFor(t.f, v) : t.name === v && t.greek ? t.greek : undefined;
+  switch (r.k) {
+    case "atom":
+      return [r.pred, ...r.args].map(pick).find(Boolean);
+    case "eq":
+      return pick(r.l) ?? pick(r.r);
+    case "not":
+    case "all":
+    case "some":
+      return greekFor(r.f, v);
+    default:
+      return greekFor(r.l, v) ?? greekFor(r.r, v);
+  }
+}
+
+/** Print a reading as segments. In the unicode and ascii styles, concatenating the texts gives a formula `parseModern` reads back. */
 export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segment[] {
   const s = SIGNS[style];
+  const nm = (l: Letter) => (style === "frege" ? display(l) : l.name);
   const out: Segment[] = [];
 
   function emit(text: string, refs: string[]) {
@@ -383,10 +404,17 @@ export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segme
 
   function term(t: ReadingTerm, refs: string[]) {
     if (!("k" in t)) {
-      emit(t.name, refs);
+      emit(nm(t), refs);
       return;
     }
     const inner = t.ref ? [...refs, t.ref] : refs;
+    const vowel = style === "frege" ? greekFor(t.f, t.v) : undefined;
+    if (vowel) {
+      // Frege's own form: the vowel with its smooth breathing, then the function.
+      emit(breathing(vowel), inner);
+      go(t.f, inner, precedence(t.f) < 6);
+      return;
+    }
     emit(`{${t.v} : `, inner);
     go(t.f, inner, false);
     emit("}", inner);
@@ -397,7 +425,7 @@ export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segme
     if (needParens) emit("(", refs);
     switch (node.k) {
       case "atom":
-        emit(atomText(node.pred, node.args), refs);
+        emit(atomText(node.pred, node.args, nm), refs);
         break;
       case "eq":
         term(node.l, refs);
@@ -420,7 +448,7 @@ export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segme
         const body = node.f;
         const parens = precedence(body) < 5;
         const space = style === "ascii" ? " " : !parens && precedence(body) === 6 ? " " : "";
-        emit(`${s[node.k]}${node.v}${space}`, refs);
+        emit(`${s[node.k]}${style === "frege" ? gothic(node.v) : node.v}${space}`, refs);
         go(body, refs, parens);
         break;
       }

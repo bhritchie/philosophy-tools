@@ -122,3 +122,30 @@ describe("Grundgesetze (1893)", () => {
     },
   );
 });
+
+describe("printing in Frege's letters", () => {
+  it("writes value-ranges with the breathing vowel", () => {
+    const r = render("{x : F(x)} = {x : G(x)}", true, "1893");
+    if (!r.ok) throw new Error(r.error.message);
+    expect(printReading(r.literal, "frege")).toBe("ἐFε = ἀGα");
+    expect(printReading(r.tidy)).toBe("{x : Fx} = {x : Gx}");
+  });
+});
+
+describe("truth-values of sentence letters", () => {
+  it("puts a horizontal before each side: (—a) = (—b)", () => {
+    const r = render("a ↔ b", true, "1893");
+    if (!r.ok) throw new Error(r.error.message);
+    const id = r.judgement.content.id;
+    const own = r.diagram.strokes.filter((s) => s.id === id);
+    // Its own content stroke, then one horizontal inside each pair of brackets.
+    expect(own.filter((s) => s.kind === "line")).toHaveLength(3);
+    expect(own.filter((s) => s.kind === "path")).toHaveLength(4);
+  });
+  it("leaves 1879 identity of content between names alone", () => {
+    const r = render("c ≡ d");
+    if (!r.ok) throw new Error(r.error.message);
+    // Only its own content stroke.
+    expect(r.diagram.strokes.filter((s) => s.id === r.judgement.content.id)).toHaveLength(1);
+  });
+});

@@ -1,10 +1,11 @@
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   type Profile,
   DIAGRAM_FONTS,
   type Diagram as DiagramData,
   JUDGEMENT_ID,
   REWRITES,
+  type ModernStyle,
   type Reading,
   type Rewrite,
   type StructureItem,
@@ -34,15 +35,16 @@ export function Diagram({
   interactive = true,
   testId = "bs-diagram",
   treeId,
+  aside,
 }: {
   diagram: DiagramData;
   items: StructureItem[];
   description: string;
   highlight: string | undefined;
   onHighlight: (id: string | undefined) => void;
-  /** The selected node, for the editor. Defaults to the first. */
+  /** The selected node, for the editor: outlined until it is cleared. None at first. */
   selected?: string;
-  onSelect?: (id: string) => void;
+  onSelect?: (id: string | undefined) => void;
   /** Keys other than navigation; return true if handled. */
   onCommand?: (e: KeyboardEvent<SVGSVGElement>) => boolean;
   /** Changing this moves keyboard focus to the selected node (after an edit). */
@@ -52,9 +54,12 @@ export function Diagram({
   testId?: string;
   /** The tree's element id, for a toolbar's aria-controls. */
   treeId?: string;
+  /** Shown inside the frame, to the right of the diagram (below it when there's no room). */
+  aside?: ReactNode;
 }) {
   const refs = useRef(new Map<string, SVGGElement>());
-  const found = items.findIndex((i) => i.id === selected);
+  const found = selected === undefined ? -1 : items.findIndex((i) => i.id === selected);
+  // The node that takes Tab focus: the selected one, or the first.
   const current = found >= 0 ? found : 0;
 
   useEffect(() => {
@@ -87,18 +92,32 @@ export function Diagram({
       focusItem(Math.max(0, Math.min(items.length - 1, target)));
       return;
     }
+    if (e.key === "Escape" && found >= 0 && onSelect) {
+      e.preventDefault();
+      onSelect(undefined);
+      return;
+    }
     if (onCommand?.(e)) e.preventDefault();
   }
 
-  const lit = (id: string) => highlight !== undefined && within(id, highlight);
-  const box = highlight ? diagram.boxes[highlight] : undefined;
+  const chosen = found >= 0 ? items[found]?.id : undefined;
+  const lit = (id: string) =>
+    (highlight !== undefined && within(id, highlight)) || (chosen !== undefined && within(id, chosen));
+  const hoverBox = highlight && highlight !== chosen ? diagram.boxes[highlight] : undefined;
+  const chosenBox = chosen ? diagram.boxes[chosen] : undefined;
   const judgement = diagram.strokes.filter((s) => s.id === JUDGEMENT_ID);
   // Strokes of nodes that aren't tree items (none at present) still need drawing.
   const ids = new Set(items.map((i) => i.id));
   const orphans = [...new Set([...diagram.strokes, ...diagram.texts].map((p) => p.id))].filter((id) => id !== JUDGEMENT_ID && !ids.has(id));
 
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card p-3" data-testid={testId}>
+    <div
+      className={cn(
+        "overflow-x-auto rounded-md border border-border bg-card p-3",
+        aside !== undefined && "flex flex-wrap items-start justify-between gap-x-4 gap-y-2",
+      )}
+      data-testid={testId}
+    >
       <svg
         id={treeId}
         role={interactive ? "tree" : "img"}
@@ -110,14 +129,26 @@ export function Diagram({
         onKeyDown={interactive ? onKeyDown : undefined}
         onPointerLeave={() => onHighlight(undefined)}
       >
-        {box && (
+        {chosenBox && (
           <rect
-            x={box.x - 3}
-            y={box.y - 3}
-            width={box.width + 6}
-            height={box.height + 6}
+            x={chosenBox.x - 3}
+            y={chosenBox.y - 3}
+            width={chosenBox.width + 6}
+            height={chosenBox.height + 6}
             rx={3}
             className="fill-muted stroke-primary"
+            strokeWidth={1}
+            data-testid={`${testId}-selection`}
+          />
+        )}
+        {hoverBox && (
+          <rect
+            x={hoverBox.x - 3}
+            y={hoverBox.y - 3}
+            width={hoverBox.width + 6}
+            height={hoverBox.height + 6}
+            rx={3}
+            className={chosenBox ? "fill-none stroke-primary" : "fill-muted stroke-primary"}
             strokeWidth={0.75}
             strokeDasharray="3 2"
           />
@@ -141,12 +172,12 @@ export function Diagram({
               role="treeitem"
               aria-level={item.depth}
               aria-label={item.label}
-              aria-selected={index === current}
+              aria-selected={index === found}
               tabIndex={index === current ? 0 : -1}
               data-node={item.id}
               className={cn("outline-none", lit(item.id) ? "text-primary" : "text-foreground")}
               onFocus={() => {
-                onSelect?.(item.id);
+                if (index !== found) onSelect?.(item.id);
                 onHighlight(item.id);
               }}
               onBlur={() => onHighlight(undefined)}
@@ -162,6 +193,7 @@ export function Diagram({
           ),
         )}
       </svg>
+      {aside}
     </div>
   );
 }
@@ -217,13 +249,15 @@ export function ReadingText({
   highlight,
   onHighlight,
   testId,
+  style,
 }: {
   reading: Reading;
   highlight: string | undefined;
   onHighlight: (id: string | undefined) => void;
   testId: string;
+  style?: ModernStyle;
 }) {
-  const segments = printSegments(reading);
+  const segments = printSegments(reading, style);
   return (
     <p className="font-serif text-xl leading-relaxed break-words" data-testid={testId} onPointerLeave={() => onHighlight(undefined)}>
       {segments.map((seg, i) => {
@@ -286,6 +320,9 @@ export function NotationDifferences({ here, there }: { here: Compared; there: Co
       <h3 id="bs-differences" className="small-caps-title text-lg">
         What changes between 1879 and 1893
       </h3>
+      {specific.length === 0 && (
+        <p className="mt-1 text-[15px] text-muted-foreground">Nothing in this formula is written differently, apart from the strokes.</p>
+      )}
       {specific.length > 0 && (
         <ul className="mt-2 space-y-2">
           {specific.map((rule) => (
@@ -299,7 +336,8 @@ export function NotationDifferences({ here, there }: { here: Compared; there: Co
           ))}
         </ul>
       )}
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-muted-foreground">
+      <Info label="In general" className="mt-2">
+      <ul className="list-disc space-y-1 pl-5">
         <li>The strokes are drawn lighter in Grundgesetze, and the concavity is shallower.</li>
         <li>
           In 1879 a content stroke turns what follows into a judgeable content. In 1893 the same stroke is the horizontal, a
@@ -311,62 +349,108 @@ export function NotationDifferences({ here, there }: { here: Compared; there: Co
         </li>
         <li>Value-ranges, written with a Greek vowel and a smooth breathing, exist only in Grundgesetze.</li>
       </ul>
+      </Info>
     </section>
   );
 }
 
-const HELP_1879: [string, string][] = [
-  ["Judgement stroke", "The short vertical stroke at the far left. Without it the content is only presented, not asserted (§2)."],
-  ["Content stroke", "The horizontal stroke that binds what follows it into one judgeable content (§2)."],
-  [
-    "Condition stroke",
-    "A vertical stroke joining two contents. The upper one (the supercomponent) holds if the lower one (the subcomponent) does: the lower is the antecedent (§5).",
-  ],
-  ["Negation stroke", "A small stroke hanging under the content stroke denies everything to its right (§7)."],
-  [
-    "Concavity",
-    "A dip in the content stroke holding a Gothic letter: what follows holds whatever the letter stands for. Latin letters are general over the whole judgement (§11).",
-  ],
-  ["Identity of content", "(c ≡ d): the names c and d have the same content (§8)."],
-];
+/**
+ * A small ⓘ button that shows more about something on demand, in a panel
+ * that floats below it. Escape or a click elsewhere closes it.
+ */
+export function Info({
+  label,
+  children,
+  className,
+  testId,
+}: {
+  /** What the panel explains, for the button's name and tooltip. */
+  label: string;
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [right, setRight] = useState(false);
+  const id = useId();
+  const wrapper = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
-const HELP_1893: [string, string][] = [
-  ["Judgement stroke", "As in 1879: the vertical stroke asserts that what follows is the True."],
-  ["Horizontal", "The old content stroke, now a function: its value is the True for the True and the False for anything else."],
-  ["Condition, negation, concavity", "Drawn as in 1879 but lighter, and read as functions from truth-values to truth-values."],
-  ["Identity", "a = b: the same sign serves for objects and for truth-values, so (—A) = (—B) says A and B have the same truth-value."],
-  [
-    "Value-range",
-    "ἐΦ(ε): the value-range of the function Φ, written here as {x : Φ(x)}. Basic Law V says two value-ranges are the same just when the functions agree everywhere.",
-  ],
-];
+  useEffect(() => {
+    if (!open) return;
+    function away(e: PointerEvent) {
+      if (!wrapper.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function escape(e: globalThis.KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
 
-export function NotationHelp({ profile = "1879" }: { profile?: Profile }) {
-  const entries = profile === "1893" ? HELP_1893 : HELP_1879;
+  function toggle() {
+    const box = button.current?.getBoundingClientRect();
+    // Open towards the side with more room.
+    setRight(box ? box.left > window.innerWidth / 2 : false);
+    setOpen((o) => !o);
+  }
+
   return (
-    <section aria-labelledby="bs-help" className="mt-10 max-w-prose">
-      <h2 id="bs-help" className="text-2xl font-semibold">
-        Reading Frege’s notation
-      </h2>
-      <dl className="mt-4 space-y-3">
-        {entries.map(([term, def]) => (
-          <div key={term}>
-            <dt className="font-sans font-semibold">{term}</dt>
-            <dd className="text-muted-foreground">{def}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-4 text-[15px] text-muted-foreground">
-        Type ASCII if you prefer: <code>~</code> not, <code>&amp;</code> and, <code>v</code> or, <code>-&gt;</code> if–then,{" "}
-        <code>&lt;-&gt;</code> iff, <code>all x</code> and <code>some x</code> for the quantifiers, <code>=</code> or{" "}
-        <code>≡</code> for identity, and <code>{"{x : F(x)}"}</code> or <code>{"{x | F(x)}"}</code> for a value-range.
-        {profile === "1879" && (
-          <>
-            {" "}
-            Section numbers refer to <i>Begriffsschrift</i> (1879).
-          </>
+    <span ref={wrapper} className={cn("relative inline-block align-middle", className)}>
+      <button
+        ref={button}
+        type="button"
+        className={cn(
+          "inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground",
+          open && "bg-muted text-foreground",
         )}
-      </p>
-    </section>
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={label}
+        title={label}
+        onClick={toggle}
+      >
+        <InfoIcon />
+      </button>
+      {open && (
+        <span
+          id={id}
+          role="note"
+          className={cn(
+            "absolute top-full z-20 mt-1 block w-[min(24rem,85vw)] rounded-md border border-border bg-card p-3 text-left font-serif text-[15px] font-normal normal-case tracking-normal text-foreground shadow-md",
+            right ? "right-0" : "left-0",
+          )}
+          data-testid={testId}
+        >
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6" strokeLinecap="round" />
+      <circle cx="12" cy="7.5" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function CopyIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </svg>
   );
 }

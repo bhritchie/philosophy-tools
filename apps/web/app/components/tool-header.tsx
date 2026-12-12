@@ -19,9 +19,7 @@ export function ToolHeader({ tool }: { tool: ToolManifest }) {
       <p className="mt-3 text-muted-foreground">{tool.description}</p>
       {tool.status === "building" && (
         <div className="mt-6">
-          <ConstructionNotice title="Under construction">
-            This tool is still being built. What you see here is an early sketch, and it will change.
-          </ConstructionNotice>
+          <ConstructionNotice title="Under construction" />
         </div>
       )}
     </header>
