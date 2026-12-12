@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { cn } from "@philosophy-tools/ui";
 import { ConstructionNotice } from "~/components/construction-notice";
+import { StarButton } from "~/components/star-button";
+import { useStarred } from "~/lib/starred";
 import { CHAPTERS } from "./chapters";
 import { chapterId, contents } from "./contents";
 import { manifest } from "./manifest";
@@ -120,12 +122,21 @@ function ChapterBar({ current }: { current: number }) {
 
 export default function NaiveSetTheory() {
   const current = useCurrentChapter();
+  const { isStarred, toggle } = useStarred();
   return (
     <div>
       <header className="rise mb-8 max-w-prose">
-        <h1 className="text-4xl leading-tight font-bold tracking-[-0.01em]">
-          Illustrations to accompany <em>Halmos’ Naive Set Theory</em>
-        </h1>
+        <div className="flex items-start gap-3">
+          <h1 className="text-4xl leading-tight font-bold tracking-[-0.01em]">
+            Illustrations to accompany <em>Halmos’ Naive Set Theory</em>
+          </h1>
+          <StarButton
+            title={manifest.title}
+            starred={isStarred(manifest.slug)}
+            onToggle={() => toggle(manifest.slug)}
+            className="mt-2"
+          />
+        </div>
         <p className="mt-3 text-muted-foreground">
           Pictures and small experiments for each chapter of Paul Halmos’ <em>Naive Set Theory</em> (1960), meant to be
           read beside the book. Chapter numbers and titles follow it; the words and pictures here are our own.
@@ -133,7 +144,8 @@ export default function NaiveSetTheory() {
         {manifest.status === "building" && (
           <div className="mt-6">
             <ConstructionNotice title="Under construction">
-              A first sketch: chapters 1 to {drawn.length} are illustrated, and the rest will follow.
+              This is a draft and has not been checked for correctness. Chapters 1 to {drawn.length} are
+              illustrated so far.
             </ConstructionNotice>
           </div>
         )}
