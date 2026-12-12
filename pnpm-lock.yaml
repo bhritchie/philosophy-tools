@@ -35,6 +35,9 @@ importers:
       '@philosophy-tools/engine-begriffsschrift':
         specifier: workspace:*
         version: link:../../packages/engines/begriffsschrift
+      '@philosophy-tools/engine-naive-set-theory':
+        specifier: workspace:*
+        version: link:../../packages/engines/naive-set-theory
       '@philosophy-tools/engine-turing-machine':
         specifier: workspace:*
         version: link:../../packages/engines/turing-machine
@@ -116,6 +119,18 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/engines/logic-proof:
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/engines/naive-set-theory:
     devDependencies:
       '@vitest/coverage-v8':
         specifier: 5.1.2
