@@ -180,9 +180,15 @@ export function Reader({ n, onGo, onEdit }: { n: number; onGo: (n: number) => vo
     function onKey(e: globalThis.KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (t && (t.closest("input, select, textarea, [role=tree]") || t.isContentEditable)) return;
-      if (e.key === "j" && p.n < LAST) onGo(p.n + 1);
-      else if (e.key === "k" && p.n > FIRST) onGo(p.n - 1);
+      // Diagrams and the tab bar use the arrow keys themselves.
+      if (t && (t.closest("input, select, textarea, [role=tree], [role=tablist]") || t.isContentEditable)) return;
+      if (e.key === "ArrowRight" && p.n < LAST) {
+        e.preventDefault();
+        onGo(p.n + 1);
+      } else if (e.key === "ArrowLeft" && p.n > FIRST) {
+        e.preventDefault();
+        onGo(p.n - 1);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -195,7 +201,7 @@ export function Reader({ n, onGo, onEdit }: { n: number; onGo: (n: number) => vo
       </h2>
       <p className="mt-1 max-w-prose text-[15px] text-muted-foreground">
         Frege’s propositions 1 to 68, each derived from earlier ones. Step through a derivation to see the substitutions
-        and the inference. Press J and K for the next and previous proposition.
+        and the inference. Use the left and right arrow keys for the previous and next proposition.
       </p>
 
       <nav aria-label="Propositions" className="mt-4">
@@ -222,10 +228,10 @@ export function Reader({ n, onGo, onEdit }: { n: number; onGo: (n: number) => vo
       </nav>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={p.n === FIRST} onClick={() => onGo(p.n - 1)} aria-keyshortcuts="K">
+        <Button variant="outline" disabled={p.n === FIRST} onClick={() => onGo(p.n - 1)} aria-keyshortcuts="ArrowLeft">
           Previous
         </Button>
-        <Button variant="outline" disabled={p.n === LAST} onClick={() => onGo(p.n + 1)} aria-keyshortcuts="J">
+        <Button variant="outline" disabled={p.n === LAST} onClick={() => onGo(p.n + 1)} aria-keyshortcuts="ArrowRight">
           Next
         </Button>
         <Button variant="outline" onClick={() => onEdit(p.formula)}>

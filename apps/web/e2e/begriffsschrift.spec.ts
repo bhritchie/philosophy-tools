@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Begriffsschrift", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/begriffsschrift#write");
+    await page.goto("/tools/begriffsschrift#translate");
     // Wait for hydration: the diagram's first node is focusable.
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
   });
@@ -111,7 +111,7 @@ test.describe("Begriffsschrift", () => {
   });
 
   test("reads a formula from begriff LaTeX", async ({ page }) => {
-    await page.getByText("Read a formula from LaTeX").click();
+    await page.getByText("LaTeX", { exact: true }).click();
     await page.getByTestId("bs-latex-in").fill("\\[ \\BGassert \\BGconditional{\\BGterm{b}}{\\BGnot \\BGterm{a}} \\]");
     await page.getByRole("button", { name: "Read LaTeX" }).click();
     await expect(page.getByTestId("bs-tidy")).toHaveText("b → ¬a");
@@ -138,6 +138,9 @@ test.describe("Begriffsschrift", () => {
   test("copies LaTeX from the icon on the field", async ({ page, context, browserName }) => {
     test.skip(browserName !== "chromium", "clipboard permissions");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await expect(page.getByRole("button", { name: "Copy LaTeX" })).toBeHidden();
+    await page.getByText("LaTeX", { exact: true }).click();
+    await expect(page.getByRole("link", { name: "grundgesetze" })).toHaveAttribute("href", "https://ctan.org/pkg/grundgesetze");
     await page.getByRole("button", { name: "Copy LaTeX" }).click();
     await expect(page.getByTestId("bs-message")).toContainText("LaTeX copied");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -173,7 +176,7 @@ test.describe("Begriffsschrift Part II reader", () => {
   test("opens a proposition from the link and walks through its derivation", async ({ page }) => {
     await page.goto("/tools/begriffsschrift#p=5");
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 5");
-    await expect(page.getByRole("tab", { name: "Read Part II" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Read", exact: true })).toHaveAttribute("aria-selected", "true");
     const derivation = page.getByTestId("bs-derivation");
     await expect(derivation).toContainText("From (4) and (1)");
     // The full derivation shows first; step back to the start.
@@ -192,17 +195,24 @@ test.describe("Begriffsschrift Part II reader", () => {
   });
 
   test("moves between propositions with the keyboard and opens one in the editor", async ({ page }) => {
+    // The older #write link still opens the Translate tab.
     await page.goto("/tools/begriffsschrift#write");
     await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
-    await page.getByRole("tab", { name: "Read Part II" }).click();
+    await page.getByRole("tab", { name: "Read", exact: true }).click();
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 1");
     await expect(page.getByTestId("bs-reader")).toContainText("one of the nine basic judgements");
-    await page.keyboard.press("j");
+    // Arrow keys on the tab bar switch tabs, so move focus into the page first.
+    await page.getByRole("heading", { name: "Begriffsschrift, Part II" }).click();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 2");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 1");
+    await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("bs-prop-title")).toHaveText("Proposition 2");
     await page.getByRole("button", { name: "Proposition 58, a basic judgement" }).click();
     await expect(page.getByTestId("bs-used-by")).toContainText("(59)");
     await page.getByRole("button", { name: "Open in the editor" }).click();
-    await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Translate" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("bs-tidy")).toHaveText("∀a f(a) → f(c)");
   });
 });
@@ -211,7 +221,7 @@ test.describe("Begriffsschrift lessons", () => {
   test("opens first, teaches step by step, and opens examples in the editor", async ({ page }) => {
     await page.goto("/tools/begriffsschrift");
     const tabs = page.getByRole("tab");
-    await expect(tabs.first()).toHaveAccessibleName("Learn the notation");
+    await expect(tabs.first()).toHaveAccessibleName("Learn");
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "If–then: the condition stroke" })).toBeVisible();
     // Each diagram carries its modern formula inside its frame.
@@ -229,15 +239,15 @@ test.describe("Begriffsschrift lessons", () => {
     // The page is server-rendered, so retry the click until React has hydrated it.
     await expect(async () => {
       await page.getByRole("button", { name: "Try b → a in the editor" }).click();
-      await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
+      await expect(page.getByRole("tab", { name: "Translate" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
     }).toPass();
-    await expect(page).toHaveURL(/#write$/);
+    await expect(page).toHaveURL(/#translate$/);
     // Back returns to the lesson.
     await page.goBack();
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("button", { name: "Try b → a in the editor" })).toBeInViewport();
     await page.goForward();
-    await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Translate" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("bs-tidy")).toHaveText("b → a");
   });
 });
