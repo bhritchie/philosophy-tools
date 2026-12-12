@@ -1,0 +1,194 @@
+import {
+  AREAS,
+  type AreaId,
+  type Journal,
+  PAPER_STATE_LABELS,
+  type Paper,
+  type PaperFields,
+  activeSubmission,
+  daysWaiting,
+  findJournal,
+  isOverdue,
+  paperState,
+} from "@philosophy-tools/engine-submission-tracker";
+import { Button, Input, cn } from "@philosophy-tools/ui";
+import { type FormEvent, useState } from "react";
+import { field, label, textarea } from "./styles";
+
+export function PaperTable({
+  papers,
+  journals,
+  today,
+  overdueDays,
+  selectedId,
+  onSelect,
+}: {
+  papers: Paper[];
+  journals: readonly Journal[];
+  today: string;
+  overdueDays: number;
+  selectedId: string | undefined;
+  onSelect: (id: string) => void;
+}) {
+  const name = (id: string | undefined) => (id ? (findJournal(journals, id)?.name ?? id) : "");
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse font-sans text-[15px]" aria-label="Your papers" data-testid="st-papers">
+        <thead>
+          <tr className="border-b border-border text-left text-sm text-muted-foreground">
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Paper
+            </th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Status
+            </th>
+            <th scope="col" className="hidden py-2 pr-4 font-semibold sm:table-cell">
+              Journal
+            </th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Waiting
+            </th>
+            <th scope="col" className="hidden py-2 font-semibold md:table-cell">
+              Next on the list
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {papers.map((p) => {
+            const state = paperState(p);
+            const active = activeSubmission(p);
+            const accepted = p.submissions.find((s) => s.history.at(-1)?.status === "accepted");
+            const at = name(active?.journalId ?? accepted?.journalId);
+            const days = today ? daysWaiting(p, today) : undefined;
+            const late = today ? isOverdue(p, today, overdueDays) : false;
+            return (
+              <tr
+                key={p.id}
+                className={cn("border-b border-border align-top", p.id === selectedId && "bg-muted")}
+                data-testid="st-paper-row"
+              >
+                <th scope="row" className="py-2 pr-4 text-left font-normal">
+                  <button
+                    type="button"
+                    className="prose-link text-left font-serif text-base font-semibold"
+                    aria-current={p.id === selectedId ? "true" : undefined}
+                    onClick={() => onSelect(p.id)}
+                  >
+                    {p.title}
+                  </button>
+                </th>
+                <td className="py-2 pr-4">
+                  {PAPER_STATE_LABELS[state]}
+                  {/* On narrow screens the journal column is hidden, so it goes here. */}
+                  {at && <span className="block text-muted-foreground sm:hidden">{at}</span>}
+                </td>
+                <td className="hidden py-2 pr-4 sm:table-cell">{at}</td>
+                <td className={cn("py-2 pr-4 tabular-nums", late && "font-semibold text-destructive")}>
+                  {days === undefined ? "" : `${days} ${days === 1 ? "day" : "days"}${late ? " (overdue)" : ""}`}
+                </td>
+                <td className="hidden py-2 md:table-cell">{state === "accepted" || state === "archived" ? "" : name(p.queue[0])}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function AreaPicker({
+  idPrefix,
+  value,
+  onChange,
+  legend = "Areas",
+}: {
+  idPrefix: string;
+  value: AreaId[];
+  onChange: (areas: AreaId[]) => void;
+  legend?: string;
+}) {
+  return (
+    <fieldset>
+      <legend className={label}>{legend}</legend>
+      <div className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        {AREAS.map((a) => (
+          <label key={a.id} htmlFor={`${idPrefix}-${a.id}`} className="flex min-h-9 items-center gap-2 font-sans text-[15px]">
+            <input
+              id={`${idPrefix}-${a.id}`}
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={value.includes(a.id)}
+              onChange={(e) => onChange(e.target.checked ? [...value, a.id] : value.filter((x) => x !== a.id))}
+            />
+            {a.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Title, areas, word count and notes. Returns true from onSubmit to clear the form. */
+export function PaperFieldsForm({
+  idPrefix,
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  idPrefix: string;
+  initial?: Paper;
+  submitLabel: string;
+  onSubmit: (fields: PaperFields) => boolean;
+  onCancel?: () => void;
+}) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [areas, setAreas] = useState<AreaId[]>(initial?.areas ?? []);
+  const [words, setWords] = useState(initial?.words ? String(initial.words) : "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const fields: PaperFields = { title, areas, notes };
+    if (words.trim()) fields.words = Number(words);
+    if (onSubmit(fields) && !initial) {
+      setTitle("");
+      setAreas([]);
+      setWords("");
+      setNotes("");
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <label className="flex flex-col gap-1">
+        <span className={label}>Title</span>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} required className="bg-card" />
+      </label>
+      <AreaPicker idPrefix={idPrefix} value={areas} onChange={setAreas} />
+      <label className="flex flex-col gap-1">
+        <span className={label}>Word count (optional)</span>
+        <input
+          type="number"
+          min={1}
+          inputMode="numeric"
+          className={cn(field, "w-36")}
+          value={words}
+          onChange={(e) => setWords(e.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={label}>Notes (optional)</span>
+        <textarea className={textarea} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit">{submitLabel}</Button>
+        {onCancel && (
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}

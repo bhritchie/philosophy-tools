@@ -1,0 +1,124 @@
+/** Version of the saved tracker document. Bump it and add a migration when the shape changes. */
+export const SCHEMA_VERSION = 1;
+
+export const AREAS = [
+  { id: "ethics", label: "Ethics" },
+  { id: "political", label: "Social and political" },
+  { id: "applied", label: "Applied ethics" },
+  { id: "aesthetics", label: "Aesthetics" },
+  { id: "epistemology", label: "Epistemology" },
+  { id: "metaphysics", label: "Metaphysics" },
+  { id: "mind", label: "Mind and cognitive science" },
+  { id: "language", label: "Language" },
+  { id: "logic", label: "Logic and mathematics" },
+  { id: "science", label: "Philosophy of science" },
+  { id: "religion", label: "Religion" },
+  { id: "ancient", label: "Ancient" },
+  { id: "history", label: "History of philosophy" },
+  { id: "continental", label: "Continental" },
+  { id: "feminist", label: "Feminist philosophy" },
+] as const;
+
+export type AreaId = (typeof AREAS)[number]["id"];
+
+/** 1: among the most selective in its field; 2: highly regarded; 3: well regarded. */
+export type Tier = 1 | 2 | 3;
+
+export interface Journal {
+  id: string;
+  name: string;
+  /** "general" journals take work in every area. */
+  scope: "general" | "area";
+  areas: AreaId[];
+  tier: Tier;
+  /** True for journals the user added. */
+  custom?: boolean;
+}
+
+export const STATUSES = [
+  { id: "under-review", label: "Under review" },
+  { id: "revise", label: "Revise and resubmit" },
+  { id: "resubmitted", label: "Resubmitted" },
+  { id: "accepted", label: "Accepted" },
+  { id: "rejected", label: "Rejected" },
+  { id: "desk-rejected", label: "Desk rejected" },
+  { id: "withdrawn", label: "Withdrawn" },
+] as const;
+
+export type Status = (typeof STATUSES)[number]["id"];
+
+/** Statuses that end a submission. */
+export const FINAL_STATUSES: readonly Status[] = ["accepted", "rejected", "desk-rejected", "withdrawn"];
+
+/** Which status may follow which. */
+export const NEXT_STATUSES: Record<Status, readonly Status[]> = {
+  "under-review": ["revise", "accepted", "rejected", "desk-rejected", "withdrawn"],
+  revise: ["resubmitted", "withdrawn"],
+  resubmitted: ["revise", "accepted", "rejected", "withdrawn"],
+  accepted: [],
+  rejected: [],
+  "desk-rejected": [],
+  withdrawn: [],
+};
+
+/** A calendar date, YYYY-MM-DD. */
+export type IsoDate = string;
+
+export interface StatusEvent {
+  status: Status;
+  on: IsoDate;
+}
+
+export interface Submission {
+  id: string;
+  journalId: string;
+  /** Oldest first; the first event is always "under-review" (the submission date). */
+  history: StatusEvent[];
+  /** Decision letters and referee reports, pasted in. */
+  feedback: string;
+  notes: string;
+}
+
+export interface Paper {
+  id: string;
+  title: string;
+  areas: AreaId[];
+  /** Word count, if known. */
+  words?: number;
+  notes: string;
+  archived: boolean;
+  /** Journals still to try, in order. */
+  queue: string[];
+  /** Oldest first. */
+  submissions: Submission[];
+}
+
+export interface Settings {
+  /** Flag a review as overdue after this many days. */
+  overdueDays: number;
+}
+
+export interface TrackerData {
+  schemaVersion: typeof SCHEMA_VERSION;
+  papers: Paper[];
+  customJournals: Journal[];
+  settings: Settings;
+}
+
+export const DEFAULT_SETTINGS: Settings = { overdueDays: 120 };
+
+export function emptyData(): TrackerData {
+  return { schemaVersion: SCHEMA_VERSION, papers: [], customJournals: [], settings: { ...DEFAULT_SETTINGS } };
+}
+
+export function areaLabel(id: AreaId): string {
+  return AREAS.find((a) => a.id === id)?.label ?? id;
+}
+
+export function statusLabel(id: Status): string {
+  return STATUSES.find((s) => s.id === id)?.label ?? id;
+}
+
+export function isFinal(status: Status): boolean {
+  return FINAL_STATUSES.includes(status);
+}
