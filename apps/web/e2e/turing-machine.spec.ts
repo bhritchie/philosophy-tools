@@ -55,6 +55,31 @@ test.describe("Turing machine", () => {
     await expect(page.getByTestId("tm-status")).toContainText("halted");
   });
 
+  test("reads a machine back from its description number", async ({ page }) => {
+    await page.getByRole("combobox", { name: "Notation" }).selectOption("description");
+    const source = page.getByRole("textbox", { name: /^Machine/ });
+    await expect(source).toHaveValue(SD);
+    await source.fill("31332531173113353111731113322531111731111335317");
+    const step = page.getByRole("button", { name: "Step", exact: true });
+    for (let i = 0; i < 8; i++) await step.click();
+    await expect(page.getByTestId("tm-sequence")).toHaveText("0101");
+  });
+
+  test("detects a pasted bbchallenge machine", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "clipboard permissions");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate((text) => navigator.clipboard.writeText(text), "1RB1LB_1LA1RZ");
+    const source = page.getByRole("textbox", { name: /^Machine/ });
+    await source.focus();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByRole("combobox", { name: "Notation" })).toHaveValue("bbchallenge");
+    await page.getByRole("combobox", { name: "Speed" }).selectOption("max");
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByTestId("tm-status")).toContainText("halted");
+    await expect(page.getByTestId("tm-steps")).toHaveText("6");
+  });
+
   test("detects a pasted turingmachine.io machine", async ({ page, context, browserName }) => {
     test.skip(browserName !== "chromium", "clipboard permissions");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

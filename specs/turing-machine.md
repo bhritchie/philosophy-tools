@@ -12,9 +12,11 @@ description number.
 ## Scope
 In:
 - One canonical machine model; every notation is a parser and a printer over it.
-- Editable notations: Turing's m-configuration table, quintuples, transition grid.
+- Editable notations: Turing's m-configuration table, quintuples, quadruples,
+  transition grid, and Turing's S.D. or D.N. (read back into a machine).
 - Interchange formats: turingmachine.io YAML (also used by the Open Logic
-  Project simulator) and Morphett's format, in and out.
+  Project simulator), Morphett's format and the bbchallenge string format, in
+  and out.
 - Derived views: Turing's standard form, standard description (S.D.) and
   description number (D.N.).
 - Runner: step, step back, run, reset, step limit, one-way or two-way tape,
@@ -24,8 +26,7 @@ In:
 - Presets (listed under Examples).
 - Sharing: the URL fragment carries the machine. Nothing is stored on a server.
 
-Out (later stages): the universal machine,
-quadruples, bbchallenge and JFLAP formats, D.N. decoding, state diagram, fast
+Out (later stages): the universal machine, the JFLAP format, state diagram, fast
 mode in a Web Worker, space-time diagram, LaTeX/SVG export, multi-tape.
 
 ## Input and notation
@@ -93,6 +94,31 @@ starts. Two-way tape.
 Header row: `state |` then one column per symbol. Each cell is
 `<write><move> <next>` (e.g. `1R B`) or `-` for no rule. `_` is the blank.
 
+### Quadruples
+`state symbol action next`, one per line (Post 1947, Davis 1958, Boolos and
+Jeffrey). The action is `L`, `R` or a symbol to write (`_` erases); `N` is
+accepted for no action. Headers as for quintuples. Printing goes via standard
+form: a line that both writes and moves becomes two quadruples through a new
+state `<state>.<n>`. `L`, `R`, `N`, `_` and `@` can't be symbols.
+
+### Standard description and description number
+Turing's S.D. (`A C D L R N ;`) or D.N. (digits 1 to 7), whitespace ignored,
+read back into a machine. m-configurations are named q1, q2, … (q1 starts).
+S0 is the blank, S1 is 0 and S2 is 1 by Turing's convention; a `symbols:`
+header names S1 onwards (`symbols: 0 1 ə x`), otherwise S3… are called S3….
+Optional `input:`, `tape:` and `squares:` headers; the defaults are Turing's
+(one-way tape, F/E squares). Printing emits headers only where the machine
+differs from those defaults.
+
+### bbchallenge
+The busy-beaver community's one-line format, e.g. `1RB1LB_1LA1RZ`: one group
+per state A, B, …, three characters per symbol read (digit to write, `L` or
+`R`, next state), `0` for the blank, `---` for no rule; a next state with no
+group (conventionally `Z`) halts. Printing goes via standard form without
+stationary moves; it refuses symbols other than the digits 1 to 9 and more than
+25 states. Optional `input:`, `tape:` and `squares:` headers (default two-way,
+plain).
+
 ### turingmachine.io YAML
 Keys `input`, `blank`, `start state`, `table`. A state maps symbols (or lists of
 symbols) to `L`, `R`, `{L: next}`, `{R: next}` or `{write: s, L|R: next}`. A
@@ -157,8 +183,11 @@ direction means no move; `l`/`r` directions; `;` comments; a trailing `!`
 | `ce(done, x)` on `əə1x0x1x` | `əə1_0_1_1_0_1`, ends in 𝔡𝔬𝔫𝔢 | §4 |
 | `cpe(different, same, x, y)` on `əə1x0x1x1y0y1y` / `əə1x0x1x1y1y1y` | same / different | §4 |
 | Every skeleton table | Expands without ambiguity | §4 |
+| D.N. `31332531173113353111731113322531111731111335317` | Turing's first example: sequence `0101…` | §5, decoding |
+| bbchallenge `1RB1LB_1LA1RZ`, `1RB1RZ_1LB0RC_1LC1LA`, `1RB1LB_1LA0LC_1RZ1LD_1RD0RA` | Halt after 6, 21, 107 steps with 4, 5, 13 ones | busy beaver |
+| BB(2) as quadruples | Each write-and-move line becomes two quadruples | Davis |
 | Every preset | Parse, print, parse again gives the same machine | round trip |
-| Every preset, translated to each notation | Same final tape and state, or the same figures printed for a machine that runs on | translation |
+| Every preset, translated to each notation | Same final tape and state (S.D. and bbchallenge renumber states, so only halting is compared), or the same figures printed for a machine that runs on; bbchallenge refuses non-digit symbols | translation |
 
 ## Edge cases and errors
 - Syntax errors: message with the line number; the last valid machine stays loaded.
