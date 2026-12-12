@@ -1,8 +1,15 @@
 /**
- * Exports: a standalone SVG file and LaTeX for Josh Parsons's `begriff`
- * package (\BGassert, \BGcontent, \BGnot, \BGquant, \BGconditional, \BGterm).
+ * Exports: a standalone SVG file, and LaTeX for two packages:
+ *
+ * - Josh Parsons's `begriff` (\BGassert, \BGcontent, \BGnot, \BGquant,
+ *   \BGconditional{antecedent}{consequent}, \BGterm), for 1879.
+ * - Marcus Rossberg's `grundgesetze` (\GGjudge, \GGcontent, \GGnot, \GGquant,
+ *   \GGconditional{antecedent}{consequent}, \GGterm, \GGbracket), for 1893.
+ *
+ * Neither package has a value-range sign; the smooth breathing is
+ * approximated with \acute over the vowel.
  */
-import type { Frege, Judgement, Letter } from "./model";
+import type { Frege, Judgement, Letter, Term } from "./model";
 import type { Diagram } from "./layout";
 
 /** Fonts for diagram text. The maths fonts supply the Gothic letters that Gentium Plus lacks. */
@@ -47,28 +54,82 @@ export function toSvg(d: Diagram, o: SvgOptions = {}): string {
   return parts.join("\n");
 }
 
+const GREEK_TEX: Record<string, string> = {
+  ε: "\\varepsilon",
+  α: "\\alpha",
+  η: "\\eta",
+  ι: "\\iota",
+  ο: "o",
+  υ: "\\upsilon",
+  ω: "\\omega",
+};
+
 function texLetter(l: Letter): string {
+  if (l.greek) return GREEK_TEX[l.greek] ?? l.greek;
   return l.bound ? `\\mathfrak{${l.name}}` : l.name;
 }
 
-function texContent(node: Extract<Frege, { k: "atom" | "ident" }>): string {
-  if (node.k === "ident") return `(${texLetter(node.l)} \\equiv ${texLetter(node.r)})`;
-  if (node.args.length === 0) return texLetter(node.pred);
-  return `${texLetter(node.pred)}(${node.args.map(texLetter).join(", ")})`;
+type Package = "begriff" | "grundgesetze";
+
+const MACROS: Record<Package, { judge: string; content: string; not: string; quant: string; cond: string; term: string; bracket: (s: string) => string }> = {
+  begriff: {
+    judge: "\\BGassert",
+    content: "\\BGcontent",
+    not: "\\BGnot",
+    quant: "\\BGquant",
+    cond: "\\BGconditional",
+    term: "\\BGterm",
+    bracket: (s) => `\\BGbracket{${s}}`,
+  },
+  grundgesetze: {
+    judge: "\\GGjudge",
+    content: "\\GGcontent",
+    not: "\\GGnot",
+    quant: "\\GGquant",
+    cond: "\\GGconditional",
+    term: "\\GGterm",
+    bracket: (s) => `\\GGbracket{${s}}`,
+  },
+};
+
+function texAtom(pred: Letter, args: Letter[]): string {
+  if (args.length === 0) return texLetter(pred);
+  return `${texLetter(pred)}(${args.map(texLetter).join(", ")})`;
 }
 
-function texNode(node: Frege): string {
+function texNode(node: Frege, pkg: Package): string {
+  const m = MACROS[pkg];
+  const term = (t: Term): string => {
+    if (t.k === "letter") return texLetter(t.letter);
+    const body = t.body.k === "atom" ? texAtom(t.body.pred, t.body.args) : m.bracket(texNode(t.body, pkg));
+    return t.k === "vr" ? `\\acute{${GREEK_TEX[t.vowel] ?? t.vowel}}${body}` : body;
+  };
   switch (node.k) {
     case "atom":
-    case "ident":
-      return `\\BGterm{${texContent(node)}}`;
+      return `${m.term}{${texAtom(node.pred, node.args)}}`;
+    case "ident": {
+      const sign = node.sign === "≡" ? "\\equiv" : "=";
+      const inner = `${term(node.l)} ${sign} ${term(node.r)}`;
+      // Sides holding diagrams are bracketed in place, as in the grundgesetze manual's examples.
+      const plain = [node.l, node.r].every((t) => t.k === "letter" || t.body.k === "atom");
+      if (!plain) return inner;
+      return `${m.term}{${node.sign === "≡" ? `(${inner})` : inner}}`;
+    }
     case "not":
-      return `\\BGnot ${texNode(node.body)}`;
+      return `${m.not} ${texNode(node.body, pkg)}`;
     case "all":
-      return `\\BGquant{\\mathfrak{${node.v}}} ${texNode(node.body)}`;
+      return `${m.quant}{\\mathfrak{${node.v}}} ${texNode(node.body, pkg)}`;
     case "cond":
-      return `\\BGconditional{${texNode(node.sub)}}{${texNode(node.sup)}}`;
+      return `${m.cond}{${texNode(node.sub, pkg)}}{${texNode(node.sup, pkg)}}`;
   }
+}
+
+function texJudgement(j: Judgement, pkg: Package, modern?: string): string {
+  const m = MACROS[pkg];
+  const lines = ["% \\usepackage{amssymb}", `% \\usepackage{${pkg}}`];
+  if (modern) lines.push(`% ${modern}`);
+  lines.push(`\\[ ${j.asserted ? m.judge : m.content} ${texNode(j.content, pkg)} \\]`);
+  return lines.join("\n");
 }
 
 /**
@@ -76,8 +137,10 @@ function texNode(node: Frege): string {
  * antecedent (subcomponent) first. Gothic letters need \mathfrak from amssymb.
  */
 export function toBegriff(j: Judgement, modern?: string): string {
-  const lines = ["% \\usepackage{amssymb}", "% \\usepackage{begriff}"];
-  if (modern) lines.push(`% ${modern}`);
-  lines.push(`\\[ ${j.asserted ? "\\BGassert" : "\\BGcontent"} ${texNode(j.content)} \\]`);
-  return lines.join("\n");
+  return texJudgement(j, "begriff", modern);
+}
+
+/** LaTeX for the grundgesetze package, in maths mode. */
+export function toGrundgesetze(j: Judgement, modern?: string): string {
+  return texJudgement(j, "grundgesetze", modern);
 }

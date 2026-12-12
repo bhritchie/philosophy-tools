@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type Frege, preorder } from "./model";
+import { type Frege, type Profile, preorder } from "./model";
 import { parseModern, printReading } from "./modern";
 import { presets } from "./presets";
 import { lower, raiseLiteral, raiseTidy, sameReading } from "./translate";
 
-function lowered(input: string) {
+function lowered(input: string, profile: Profile = "1879") {
   const r = parseModern(input);
   if (!r.ok) throw new Error(r.error.message);
-  return lower(r.formula);
+  return lower(r.formula, true, profile);
 }
 
 /** A compact picture of a Frege tree: cond(sup, sub), not(x), all v(x). */
@@ -16,7 +16,7 @@ function shape(n: Frege): string {
     case "atom":
       return n.args.length ? `${n.pred.bound ? "𝔊" : ""}${n.pred.name}(${n.args.map((a) => (a.bound ? `𝔊${a.name}` : a.name)).join(",")})` : n.pred.name;
     case "ident":
-      return `${n.l.name}≡${n.r.name}`;
+      return [n.l, n.r].map((t) => (t.k === "letter" ? t.letter.name : t.k === "vr" ? `vr ${t.v}(${shape(t.body)})` : `tv(${shape(t.body)})`)).join(n.sign);
     case "not":
       return `not(${shape(n.body)})`;
     case "all":
@@ -107,8 +107,8 @@ describe("raising Frege back to modern notation", () => {
 
   it("lowers every preset, and the tidy reading lowers to the same diagram", () => {
     for (const p of presets) {
-      const first = lowered(p.formula).judgement.content;
-      const again = lowered(printReading(raiseTidy(first))).judgement.content;
+      const first = lowered(p.formula, p.profile).judgement.content;
+      const again = lowered(printReading(raiseTidy(first)), p.profile).judgement.content;
       expect(shape(again), p.id).toBe(shape(first));
     }
   });

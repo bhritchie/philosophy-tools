@@ -1,3 +1,5 @@
+import type { Profile } from "./model";
+
 /**
  * Examples. The axioms are the nine judgements Frege takes as basic in Part II
  * of Begriffsschrift, with his proposition numbers and his letters. Bound
@@ -10,6 +12,8 @@ export interface Preset {
   /** The formula in modern notation, as typed into the page. */
   formula: string;
   note: string;
+  /** The notation the example belongs to; 1879 unless given. */
+  profile?: Profile;
 }
 
 export const presets: readonly Preset[] = [
@@ -110,6 +114,38 @@ export const presets: readonly Preset[] = [
     title: "Identity and second-order generality",
     formula: "a = b → ∀F(Fa → Fb)",
     note: "Frege quantifies over functions from the start; a Gothic capital marks it.",
+  },
+  {
+    id: "gg-v",
+    group: "Grundgesetze (1893)",
+    title: "Basic Law V",
+    formula: "({x : f(x)} = {x : g(x)}) ↔ ∀a(f(a) ↔ g(a))",
+    note: "The value-range of f is the value-range of g just when f and g agree on every argument. Russell's paradox follows from it; Frege's response is in the afterword to Volume II.",
+    profile: "1893",
+  },
+  {
+    id: "gg-i",
+    group: "Grundgesetze (1893)",
+    title: "Basic Law I",
+    formula: "a → (b → a)",
+    note: "Proposition 1 of Begriffsschrift, in the lighter Grundgesetze style (§18).",
+    profile: "1893",
+  },
+  {
+    id: "gg-iia",
+    group: "Grundgesetze (1893)",
+    title: "Basic Law IIa",
+    formula: "∀a f(a) → f(c)",
+    note: "What holds of all objects holds of any (§20).",
+    profile: "1893",
+  },
+  {
+    id: "gg-contraposition",
+    group: "Grundgesetze (1893)",
+    title: "Contraposition as an identity",
+    formula: "(p → q) ↔ (¬q → ¬p)",
+    note: "In Grundgesetze a sentence names a truth-value, so “if and only if” is written with the identity sign between two bracketed sentences.",
+    profile: "1893",
   },
 ];
 

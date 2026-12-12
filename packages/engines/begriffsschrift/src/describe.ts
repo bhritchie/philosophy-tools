@@ -3,14 +3,24 @@
  * structure navigation on the page. They follow Frege's structure rather than
  * modern notation: "if b, then a", "for every Gothic a, …".
  */
-import { type Frege, type Judgement, type Letter, children } from "./model";
+import { type Frege, type Judgement, type Letter, type Term, VOWEL_NAMES, children } from "./model";
 
 function letter(l: Letter): string {
+  if (l.greek) return VOWEL_NAMES[l.greek] ?? l.greek;
   return l.bound ? `Gothic ${l.name}` : l.name;
 }
 
+function term(t: Term): string {
+  if (t.k === "letter") return letter(t.letter);
+  if (t.k === "vr") return `the value-range of (${sentence(t.body)}) over ${VOWEL_NAMES[t.vowel] ?? t.vowel}`;
+  return `the truth-value of (${sentence(t.body)})`;
+}
+
 function content(node: Extract<Frege, { k: "atom" | "ident" }>): string {
-  if (node.k === "ident") return `${letter(node.l)} is identical in content with ${letter(node.r)}`;
+  if (node.k === "ident") {
+    if (node.sign === "≡") return `${term(node.l)} is identical in content with ${term(node.r)}`;
+    return `${term(node.l)} is the same as ${term(node.r)}`;
+  }
   if (node.args.length === 0) return letter(node.pred);
   return `${letter(node.pred)} of ${node.args.map(letter).join(" and ")}`;
 }
@@ -39,12 +49,18 @@ export function sentence(node: Frege): string {
 export function roleOf(node: Frege, parent?: Frege): string {
   const kind = {
     atom: "Content",
-    ident: "Identity of content",
+    ident: node.k === "ident" && node.sign === "=" ? "Identity" : "Identity of content",
     not: "Negation stroke",
     all: `Concavity with Gothic ${node.k === "all" ? node.v : ""}`,
     cond: "Condition stroke",
   }[node.k];
-  if (parent?.k === "cond") return `${parent.sup === node ? "Supercomponent" : "Subcomponent"}, ${kind.charAt(0).toLowerCase()}${kind.slice(1)}`;
+  const lower = `${kind.charAt(0).toLowerCase()}${kind.slice(1)}`;
+  if (parent?.k === "cond") return `${parent.sup === node ? "Supercomponent" : "Subcomponent"}, ${lower}`;
+  if (parent?.k === "ident") {
+    const left = parent.l.k !== "letter" && parent.l.body === node;
+    const side = parent[left ? "l" : "r"];
+    return `${left ? "Left" : "Right"} side, ${side.k === "vr" ? "value-range of a" : "truth-value of a"} ${lower}`;
+  }
   return kind;
 }
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { JUDGEMENT_ID, STYLE_1879, estimateWidth, layout } from "./layout";
-import { gothic, latinOf } from "./model";
+import { type Profile, gothic, latinOf } from "./model";
 import { render } from "./render";
 import { presets } from "./presets";
 
-function diagram(input: string, asserted = true) {
-  const r = render(input, asserted);
+function diagram(input: string, asserted = true, profile: Profile = "1879") {
+  const r = render(input, asserted, profile);
   if (!r.ok) throw new Error(r.error.message);
   return r.diagram;
 }
@@ -26,7 +26,7 @@ describe("layout", () => {
   });
 
   it("lines up every content in one column", () => {
-    for (const p of presets) {
+    for (const p of presets.filter((p) => !p.profile)) {
       const xs = new Set(diagram(p.formula).texts.filter((t) => t.anchor === "start").map((t) => t.x));
       expect(xs.size, p.id).toBe(1);
     }
@@ -59,7 +59,7 @@ describe("layout", () => {
 
   it("keeps everything inside the canvas", () => {
     for (const p of presets) {
-      const d = diagram(p.formula);
+      const d = diagram(p.formula, true, p.profile);
       for (const s of d.strokes) {
         if (s.kind !== "line") continue;
         expect(Math.min(s.x1, s.x2, s.y1, s.y2)).toBeGreaterThanOrEqual(0);

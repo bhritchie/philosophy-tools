@@ -3,7 +3,7 @@
  * formulas, and printers that keep track of which Frege node each piece of
  * text came from.
  */
-import type { Letter, Modern, Reading } from "./model";
+import type { Letter, Modern, ModernTerm, Reading, ReadingTerm } from "./model";
 
 export interface ParseError {
   message: string;
@@ -13,7 +13,7 @@ export interface ParseError {
 
 export type ParseResult = { ok: true; formula: Modern } | { ok: false; error: ParseError };
 
-type Op = "lp" | "rp" | "comma" | "not" | "and" | "or" | "imp" | "iff" | "eq" | "neq" | "equiv" | "all" | "some" | "dot";
+type Op = "lp" | "rp" | "lb" | "rb" | "comma" | "not" | "and" | "or" | "imp" | "iff" | "eq" | "neq" | "equiv" | "all" | "some" | "dot";
 
 type Token = { t: Op; col: number; raw: string } | { t: "word"; col: number; raw: string; names: string[] } | { t: "end"; col: number; raw: string };
 
@@ -42,6 +42,8 @@ const SYMBOLS: [string, Op][] = [
   ["∀", "all"],
   ["∃", "some"],
   ["(", "lp"],
+  ["{", "lb"],
+  ["}", "rb"],
   [")", "rp"],
   [",", "comma"],
   [".", "dot"],
@@ -105,7 +107,7 @@ function tokenize(input: string): Token[] {
   return tokens;
 }
 
-const STARTS_FORMULA = new Set<Token["t"]>(["word", "lp", "not", "all", "some"]);
+const STARTS_FORMULA = new Set<Token["t"]>(["word", "lp", "lb", "not", "all", "some"]);
 
 function isLower(name: string): boolean {
   return /^\p{Ll}/u.test(name);
@@ -142,7 +144,8 @@ class Parser {
 
   private iff(): Modern {
     let l = this.imp();
-    while (this.peek().t === "iff" || this.peek().t === "equiv") {
+    // = or ≡ between formulas (not names) is the biconditional, as in Grundgesetze.
+    while (this.peek().t === "iff" || this.peek().t === "equiv" || this.peek().t === "eq") {
       this.next();
       l = { k: "iff", l, r: this.imp() };
     }
@@ -219,6 +222,8 @@ class Parser {
       }
       case "word":
         return this.atom();
+      case "lb":
+        return this.identity(this.term(), tok.col);
       case "end":
         throw new Failure("The formula stops too early.", tok.col);
       default:
@@ -257,6 +262,32 @@ class Parser {
     return tok.names[0] as string;
   }
 
+  /** A name, or an extension {x : φ} (also written {x | φ}). */
+  private term(): ModernTerm {
+    const tok = this.peek();
+    if (tok.t !== "lb") return this.name("a name or an extension {x : …}");
+    this.next();
+    const v = this.peek();
+    if (v.t !== "word" || v.names.length !== 1) throw new Failure("An extension needs one variable: {x : Fx}.", v.col);
+    this.next();
+    const sep = this.peek();
+    if (sep.t !== "dot" && sep.t !== "or") throw new Failure("Separate the variable from the condition with “:” or “|”.", sep.col);
+    this.next();
+    const f = this.iff();
+    this.expect("rb", "a closing brace");
+    return { k: "ext", v: v.names[0] as string, f, column: tok.col };
+  }
+
+  private identity(l: ModernTerm, col: number): Modern {
+    const sign = this.peek();
+    if (sign.t !== "eq" && sign.t !== "neq" && sign.t !== "equiv") {
+      throw new Failure("An extension can only stand in an identity, such as {x : Fx} = {x : Gx}.", col);
+    }
+    this.next();
+    const eq: Modern = { k: "eq", l, r: this.term() };
+    return sign.t === "neq" ? { k: "not", f: eq } : eq;
+  }
+
   private atom(): Modern {
     const tok = this.next() as Extract<Token, { t: "word" }>;
     if (tok.names.length > 1) return { k: "atom", pred: tok.names[0] as string, args: tok.names.slice(1) };
@@ -264,10 +295,7 @@ class Parser {
     const after = this.peek();
     if (after.t === "eq" || after.t === "neq" || (after.t === "equiv" && isLower(name))) {
       if (!isLower(name)) throw new Failure("Identity holds between names, written with lower-case letters: a = b.", tok.col);
-      this.next();
-      const r = this.name("a name after the identity sign");
-      const eq: Modern = { k: "eq", l: name, r };
-      return after.t === "neq" ? { k: "not", f: eq } : eq;
+      return this.identity(name, tok.col);
     }
     if (after.t === "lp") {
       this.next();
@@ -299,8 +327,11 @@ export function readingOf(m: Modern, bound: ReadonlySet<string> = new Set()): Re
   switch (m.k) {
     case "atom":
       return { ref: "", k: "atom", pred: letter(m.pred), args: m.args.map(letter) };
-    case "eq":
-      return { ref: "", k: "eq", l: letter(m.l), r: letter(m.r) };
+    case "eq": {
+      const term = (t: ModernTerm): ReadingTerm =>
+        typeof t === "string" ? letter(t) : { k: "ext", ref: "", v: t.v, f: readingOf(t.f, new Set([...bound, t.v])) };
+      return { ref: "", k: "eq", l: term(m.l), r: term(m.r) };
+    }
     case "not":
       return { ref: "", k: "not", f: readingOf(m.f, bound) };
     case "all":
@@ -348,6 +379,17 @@ export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segme
     else out.push({ text, refs });
   }
 
+  function term(t: ReadingTerm, refs: string[]) {
+    if (!("k" in t)) {
+      emit(t.name, refs);
+      return;
+    }
+    const inner = t.ref ? [...refs, t.ref] : refs;
+    emit(`{${t.v} : `, inner);
+    go(t.f, inner, false);
+    emit("}", inner);
+  }
+
   function go(node: Reading, outer: string[], needParens: boolean) {
     const refs = node.ref ? [...outer, node.ref] : outer;
     if (needParens) emit("(", refs);
@@ -356,12 +398,16 @@ export function printSegments(r: Reading, style: ModernStyle = "unicode"): Segme
         emit(atomText(node.pred, node.args), refs);
         break;
       case "eq":
-        emit(`${node.l.name} = ${node.r.name}`, refs);
+        term(node.l, refs);
+        emit(" = ", refs);
+        term(node.r, refs);
         break;
       case "not":
         if (node.f.k === "eq") {
           const inner = node.f.ref ? [...refs, node.f.ref] : refs;
-          emit(`${node.f.l.name}${s.neq}${node.f.r.name}`, inner);
+          term(node.f.l, inner);
+          emit(s.neq, inner);
+          term(node.f.r, inner);
         } else {
           emit(s.not, refs);
           go(node.f, refs, precedence(node.f) < 5);
