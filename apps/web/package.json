@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@philosophy-tools/engine-begriffsschrift": "workspace:*",
+    "@philosophy-tools/engine-syllogistic": "workspace:*",
     "@philosophy-tools/engine-turing-machine": "workspace:*",
     "@philosophy-tools/ui": "workspace:*",
     "isbot": "5.2.5",
