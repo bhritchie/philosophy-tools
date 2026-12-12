@@ -33,7 +33,8 @@ const LESSONS: Lesson[] = [
         </p>
         <p>
           A short vertical line at its left end, the <b>judgement stroke</b> (<i>Urtheilsstrich</i>), asserts that content.
-          In (i), a is asserted. In (ii), a is only presented, as you might when you ask whether a is so (Begriffsschrift §2).
+          The first diagram below asserts a. The second only presents it, as you might when you ask whether a is so
+          (Begriffsschrift §2).
         </p>
         <p>
           Modern logic has no separate sign for asserting a formula: writing it down on its own line does the job. (Its
@@ -67,11 +68,11 @@ const LESSONS: Lesson[] = [
       <>
         <p>
           A condition can itself have conditions. When the conditions hang one below another on the right, read them from
-          the bottom up: “if c, then if b, then a”. Frege’s first axiom, (i), says that if a holds, then a holds whatever b
-          is.
+          the bottom up: “if c, then if b, then a”. Frege’s first axiom, a → (b → a), says that if a holds, then a holds
+          whatever b is.
         </p>
         <p>
-          When the whole of “if c, then b” is the condition, it hangs below as its own little diagram, as in (ii).
+          When the whole of “if c, then b” is the condition, it hangs below as its own little diagram, as in (c → b) → a.
         </p>
       </>
     ),
@@ -84,7 +85,7 @@ const LESSONS: Lesson[] = [
       <>
         <p>
           A small stroke hanging under the content stroke, the <b>negation stroke</b> (<i>Verneinungsstrich</i>), denies
-          everything to its right (§7). Its position matters: in (i) only a is denied; in (ii) the whole conditional is.
+          everything to its right (§7). Its position matters: in b → ¬a only a is denied; in ¬(b → a) the whole conditional is.
         </p>
       </>
     ),
@@ -119,8 +120,8 @@ const LESSONS: Lesson[] = [
         <p>
           To limit generality to part of a formula, Frege uses a <b>concavity</b> (<i>Höhlung</i>): a dip in the content
           stroke holding a Gothic letter, such as 𝔵. Everything to its right holds whatever 𝔵 stands for. Where the
-          concavity sits sets the scope: (i) says “if everything is F, then p”; (ii) says “everything is such that if it is
-          F, then p”.
+          concavity sits sets the scope: the first says “if everything is F, then p”; the second says “everything is such
+          that if it is F, then p”.
         </p>
       </>
     ),
@@ -171,8 +172,6 @@ const LESSONS: Lesson[] = [
   },
 ];
 
-const NUMERALS = ["i", "ii", "iii", "iv"];
-
 /** The sentence of a spoken reading, without its "Judgement:" opening. */
 function literally(description: string): string {
   return withFregeLetters(description.replace(/^(Judgement|Content, not asserted): /, ""));
@@ -181,13 +180,9 @@ function literally(description: string): string {
 /** A diagram to look at, with the modern formula above it and how to read it below. */
 function Figure({
   example,
-  index,
-  numbered,
   onTry,
 }: {
   example: Example;
-  index: number;
-  numbered: boolean;
   onTry: (formula: string, how: TryIt) => void;
 }) {
   const asserted = example.asserted ?? true;
@@ -197,14 +192,6 @@ function Figure({
   if (!shown.ok) return null;
   return (
     <figure className="min-w-0" data-testid="bs-learn-figure">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        {numbered && <span className="font-sans text-sm font-semibold text-muted-foreground">({NUMERALS[index]})</span>}
-        <span className="inline-flex items-baseline gap-2 rounded-md border border-border bg-muted px-2.5 py-1">
-          <span className="sr-only">In modern notation: </span>
-          <span className="font-serif text-lg">{example.formula}</span>
-          {!asserted && <span className="font-sans text-xs text-muted-foreground">(not asserted)</span>}
-        </span>
-      </div>
       <Diagram
         diagram={shown.diagram}
         items={structure(shown.judgement)}
@@ -213,6 +200,13 @@ function Figure({
         onHighlight={setHighlight}
         interactive={false}
         testId="bs-learn-diagram"
+        aside={
+          <span className="ml-auto max-w-full rounded-md bg-muted px-2.5 py-1 font-serif text-lg break-words" data-testid="bs-learn-modern">
+            <span className="sr-only">In modern notation: </span>
+            {example.formula}
+            {!asserted && <span className="ml-1 font-sans text-xs text-muted-foreground">(not asserted)</span>}
+          </span>
+        }
       />
       <figcaption className="mt-2 space-y-1 text-[16px]">
         {shown.rewrites.length > 0 && (
@@ -277,14 +271,8 @@ export function Learn({ onTry }: { onTry: (formula: string, how: TryIt) => void 
               </h2>
               <div className="mt-2 max-w-prose space-y-3 text-[17px] leading-relaxed">{l.body}</div>
               <div className={l.examples.length > 1 ? "mt-4 grid gap-6 md:grid-cols-2" : "mt-4 max-w-md"}>
-                {l.examples.map((e, n) => (
-                  <Figure
-                    key={`${e.formula}/${e.asserted ?? true}/${e.profile ?? "1879"}`}
-                    example={e}
-                    index={n}
-                    numbered={l.examples.length > 1}
-                    onTry={onTry}
-                  />
+                {l.examples.map((e) => (
+                  <Figure key={`${e.formula}/${e.asserted ?? true}/${e.profile ?? "1879"}`} example={e} onTry={onTry} />
                 ))}
               </div>
             </section>

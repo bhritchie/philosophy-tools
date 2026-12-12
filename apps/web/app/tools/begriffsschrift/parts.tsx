@@ -35,6 +35,7 @@ export function Diagram({
   interactive = true,
   testId = "bs-diagram",
   treeId,
+  aside,
 }: {
   diagram: DiagramData;
   items: StructureItem[];
@@ -53,6 +54,8 @@ export function Diagram({
   testId?: string;
   /** The tree's element id, for a toolbar's aria-controls. */
   treeId?: string;
+  /** Shown inside the frame, to the right of the diagram (below it when there's no room). */
+  aside?: ReactNode;
 }) {
   const refs = useRef(new Map<string, SVGGElement>());
   const found = selected === undefined ? -1 : items.findIndex((i) => i.id === selected);
@@ -108,7 +111,13 @@ export function Diagram({
   const orphans = [...new Set([...diagram.strokes, ...diagram.texts].map((p) => p.id))].filter((id) => id !== JUDGEMENT_ID && !ids.has(id));
 
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card p-3" data-testid={testId}>
+    <div
+      className={cn(
+        "overflow-x-auto rounded-md border border-border bg-card p-3",
+        aside !== undefined && "flex flex-wrap items-start justify-between gap-x-4 gap-y-2",
+      )}
+      data-testid={testId}
+    >
       <svg
         id={treeId}
         role={interactive ? "tree" : "img"}
@@ -184,6 +193,7 @@ export function Diagram({
           ),
         )}
       </svg>
+      {aside}
     </div>
   );
 }

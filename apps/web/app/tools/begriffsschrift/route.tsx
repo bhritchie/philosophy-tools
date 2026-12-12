@@ -1,4 +1,5 @@
-import { type ClipboardEvent, Fragment, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ClipboardEvent, Fragment, type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   DEFAULT_PRESET,
   EDITS,
@@ -85,6 +86,20 @@ const SYMBOLS: Symbol[] = [
 
 const initial = preset(DEFAULT_PRESET) ?? (presets[0] as (typeof presets)[number]);
 
+/** The tab a URL fragment opens: #write or a share link for the editor, #p=<n> for Part II, anything else Learn. */
+function viewOf(hash: string): View {
+  if (/(?:^#|&)p=\d+/.test(hash)) return "reader";
+  if (hash === "#write" || /^#f=/.test(hash)) return "renderer";
+  return "learn";
+}
+
+function propositionOf(hash: string): number | undefined {
+  const p = /(?:^#|&)p=(\d+)/.exec(hash);
+  return p ? Math.min(68, Math.max(1, Number(p[1]))) : undefined;
+}
+
+const noSubscribe = () => () => {};
+
 /** A tree back into modern text: the tidied reading, which lowers to the same tree. */
 function textOf(content: Frege): string {
   return printReading(raiseTidy(content));
@@ -113,8 +128,14 @@ export default function Begriffsschrift() {
   const [redo, setRedo] = useState<string[]>([]);
   const [latexIn, setLatexIn] = useState("");
   const [message, setMessage] = useState<string | undefined>();
-  const [view, setView] = useState<View>("learn");
-  const [reading, setReading] = useState(1);
+  // The tab lives in the URL fragment, so Back and Forward move between tabs. The server never sees the
+  // fragment, so the first render (and hydration) shows the default tab.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const view: View = hydrated ? viewOf(location.hash) : "learn";
+  const [lastReading, setLastReading] = useState(1);
+  const reading = propositionOf(location.hash) ?? lastReading;
   const input = useRef<HTMLInputElement>(null);
   const partInput = useRef<HTMLInputElement>(null);
   const typedFrom = useRef<string | undefined>(undefined);
@@ -150,15 +171,7 @@ export default function Begriffsschrift() {
   useEffect(() => {
     let live = true;
     decodeShare(window.location.hash).then((shared) => {
-      if (!live) return;
-      const p = /(?:^#|&)p=(\d+)/.exec(window.location.hash);
-      if (window.location.hash === "#write") setView("renderer");
-      if (p) {
-        setView("reader");
-        setReading(Math.min(68, Math.max(1, Number(p[1]))));
-      }
-      if (!shared) return;
-      setView("renderer");
+      if (!live || !shared) return;
       setPresetId("");
       setFormula(shared.formula);
       setAsserted(shared.asserted);
@@ -325,7 +338,7 @@ export default function Begriffsschrift() {
   async function copyLink() {
     const fragment = await encodeShare({ formula, asserted, profile });
     const url = `${window.location.origin}${window.location.pathname}#${fragment}`;
-    window.history.replaceState(null, "", `#${fragment}`);
+    navigate({ hash: fragment }, { replace: true, preventScrollReset: true });
     try {
       await navigator.clipboard.writeText(url);
       setMessage("Link copied. Anyone who opens it gets this formula.");
@@ -335,14 +348,15 @@ export default function Begriffsschrift() {
   }
 
   function goTo(n: number) {
-    setReading(n);
-    window.history.replaceState(null, "", `#p=${n}`);
+    setLastReading(n);
+    navigate({ hash: `p=${n}` }, { replace: true, preventScrollReset: true });
   }
 
+  /** A new history entry, so Back returns to the tab (and the scroll position) you came from. */
   function chooseView(v: View) {
-    setView(v);
-    const hash = v === "reader" ? `#p=${reading}` : v === "renderer" ? "#write" : "";
-    window.history.replaceState(null, "", hash || window.location.pathname);
+    if (v === view) return;
+    if (view === "reader") setLastReading(reading);
+    navigate({ hash: v === "reader" ? `p=${reading}` : v === "renderer" ? "write" : "" });
   }
 
   function openInEditor(text: string, how: { profile?: Profile; asserted?: boolean; message: string }) {
@@ -353,7 +367,6 @@ export default function Begriffsschrift() {
     setPart(undefined);
     chooseView("renderer");
     setMessage(how.message);
-    window.scrollTo({ top: 0 });
   }
 
   const error = result.ok ? undefined : result.error;

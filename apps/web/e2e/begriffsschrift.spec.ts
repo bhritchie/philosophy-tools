@@ -214,9 +214,9 @@ test.describe("Begriffsschrift lessons", () => {
     await expect(tabs.first()).toHaveAccessibleName("Learn the notation");
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "If–then: the condition stroke" })).toBeVisible();
-    // Side-by-side examples are numbered, so the text can refer to them on any screen.
+    // Each diagram carries its modern formula inside its frame.
     const negation = page.locator("#learn-negation");
-    await expect(negation.getByTestId("bs-learn-figure").first()).toContainText("(i)");
+    await expect(negation.getByTestId("bs-learn-modern").first()).toHaveText(/b → ¬a/);
     // Only a rewritten example spells out its literal reading and what it was rewritten from.
     await expect(negation.getByTestId("bs-learn-literal")).toHaveCount(0);
     await expect(page.locator("#learn-connectives").getByTestId("bs-learn-literal").first()).toContainText(
@@ -237,6 +237,12 @@ test.describe("Begriffsschrift lessons", () => {
       await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
     }).toPass();
     await expect(page).toHaveURL(/#write$/);
+    // Back returns to the lesson.
+    await page.goBack();
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "Try b → a in the editor" })).toBeInViewport();
+    await page.goForward();
+    await expect(page.getByRole("tab", { name: "Write and draw" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("bs-tidy")).toHaveText("b → a");
   });
 });
