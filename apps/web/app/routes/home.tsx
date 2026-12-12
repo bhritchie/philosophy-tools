@@ -1,6 +1,8 @@
+import { ComingSoonCard } from "~/components/coming-soon-card";
 import { ConstructionNotice } from "~/components/construction-notice";
 import { ToolCard } from "~/components/tool-card";
 import { sortStarredFirst, useStarred } from "~/lib/starred";
+import { comingSoonTools } from "~/tools/coming-soon";
 import { tools } from "~/tools/registry";
 import type { Route } from "./+types/home";
 
@@ -34,6 +36,9 @@ export default function Home() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sortStarredFirst(tools, starred).map((t) => (
             <ToolCard key={t.slug} tool={t} starred={isStarred(t.slug)} onToggleStar={() => toggle(t.slug)} />
+          ))}
+          {comingSoonTools().map((t) => (
+            <ComingSoonCard key={t.slug} tool={t} />
           ))}
         </ul>
       </section>
