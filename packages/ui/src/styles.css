@@ -30,6 +30,8 @@
   --band-accent: #f2a493;
   --success: #1f5e3a;
   --destructive: #9b2c2c;
+  --rival: #2f5d75;
+  --rival-foreground: #fbf8f3;
   --ring: #800000;
   --radius: 4px;
   color-scheme: light;
@@ -53,6 +55,8 @@
     --band-accent: #e2705f;
     --success: #8fd1a6;
     --destructive: #f0a3a3;
+    --rival: #8bbcd4;
+    --rival-foreground: #1a1416;
     --ring: #e2705f;
     color-scheme: dark;
   }
@@ -75,6 +79,9 @@
   --color-band-accent: var(--band-accent);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
+  /* A second fill beside the primary, for a rival or contrast (e.g. not-H against H). */
+  --color-rival: var(--rival);
+  --color-rival-foreground: var(--rival-foreground);
   --color-ring: var(--ring);
   --radius-md: var(--radius);
   --font-serif: "Gentium Plus", "Iowan Old Style", Georgia, "Times New Roman", serif;
