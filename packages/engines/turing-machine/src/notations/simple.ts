@@ -18,24 +18,24 @@ import {
 } from "./common";
 import { parseTapeInput, printTapeInput } from "./turing";
 
-const HEADERS = ["start", "input", "tape", "squares"] as const;
+export const HEADERS = ["start", "input", "tape", "squares"] as const;
 
-function sym(token: string): string {
+export function sym(token: string): string {
   return token === "_" ? BLANK : normaliseSymbol(token);
 }
 
-function show(s: string): string {
+export function show(s: string): string {
   return s === BLANK ? "_" : s;
 }
 
-interface Settings {
+export interface Settings {
   start?: string;
   input: string[];
   tape: Machine["tape"];
   figureSquares: boolean;
 }
 
-function applyHeader(settings: Settings, key: string, value: string, n: number): void {
+export function applyHeader(settings: Settings, key: string, value: string, n: number): void {
   if (key === "start") settings.start = value;
   else if (key === "input") settings.input = parseTapeInput(value);
   else if (key === "tape") {
@@ -44,7 +44,7 @@ function applyHeader(settings: Settings, key: string, value: string, n: number):
   } else settings.figureSquares = /^f\/e$/i.test(value);
 }
 
-function headerLines(m: Machine, firstState: string | undefined): string[] {
+export function headerLines(m: Machine, firstState: string | undefined): string[] {
   const out: string[] = [];
   if (firstState !== m.startState) out.push(`start: ${m.startState}`);
   const input = printTapeInput(m.input);

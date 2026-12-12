@@ -1,6 +1,6 @@
 import { BLANK, type Machine, type Problem } from "../model";
 
-export type NotationId = "turing" | "quintuples" | "grid" | "yaml" | "morphett";
+export type NotationId = "turing" | "quintuples" | "quadruples" | "grid" | "yaml" | "morphett" | "description" | "bbchallenge";
 
 export interface ParseResult {
   machine?: Machine;
