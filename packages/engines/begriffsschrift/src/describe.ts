@@ -3,7 +3,7 @@
  * structure navigation on the page. They follow Frege's structure rather than
  * modern notation: "if b, then a", "for every Gothic a, …".
  */
-import { type Frege, type Judgement, type Letter, type Term, VOWEL_NAMES, children } from "./model";
+import { type Frege, type Judgement, type Letter, type Term, VOWEL_NAMES, children, gothic } from "./model";
 
 function letter(l: Letter): string {
   if (l.greek) return VOWEL_NAMES[l.greek] ?? l.greek;
@@ -89,4 +89,13 @@ export function structure(j: Judgement): StructureItem[] {
   };
   walk(j.content, 1);
   return out;
+}
+
+const GREEK = new Map(Object.entries(VOWEL_NAMES).map(([letter, name]) => [name, letter]));
+
+/** A spoken reading for the eye: "Gothic a" becomes 𝔞 and "epsilon" ε. Screen readers keep the words. */
+export function withFregeLetters(text: string): string {
+  return text
+    .replace(/Gothic (\p{L}[\p{L}\p{N}′']*)/gu, (_, name: string) => gothic(name))
+    .replace(/\b(epsilon|alpha|eta|iota|omicron|upsilon|omega)\b/g, (name) => GREEK.get(name) ?? name);
 }

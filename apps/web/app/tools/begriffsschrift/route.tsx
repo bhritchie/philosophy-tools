@@ -1,4 +1,5 @@
-import { type ClipboardEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ClipboardEvent, Fragment, type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   DEFAULT_PRESET,
   EDITS,
@@ -25,12 +26,13 @@ import {
   structure,
   toBegriff,
   toGrundgesetze,
-  toSvg,
+  withFregeLetters,
 } from "@philosophy-tools/engine-begriffsschrift";
 import { Button, Input } from "@philosophy-tools/ui";
 import { ToolHeader } from "~/components/tool-header";
 import { manifest } from "./manifest";
-import { Diagram, NotationDifferences, NotationHelp, ReadingText, Rewrites } from "./parts";
+import { Learn } from "./learn";
+import { CopyIcon, Diagram, Info, NotationDifferences, ReadingText, Rewrites } from "./parts";
 import { Reader } from "./reader";
 import { decodeShare, encodeShare } from "./share";
 import type { Route } from "./+types/route";
@@ -41,13 +43,25 @@ export function meta(_: Route.MetaArgs) {
 
 type Shown = Extract<Rendered, { ok: true }>;
 type Package = "begriff" | "grundgesetze";
-type View = "renderer" | "reader";
+type View = "learn" | "renderer" | "reader";
+/** Each tab's name, and a shorter one for phones. */
+const VIEWS: [View, string, string][] = [
+  ["learn", "Learn the notation", "Learn"],
+  ["renderer", "Write and draw", "Write"],
+  ["reader", "Read Part II", "Part II"],
+];
 
 const label = "font-sans text-sm font-semibold text-muted-foreground";
 const select = "min-h-11 rounded-md border border-input bg-card px-3 font-sans text-[15px]";
 const GROUPS = [...new Set(presets.map((p) => p.group))];
-const PROFILES: Record<Profile, string> = { "1879": "Begriffsschrift (1879)", "1893": "Grundgesetze (1893)" };
-const DEFAULT_PACKAGE: Record<Profile, Package> = { "1879": "begriff", "1893": "grundgesetze" };
+const PROFILES: Record<Profile, string> = {
+  "1879": "Begriffsschrift (1879)",
+  "1893": "Grundgesetze (1893)",
+};
+const DEFAULT_PACKAGE: Record<Profile, Package> = {
+  "1879": "begriff",
+  "1893": "grundgesetze",
+};
 const EDIT_ORDER: Edit[] = ["negate", "unnegate", "generalise", "condition", "swap", "delete"];
 
 interface Symbol {
@@ -72,14 +86,19 @@ const SYMBOLS: Symbol[] = [
 
 const initial = preset(DEFAULT_PRESET) ?? (presets[0] as (typeof presets)[number]);
 
-function download(name: string, blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+/** The tab a URL fragment opens: #write or a share link for the editor, #p=<n> for Part II, anything else Learn. */
+function viewOf(hash: string): View {
+  if (/(?:^#|&)p=\d+/.test(hash)) return "reader";
+  if (hash === "#write" || /^#f=/.test(hash)) return "renderer";
+  return "learn";
 }
+
+function propositionOf(hash: string): number | undefined {
+  const p = /(?:^#|&)p=(\d+)/.exec(hash);
+  return p ? Math.min(68, Math.max(1, Number(p[1]))) : undefined;
+}
+
+const noSubscribe = () => () => {};
 
 /** A tree back into modern text: the tidied reading, which lowers to the same tree. */
 function textOf(content: Frege): string {
@@ -90,6 +109,8 @@ function keyName(kind: Edit): string {
   return kind === "delete" ? "Delete" : EDITS[kind].key.toUpperCase();
 }
 
+const tool = "min-h-9 px-2.5 text-sm font-medium";
+
 export default function Begriffsschrift() {
   const [presetId, setPresetId] = useState<string>(initial.id);
   const [formula, setFormula] = useState(initial.formula);
@@ -98,7 +119,7 @@ export default function Begriffsschrift() {
   const [compare, setCompare] = useState(false);
   const [pkg, setPkg] = useState<Package | undefined>();
   const [highlight, setHighlight] = useState<string | undefined>();
-  const [selected, setSelected] = useState<string>("0");
+  const [selected, setSelected] = useState<string | undefined>();
   const [focusToken, setFocusToken] = useState(0);
   const [letter, setLetter] = useState<string | undefined>();
   const [part, setPart] = useState<string | undefined>();
@@ -107,8 +128,14 @@ export default function Begriffsschrift() {
   const [redo, setRedo] = useState<string[]>([]);
   const [latexIn, setLatexIn] = useState("");
   const [message, setMessage] = useState<string | undefined>();
-  const [view, setView] = useState<View>("renderer");
-  const [reading, setReading] = useState(1);
+  // The tab lives in the URL fragment, so Back and Forward move between tabs. The server never sees the
+  // fragment, so the first render (and hydration) shows the default tab.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const view: View = hydrated ? viewOf(location.hash) : "learn";
+  const [lastReading, setLastReading] = useState(1);
+  const reading = propositionOf(location.hash) ?? lastReading;
   const input = useRef<HTMLInputElement>(null);
   const partInput = useRef<HTMLInputElement>(null);
   const typedFrom = useRef<string | undefined>(undefined);
@@ -127,10 +154,10 @@ export default function Begriffsschrift() {
 
   const items = useMemo(() => structure(shown.judgement), [shown]);
   const root = shown.judgement.content;
-  const sel = items.some((i) => i.id === selected) ? selected : (items[0]?.id ?? "0");
-  const selectedNode = find(root, sel)?.node ?? root;
-  const available = useMemo(() => new Set(editsFor(root, sel)), [root, sel]);
-  const letters = useMemo(() => freeLetters(selectedNode), [selectedNode]);
+  const sel = selected !== undefined && items.some((i) => i.id === selected) ? selected : undefined;
+  const selectedNode = sel === undefined ? undefined : find(root, sel)?.node;
+  const available = useMemo(() => new Set(sel === undefined ? [] : editsFor(root, sel)), [root, sel]);
+  const letters = useMemo(() => (selectedNode ? freeLetters(selectedNode) : []), [selectedNode]);
   const chosenLetter = letter && letters.includes(letter) ? letter : letters[0];
 
   const latexPackage = pkg ?? DEFAULT_PACKAGE[profile];
@@ -144,13 +171,7 @@ export default function Begriffsschrift() {
   useEffect(() => {
     let live = true;
     decodeShare(window.location.hash).then((shared) => {
-      if (!live) return;
-      const p = /(?:^#|&)p=(\d+)/.exec(window.location.hash);
-      if (p) {
-        setView("reader");
-        setReading(Math.min(68, Math.max(1, Number(p[1]))));
-      }
-      if (!shared) return;
+      if (!live || !shared) return;
       setPresetId("");
       setFormula(shared.formula);
       setAsserted(shared.asserted);
@@ -179,7 +200,7 @@ export default function Begriffsschrift() {
     change(p.formula);
     setPresetId(id);
     setProfile(p.profile ?? "1879");
-    setSelected("0");
+    setSelected(undefined);
     setMessage(undefined);
   }
 
@@ -206,6 +227,7 @@ export default function Begriffsschrift() {
   }
 
   function runEdit(kind: Edit) {
+    if (sel === undefined) return;
     const done = applyEdit(root, sel, kind, kind === "generalise" ? chosenLetter : undefined);
     if (!done) return;
     change(textOf(done.content));
@@ -216,13 +238,14 @@ export default function Begriffsschrift() {
   }
 
   function openPart() {
+    if (!selectedNode) return;
     setPart(textOf(selectedNode));
     setPartError(undefined);
     requestAnimationFrame(() => partInput.current?.select());
   }
 
   function applyPart() {
-    if (part === undefined) return;
+    if (part === undefined || sel === undefined) return;
     const parsed = parseModern(part);
     if (!parsed.ok) {
       setPartError(`Column ${parsed.error.column}: ${parsed.error.message}`);
@@ -254,7 +277,7 @@ export default function Begriffsschrift() {
       return true;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
-    if (e.key === "Enter" || e.key === "e") {
+    if ((e.key === "Enter" || e.key === "e") && sel !== undefined) {
       openPart();
       return true;
     }
@@ -279,7 +302,7 @@ export default function Begriffsschrift() {
     change(r.formula);
     setAsserted(r.asserted);
     if (/\\GG[a-z]/.test(text)) setProfile("1893");
-    setSelected("0");
+    setSelected(undefined);
     setMessage("Read the formula from LaTeX.");
     return true;
   }
@@ -315,7 +338,7 @@ export default function Begriffsschrift() {
   async function copyLink() {
     const fragment = await encodeShare({ formula, asserted, profile });
     const url = `${window.location.origin}${window.location.pathname}#${fragment}`;
-    window.history.replaceState(null, "", `#${fragment}`);
+    navigate({ hash: fragment }, { replace: true, preventScrollReset: true });
     try {
       await navigator.clipboard.writeText(url);
       setMessage("Link copied. Anyone who opens it gets this formula.");
@@ -324,110 +347,131 @@ export default function Begriffsschrift() {
     }
   }
 
-  const fileName = (current?.title ?? "begriffsschrift").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
-  function svgFile(scale = 1) {
-    return toSvg(shown.diagram, {
-      title: current?.title ?? formula,
-      description: shown.description,
-      background: "#ffffff",
-      scale,
-    });
-  }
-
-  function downloadSvg() {
-    download(`${fileName}.svg`, new Blob([svgFile()], { type: "image/svg+xml" }));
-  }
-
-  function downloadPng() {
-    const scale = 4;
-    const img = new Image();
-    const url = URL.createObjectURL(new Blob([svgFile(scale)], { type: "image/svg+xml" }));
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      canvas.getContext("2d")?.drawImage(img, 0, 0);
-      URL.revokeObjectURL(url);
-      canvas.toBlob((blob) => blob && download(`${fileName}.png`, blob), "image/png");
-    };
-    img.src = url;
-  }
-
   function goTo(n: number) {
-    setReading(n);
-    window.history.replaceState(null, "", `#p=${n}`);
+    setLastReading(n);
+    navigate({ hash: `p=${n}` }, { replace: true, preventScrollReset: true });
   }
 
+  /** A new history entry, so Back returns to the tab (and the scroll position) you came from. */
   function chooseView(v: View) {
-    setView(v);
-    window.history.replaceState(null, "", v === "reader" ? `#p=${reading}` : window.location.pathname);
+    if (v === view) return;
+    if (view === "reader") setLastReading(reading);
+    navigate({ hash: v === "reader" ? `p=${reading}` : v === "renderer" ? "write" : "" });
   }
 
-  function editFromReader(text: string) {
+  function openInEditor(text: string, how: { profile?: Profile; asserted?: boolean; message: string }) {
     change(text);
-    setProfile("1879");
-    setSelected("0");
+    setProfile(how.profile ?? "1879");
+    setAsserted(how.asserted ?? true);
+    setSelected(undefined);
+    setPart(undefined);
     chooseView("renderer");
-    setMessage("Opened the proposition in the editor.");
+    setMessage(how.message);
   }
 
   const error = result.ok ? undefined : result.error;
   const selectedLabel = items.find((i) => i.id === sel)?.label ?? "";
+  const selectedText = selectedNode ? printReading(raiseTidy(selectedNode), "frege") : "";
+  const lit = highlight ?? sel;
+
+  const letterChoice = letters.length > 1 && (
+    <label className="flex items-center gap-1">
+      <span className="text-muted-foreground">over</span>
+      <select
+        className="min-h-9 rounded-md border border-input bg-card px-2 font-serif"
+        value={chosenLetter}
+        onChange={(e) => setLetter(e.target.value)}
+        aria-label="Letter to generalise over"
+      >
+        {letters.map((l) => (
+          <option key={l} value={l}>
+            {l} (becomes {gothic(l)})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   const editor = (
-    <div className="mt-3 space-y-2">
-      <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Edit the selected part" aria-controls="bs-diagram-tree">
-        {EDIT_ORDER.map((kind) => (
-          <Button
-            key={kind}
-            variant="outline"
-            className="px-3"
-            disabled={!available.has(kind)}
-            title={`${EDITS[kind].help} (${keyName(kind)})`}
-            aria-keyshortcuts={kind === "delete" ? "Delete Backspace" : EDITS[kind].key}
-            onClick={() => runEdit(kind)}
-          >
-            {EDITS[kind].label}
-          </Button>
-        ))}
-        {available.has("generalise") && letters.length > 1 && (
-          <label className="flex items-center gap-1 font-sans text-sm">
-            <span className="text-muted-foreground">over</span>
-            <select
-              className="min-h-9 rounded-md border border-input bg-card px-2 font-serif"
-              value={chosenLetter}
-              onChange={(e) => setLetter(e.target.value)}
-              aria-label="Letter to generalise over"
+    <div className="mt-2 space-y-2">
+      <div
+        className="flex min-h-10 flex-wrap items-center gap-1 font-sans text-sm"
+        role="toolbar"
+        aria-label="Edit the selected part"
+        aria-controls="bs-diagram-tree"
+      >
+        {sel !== undefined ? (
+          <>
+            <span
+              className="mr-1 inline-flex items-center gap-1 rounded-md border border-primary/40 bg-muted py-0.5 pr-0.5 pl-2"
+              data-testid="bs-selected"
+              title={selectedLabel}
             >
-              {letters.map((l) => (
-                <option key={l} value={l}>
-                  {l} (becomes {gothic(l)})
-                </option>
-              ))}
-            </select>
-          </label>
+              <span className="sr-only">Selected: {selectedLabel}. </span>
+              <span className="font-serif text-base" aria-hidden="true">
+                {selectedText}
+              </span>
+              <button
+                type="button"
+                className="inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
+                aria-label="Clear the selection"
+                title="Clear the selection (Escape)"
+                onClick={() => {
+                  setSelected(undefined);
+                  setPart(undefined);
+                }}
+              >
+                ×
+              </button>
+            </span>
+            {EDIT_ORDER.filter((kind) => available.has(kind)).map((kind) => (
+              <Fragment key={kind}>
+                <Button
+                  variant="ghost"
+                  className={tool}
+                  title={`${EDITS[kind].help} (${keyName(kind)})`}
+                  aria-keyshortcuts={kind === "delete" ? "Delete Backspace" : EDITS[kind].key}
+                  onClick={() => runEdit(kind)}
+                >
+                  {EDITS[kind].label}
+                </Button>
+                {kind === "generalise" && letterChoice}
+              </Fragment>
+            ))}
+            <Button
+              variant="ghost"
+              className={tool}
+              onClick={openPart}
+              aria-keyshortcuts="Enter E"
+              title="Type a new formula for the selected part (Enter)"
+            >
+              Retype part
+            </Button>
+          </>
+        ) : (
+          <span className="mr-1 text-muted-foreground">Click part of the diagram to edit it.</span>
         )}
-        <Button variant="outline" className="px-3" onClick={openPart} aria-keyshortcuts="Enter E" title="Type a new formula for the selected part (Enter)">
-          Edit part
-        </Button>
-        <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
-        <Button variant="outline" className="px-3" disabled={undo.length === 0} onClick={() => step(true)} aria-keyshortcuts="Control+Z Meta+Z">
-          Undo
-        </Button>
-        <Button
-          variant="outline"
-          className="px-3"
-          disabled={redo.length === 0}
-          onClick={() => step(false)}
-          aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
-        >
-          Redo
-        </Button>
+        <span className="ml-auto flex gap-1">
+          <Button
+            variant="ghost"
+            className={tool}
+            disabled={undo.length === 0}
+            onClick={() => step(true)}
+            aria-keyshortcuts="Control+Z Meta+Z"
+          >
+            Undo
+          </Button>
+          <Button
+            variant="ghost"
+            className={tool}
+            disabled={redo.length === 0}
+            onClick={() => step(false)}
+            aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
+          >
+            Redo
+          </Button>
+        </span>
       </div>
-      <p className="font-sans text-sm text-muted-foreground" data-testid="bs-selected">
-        Selected: {selectedLabel}
-      </p>
       {part !== undefined && (
         <form
           className="flex flex-wrap items-start gap-2"
@@ -486,68 +530,94 @@ export default function Begriffsschrift() {
       <ToolHeader tool={manifest} />
 
       <div role="tablist" aria-label="Views" className="mb-6 flex gap-1 border-b border-border">
-        {(
-          [
-            ["renderer", "Write and draw"],
-            ["reader", "Read Part II"],
-          ] as const
-        ).map(([v, name]) => (
+        {VIEWS.map(([v, name, short], i) => (
           <button
             key={v}
             type="button"
             role="tab"
+            aria-label={name}
             id={`bs-tab-${v}`}
             aria-selected={view === v}
             aria-controls={`bs-panel-${v}`}
             tabIndex={view === v ? 0 : -1}
             className={
               view === v
-                ? "-mb-px min-h-11 rounded-t-md border border-b-0 border-border bg-background px-4 font-sans text-[15px] font-semibold"
-                : "min-h-11 px-4 font-sans text-[15px] text-muted-foreground hover:text-foreground"
+                ? "-mb-px min-h-11 rounded-t-md border border-b-0 border-border bg-background px-3 font-sans text-[15px] font-semibold sm:px-4"
+                : "min-h-11 px-3 font-sans text-[15px] text-muted-foreground hover:text-foreground sm:px-4"
             }
             onClick={() => chooseView(v)}
             onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                const next: View = v === "renderer" ? "reader" : "renderer";
-                chooseView(next);
-                document.getElementById(`bs-tab-${next}`)?.focus();
-              }
+              const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+              if (by === 0) return;
+              const next = VIEWS[(i + by + VIEWS.length) % VIEWS.length]?.[0] ?? v;
+              chooseView(next);
+              document.getElementById(`bs-tab-${next}`)?.focus();
             }}
           >
-            {name}
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{name}</span>
           </button>
         ))}
       </div>
 
-      {view === "reader" ? (
-        <div role="tabpanel" id="bs-panel-reader" aria-labelledby="bs-tab-reader">
-          <Reader n={reading} onGo={goTo} onEdit={editFromReader} />
+      {view === "learn" && (
+        <div role="tabpanel" id="bs-panel-learn" aria-labelledby="bs-tab-learn">
+          <Learn
+            onTry={(text, how) =>
+              openInEditor(text, {
+                ...how,
+                message: "Opened the example in the editor.",
+              })
+            }
+          />
         </div>
-      ) : (
-        <div role="tabpanel" id="bs-panel-renderer" aria-labelledby="bs-tab-renderer">
+      )}
 
+      {view === "reader" && (
+        <div role="tabpanel" id="bs-panel-reader" aria-labelledby="bs-tab-reader">
+          <Reader
+            n={reading}
+            onGo={goTo}
+            onEdit={(text) =>
+              openInEditor(text, {
+                message: "Opened the proposition in the editor.",
+              })
+            }
+          />
+        </div>
+      )}
+
+      {view === "renderer" && (
+        <div role="tabpanel" id="bs-panel-renderer" aria-labelledby="bs-tab-renderer">
           <section aria-labelledby="bs-formula" className="space-y-4">
             <h2 id="bs-formula" className="sr-only">
               Formula
             </h2>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1">
-                <span className={label}>Example</span>
-                <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
-                  {presetId === "" && <option value="">Your formula</option>}
-                  {GROUPS.map((g) => (
-                    <optgroup key={g} label={g}>
-                      {presets
-                        .filter((p) => p.group === g)
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.title}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </label>
+              <div className="flex items-end">
+                <label className="flex flex-col gap-1">
+                  <span className={label}>Example</span>
+                  <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)}>
+                    {presetId === "" && <option value="">Your formula</option>}
+                    {GROUPS.map((g) => (
+                      <optgroup key={g} label={g}>
+                        {presets
+                          .filter((p) => p.group === g)
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.title}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+                {current && (
+                  <Info label="About this example" className="mb-1.5 ml-1" testId="bs-note">
+                    {current.note}
+                  </Info>
+                )}
+              </div>
               <label className="flex flex-col gap-1">
                 <span className={label}>Notation</span>
                 <select
@@ -585,7 +655,6 @@ export default function Begriffsschrift() {
                 Copy link
               </Button>
             </div>
-            {current && <p className="max-w-prose text-muted-foreground">{current.note}</p>}
             {message && (
               <p className="font-sans text-[15px]" role="status" data-testid="bs-message">
                 {message}
@@ -593,9 +662,19 @@ export default function Begriffsschrift() {
             )}
 
             <div>
-              <label htmlFor="bs-input" className={label}>
-                Formula in modern notation
-              </label>
+              <div className="flex items-center">
+                <label htmlFor="bs-input" className={label}>
+                  Formula in modern notation
+                </label>
+                <Info label="Typing tips">
+                  <span className="block">
+                    Type ASCII if you prefer: <code>~</code> not, <code>&amp;</code> and, <code>v</code> or, <code>-&gt;</code>{" "}
+                    if–then, <code>&lt;-&gt;</code> iff, <code>all x</code> and <code>some x</code> for the quantifiers,{" "}
+                    <code>=</code> or <code>≡</code> for identity, and <code>{"{x : F(x)}"}</code> for a value-range.
+                  </span>
+                  <span className="mt-2 block">You can also paste LaTeX written for the begriff or grundgesetze packages.</span>
+                </Info>
+              </div>
               <Input
                 ref={input}
                 id="bs-input"
@@ -620,11 +699,8 @@ export default function Begriffsschrift() {
                 autoCorrect="off"
                 autoComplete="off"
                 aria-invalid={error ? true : undefined}
-                aria-describedby="bs-error bs-input-hint"
+                aria-describedby="bs-error"
               />
-              <p id="bs-input-hint" className="mt-1 font-sans text-sm text-muted-foreground">
-                You can also paste LaTeX written for the begriff or grundgesetze packages.
-              </p>
               <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Insert a symbol">
                 {SYMBOLS.filter((s) => !s.only || s.only === profile).map((s) => (
                   <button
@@ -649,18 +725,25 @@ export default function Begriffsschrift() {
             </div>
           </section>
 
-          <section aria-labelledby="bs-frege" className="mt-6">
-            <h2 id="bs-frege" className="text-2xl font-semibold">
-              In Frege’s notation
-            </h2>
-            <p className="mt-1 font-sans text-sm text-muted-foreground">
-              Click a stroke, or tab into the diagram and use the arrow keys, to select a part. Then edit it with the buttons or
-              their keys: N negate, U remove negation, G generalise, C add a condition, S swap conditions, Delete, Enter to type a
-              new part.
-            </p>
+          <section aria-labelledby="bs-frege" className="mt-4">
+            <div className="flex items-center">
+              <h2 id="bs-frege" className="text-2xl font-semibold">
+                In Frege’s notation
+              </h2>
+              <Info label="How to edit the diagram" className="ml-1">
+                <span className="block">
+                  Click a stroke, or tab into the diagram and use the arrow keys, to select a part. The selected part stays
+                  outlined until you press Escape or clear it.
+                </span>
+                <span className="mt-2 block">
+                  Keys: N negate, U remove a negation, G generalise, C add a condition, S swap conditions, Delete, Enter to retype
+                  the part, Ctrl+Z to undo.
+                </span>
+              </Info>
+            </div>
             {editor}
-            <div className={compare ? "mt-3 grid gap-4 xl:grid-cols-2" : "mt-3"}>
-              <div>
+            <div className={compare ? "mt-2 grid gap-4 md:grid-cols-2" : "mt-2"}>
+              <div className="min-w-0">
                 {compare && <h3 className={`${label} mb-1`}>{PROFILES[profile]}</h3>}
                 <Diagram
                   diagram={shown.diagram}
@@ -679,14 +762,14 @@ export default function Begriffsschrift() {
                 />
               </div>
               {compare && (
-                <div data-testid="bs-compare">
+                <div className="min-w-0" data-testid="bs-compare">
                   <h3 className={`${label} mb-1`}>{PROFILES[other]}</h3>
                   {otherResult?.ok ? (
                     <Diagram
                       diagram={otherResult.diagram}
                       items={structure(otherResult.judgement)}
                       description={otherResult.description}
-                      highlight={highlight}
+                      highlight={lit}
                       onHighlight={setHighlight}
                       interactive={false}
                       testId="bs-diagram-other"
@@ -699,51 +782,42 @@ export default function Begriffsschrift() {
                 </div>
               )}
             </div>
-            <p className="mt-2 max-w-prose text-[15px] text-muted-foreground" data-testid="bs-description">
-              {shown.description}
-            </p>
-            {compare && <NotationDifferences here={shown} there={otherResult?.ok ? otherResult : undefined} />}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={downloadSvg}>
-                Download SVG
-              </Button>
-              <Button variant="outline" onClick={downloadPng}>
-                Download PNG
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => copy(latex, `LaTeX copied. It needs the ${latexPackage} and amssymb packages.`)}
-              >
-                Copy LaTeX
-              </Button>
-            </div>
-          </section>
 
-          <section aria-labelledby="bs-readings" className="mt-10">
-            <h2 id="bs-readings" className="text-2xl font-semibold">
-              Read back
-            </h2>
-            <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <div className="mt-6 grid gap-6 md:grid-cols-3" aria-label="Translation, step by step" role="group">
               <div>
-                <h3 className={label}>Literally, with Frege’s primitives</h3>
-                <ReadingText reading={shown.literal} highlight={highlight} onHighlight={setHighlight} testId="bs-literal" />
+                <h3 className={label}>1. In words</h3>
+                <p className="mt-1 text-lg leading-relaxed" data-testid="bs-description">
+                  {withFregeLetters(shown.description)}
+                </p>
               </div>
               <div>
-                <h3 className={label}>In modern notation</h3>
-                <ReadingText reading={shown.tidy} highlight={highlight} onHighlight={setHighlight} testId="bs-tidy" />
+                <h3 className={label}>2. With Frege’s primitives</h3>
+                <ReadingText
+                  reading={shown.literal}
+                  style="frege"
+                  highlight={lit}
+                  onHighlight={setHighlight}
+                  testId="bs-literal"
+                />
+              </div>
+              <div>
+                <div className="flex items-center">
+                  <h3 className={label}>3. In modern notation</h3>
+                  <Info label="How it was translated" className="-my-2" testId="bs-rewrites-info">
+                    <Rewrites rewrites={shown.rewrites} />
+                  </Info>
+                </div>
+                <ReadingText reading={shown.tidy} highlight={lit} onHighlight={setHighlight} testId="bs-tidy" />
               </div>
             </div>
-            <h3 className={`${label} mt-6`}>How it was translated</h3>
-            <div className="mt-2">
-              <Rewrites rewrites={shown.rewrites} />
-            </div>
+            {compare && <NotationDifferences here={shown} there={otherResult?.ok ? otherResult : undefined} />}
           </section>
 
           <section aria-labelledby="bs-latex" className="mt-10">
             <h2 id="bs-latex" className="text-2xl font-semibold">
               LaTeX
             </h2>
-            <div className="mt-2 flex flex-wrap items-end gap-3">
+            <div className="mt-2 flex items-end">
               <label className="flex flex-col gap-1">
                 <span className={label}>Package</span>
                 <select
@@ -756,42 +830,54 @@ export default function Begriffsschrift() {
                   <option value="grundgesetze">grundgesetze (Marcus Rossberg)</option>
                 </select>
               </label>
+              <Info label="About the packages" className="mb-1.5 ml-1">
+                Gothic letters need <code>\mathfrak</code> from <code>amssymb</code>. Neither package has a value-range sign, so
+                value-ranges are written with an acute accent standing in for Frege’s smooth breathing.
+              </Info>
             </div>
-            <p className="mt-2 max-w-prose text-[15px] text-muted-foreground">
-              Gothic letters need <code>\mathfrak</code> from <code>amssymb</code>. Neither package has a value-range sign, so
-              value-ranges are written with an acute accent standing in for Frege’s smooth breathing.
-            </p>
-            <pre
-              className="mt-2 overflow-x-auto rounded-md border border-border bg-card p-3 font-mono text-sm"
-              data-testid="bs-latex"
-            >
-              {latex}
-            </pre>
-            <form
-              className="mt-4 max-w-prose space-y-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (importLatex(latexIn)) setLatexIn("");
-              }}
-            >
-              <label className="flex flex-col gap-1">
-                <span className={label}>Read a formula from LaTeX</span>
+            <div className="relative mt-2">
+              <pre
+                className="overflow-x-auto rounded-md border border-border bg-card p-3 pr-12 font-mono text-sm"
+                data-testid="bs-latex"
+              >
+                {latex}
+              </pre>
+              <button
+                type="button"
+                className="absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-md bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Copy LaTeX"
+                title="Copy LaTeX"
+                onClick={() => copy(latex, `LaTeX copied. It needs the ${latexPackage} and amssymb packages.`)}
+              >
+                <CopyIcon />
+              </button>
+            </div>
+            <details className="mt-4 max-w-prose">
+              <summary className="cursor-pointer font-sans text-[15px] text-muted-foreground hover:text-foreground">
+                Read a formula from LaTeX
+              </summary>
+              <form
+                className="mt-2 space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (importLatex(latexIn)) setLatexIn("");
+                }}
+              >
                 <textarea
-                  className="min-h-24 rounded-md border border-input bg-card p-2 font-mono text-sm"
+                  className="min-h-24 w-full rounded-md border border-input bg-card p-2 font-mono text-sm"
                   value={latexIn}
                   onChange={(e) => setLatexIn(e.target.value)}
                   placeholder={"\\BGassert\\BGconditional{b}{a}"}
                   spellCheck={false}
+                  aria-label="LaTeX to read"
                   data-testid="bs-latex-in"
                 />
-              </label>
-              <Button type="submit" variant="outline" disabled={latexIn.trim() === ""}>
-                Read LaTeX
-              </Button>
-            </form>
+                <Button type="submit" variant="outline" disabled={latexIn.trim() === ""}>
+                  Read LaTeX
+                </Button>
+              </form>
+            </details>
           </section>
-
-          <NotationHelp profile={profile} />
         </div>
       )}
     </div>

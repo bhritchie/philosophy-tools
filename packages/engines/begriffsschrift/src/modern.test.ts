@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Modern } from "./model";
-import { parseModern, printModern, printSegments, readingOf } from "./modern";
+import { parseModern, printModern, printReading, printSegments, readingOf } from "./modern";
 
 function parse(input: string): Modern {
   const r = parseModern(input);
@@ -162,5 +162,13 @@ describe("printing", () => {
   it("marks letters bound by a quantifier", () => {
     const r = readingOf(parse("∀x Rxy"));
     expect(r.k === "all" && r.f.k === "atom" && r.f.args.map((a) => a.bound)).toEqual([true, false]);
+  });
+});
+
+describe("printing with Frege's letters", () => {
+  it("writes bound letters in Gothic", () => {
+    const r = parseModern("∀x (Hx → Mx)");
+    if (!r.ok) throw new Error();
+    expect(printReading(readingOf(r.formula), "frege")).toBe("∀𝔵(H𝔵 → M𝔵)");
   });
 });
