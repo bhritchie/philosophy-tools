@@ -6,14 +6,16 @@ import { Form, Link, useActionData, useNavigation } from "react-router";
 import { TurnstileWidget } from "~/components/turnstile-widget";
 import { EMAIL_MAX, HONEYPOT_FIELD, KIND_LABELS, MESSAGE_MAX, MESSAGE_MIN, turnstileKeys } from "~/lib/feedback";
 import { type FeedbackActionData, submitFeedback } from "~/lib/feedback.server";
+import { pageMeta } from "~/lib/site";
 import { getTool, tools } from "~/tools/registry";
 import type { Route } from "./+types/feedback";
 
 export function meta(_: Route.MetaArgs) {
-  return [
-    { title: "Feedback · Philosophy Tools" },
-    { name: "description", content: "Report a bug, suggest a correction or share an idea for Philosophy Tools." },
-  ];
+  return pageMeta({
+    title: "Feedback",
+    description: "Report a bug, suggest a correction or share an idea for Philosophy Tools.",
+    path: "/feedback",
+  });
 }
 
 export function loader({ request }: Route.LoaderArgs) {

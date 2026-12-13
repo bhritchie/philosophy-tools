@@ -1,15 +1,13 @@
 import { ComingSoonCard } from "~/components/coming-soon-card";
 import { ConstructionNotice } from "~/components/construction-notice";
 import { ToolCard } from "~/components/tool-card";
+import { pageMeta } from "~/lib/site";
 import { sortStarredFirst, useStarred } from "~/lib/starred";
 import { comingSoonTools, liveTools } from "~/tools/coming-soon";
 import type { Route } from "./+types/home";
 
 export function meta(_: Route.MetaArgs) {
-  return [
-    { title: "Philosophy Tools" },
-    { name: "description", content: "Web tools for philosophers and philosophy students." },
-  ];
+  return pageMeta({ path: "/" });
 }
 
 export default function Home() {

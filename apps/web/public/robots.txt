@@ -1,0 +1,6 @@
+# philosophy.tools
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://philosophy.tools/sitemap.xml

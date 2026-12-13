@@ -10,6 +10,9 @@
     "app/lib/starred-store.ts",
     "app/lib/sentry.ts",
     "app/lib/feedback.ts",
+    "app/lib/site.ts",
+    "app/lib/sitemap.ts",
+    "app/lib/security-headers.ts",
     "app/env.d.ts"
   ],
   "compilerOptions": {

@@ -36,6 +36,15 @@ something the next session needs, propose an edit to this file in your PR.
   `pnpm --filter @philosophy-tools/db generate`). deploy.yml applies them to
   production and preview.yml to the shared preview database; `pnpm preview`
   applies them to the local D1.
+- Site pages (/about, /privacy, /feedback) and /sitemap.xml are routes in
+  apps/web/app/routes. Every page's `meta` uses `pageMeta` or `toolMeta` from
+  app/lib/site.ts (canonical URL, Open Graph, Twitter card; coming-soon tools
+  get noindex). The sitemap lists launched tools only. Update the privacy page
+  (and its date) whenever the site starts collecting something new.
+- Security headers: app/lib/security-headers.ts (Worker responses) and
+  public/_headers (static assets), kept in step by a unit test. The CSP is
+  report-only; a new third-party origin must be added there, and the e2e
+  suite fails on anything it would block.
 - apps/web/test: Vitest unit tests for app code; apps/web/e2e: Playwright.
 - specs/: one spec per tool, written by Brendan. specs/_template.md is the format.
 - docs/: decisions and runbooks.
