@@ -4,6 +4,7 @@
     "test/**/*",
     "app/tools/types.ts",
     "app/tools/registry.ts",
+    "app/tools/coming-soon.ts",
     "app/tools/*/manifest.ts",
     "app/tools/*/share.ts",
     "app/lib/starred-store.ts",

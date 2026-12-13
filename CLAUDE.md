@@ -24,6 +24,12 @@ something the next session needs, propose an edit to this file in your PR.
   app/tools/registry.ts. Adding a tool never touches the shell. Tools are served
   at /<slug> (old /tools/<slug> URLs redirect), so a slug must not clash with a
   site route such as `api`.
+  Tools not yet launched show as unlinked "Coming soon" home cards: unmerged
+  ones via the list in app/tools/coming-soon.ts (an entry hides itself once a
+  tool with its slug is registered, so tool PRs needn't edit that file), merged
+  ones via manifest `status: "coming-soon"` (the page still works at /<slug>
+  for testing; nothing links to it). Brendan launches a tool by changing that
+  status; new tool PRs merge as "coming-soon" unless he says otherwise.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
 - packages/ui: design tokens (src/styles.css), shadcn-style components and `cn`.
 - packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
