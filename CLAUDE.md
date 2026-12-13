@@ -24,6 +24,12 @@ something the next session needs, propose an edit to this file in your PR.
   app/tools/registry.ts. Adding a tool never touches the shell. Tools are served
   at /<slug> (old /tools/<slug> URLs redirect), so a slug must not clash with a
   site route such as `api`.
+  Tools not yet launched show as unlinked "Coming soon" home cards: unmerged
+  ones via the list in app/tools/coming-soon.ts (an entry hides itself once a
+  tool with its slug is registered, so tool PRs needn't edit that file), merged
+  ones via manifest `status: "coming-soon"` (the page still works at /<slug>
+  for testing; nothing links to it). Brendan launches a tool by changing that
+  status; new tool PRs merge as "coming-soon" unless he says otherwise.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
 - packages/ui: design tokens (src/styles.css), shadcn-style components and `cn`.
 - packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
@@ -58,6 +64,11 @@ something the next session needs, propose an edit to this file in your PR.
 - Saved payloads are validated and versioned by schema_version.
 - Never log or send to Sentry: emails, passwords, tokens, saved content.
   Sentry user context is the user id only.
+- Sentry (docs/sentry.md): one config, app/lib/sentry.ts, for browser and
+  Worker. Errors, tracing and logs; no Session Replay or feedback widget. It
+  reports only when SENTRY_ENVIRONMENT is `preview` or `production` (set by
+  the workflows). Its hooks strip queries and fragments from every URL, since
+  share links carry the user's work; keep that when adding anything.
 - Every query on user data filters by the signed-in user id.
 - The Worker reaches D1 through the `DB` binding via a `getDb(env)` helper
   wrapping `drizzle(env.DB)`, never a global.
@@ -95,10 +106,11 @@ something the next session needs, propose an edit to this file in your PR.
 - preview.yml: Worker Preview `pr-<N>` (URL commented on the PR), Playwright
   against it, preview deleted on PR close. Later, with the database: D1
   migrations on the shared preview database first.
-- deploy.yml (push to master): wrangler deploy, wait for /api/health to report
-  the commit, Playwright against production. To come: Sentry release
-  (release = commit SHA) + source maps, the after-deploy scheduled task (called
-  once, never on retry), and D1 migrations once the database exists.
+- deploy.yml (push to master): build (creates the Sentry release = commit SHA
+  and uploads source maps), wrangler deploy, Sentry deploy marker, wait for
+  /api/health to report the commit, Playwright against production. To come:
+  the after-deploy scheduled task (called once, never on retry), and D1
+  migrations once the database exists.
 - Secrets come from GitHub Actions secrets or Worker secrets. Never commit them.
 - Pin every third-party action to a full commit SHA.
 - Never use `pull_request_target` to check out or run PR code; the repo is
