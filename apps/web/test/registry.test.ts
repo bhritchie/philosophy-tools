@@ -11,7 +11,7 @@ describe("tool registry", () => {
   });
 
   it("has no slug that clashes with a site route, since tools live at /<slug>", () => {
-    for (const { slug } of tools) expect(["api", "tools"]).not.toContain(slug);
+    for (const { slug } of tools) expect(["api", "tools", "feedback"]).not.toContain(slug);
   });
 
   it("has a route module and an engine package for every tool", () => {

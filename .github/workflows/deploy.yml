@@ -3,8 +3,8 @@ name: deploy
 # Production deploy: every push to master (i.e. every merged PR).
 # The build creates the Sentry release (the commit SHA) and uploads its source
 # maps; after the deploy, Sentry is told the release is live. The after-deploy
-# scheduled task (Phase 4) is added here later. D1 migrations arrive with the deferred
-# Accounts phase.
+# scheduled task (Phase 4) is added here later. D1 migrations (packages/db/migrations)
+# are applied to the production database just before the deploy.
 
 on:
   push:
@@ -44,6 +44,13 @@ jobs:
           SENTRY_ENVIRONMENT: production
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: pnpm --filter web build
+      # Migrations must stay backward compatible: they run before the new code serves.
+      - name: Apply D1 migrations (production)
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler d1 migrations apply DB --remote
       - name: Deploy to Cloudflare
         working-directory: apps/web
         env:
