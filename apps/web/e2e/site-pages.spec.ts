@@ -64,7 +64,12 @@ async function cspViolations(page: Page, path: string): Promise<string[]> {
     });
   });
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  if (path === "/feedback") {
+    // Turnstile keeps the network busy; its token means its script and frame have loaded.
+    await expect(page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue("", { timeout: 15_000 });
+  } else {
+    await page.waitForLoadState("networkidle");
+  }
   return page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
 }
 
