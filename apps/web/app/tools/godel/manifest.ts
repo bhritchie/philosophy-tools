@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "Turn formulas and proofs into numbers and back, in Gödel’s 1931 coding and others, and walk through the diagonal lemma: how a sentence of arithmetic can say something about its own number.",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };
