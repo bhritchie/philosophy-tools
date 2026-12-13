@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Breadcrumb, ErrorEvent } from "@sentry/react-router";
+import { createStaticHandler, data } from "react-router";
 
 import {
   SENTRY_ENABLED,
@@ -8,6 +9,7 @@ import {
   beforeSendLog,
   beforeSendSpan,
   dataCollection,
+  shouldReportServerError,
   stripUrl,
 } from "../app/lib/sentry";
 
@@ -90,5 +92,36 @@ describe("Sentry privacy settings", () => {
     expect(beforeSendLog(log).attributes).toEqual({ "url.full": "https://philosophy.tools/turing-machine" });
     const crumb: Breadcrumb = { category: "fetch", data: { url: "/api/health?x=1", method: "GET" } };
     expect(beforeBreadcrumb(crumb).data).toEqual({ url: "/api/health", method: "GET" });
+  });
+});
+
+describe("shouldReportServerError", () => {
+  // What React Router hands to handleError when a bot POSTs to a page with no
+  // action (PHILOSOPHY-TOOLS-3: POST /wp-json/batch/v1 answered 405).
+  async function routerError(method: string, loader: () => unknown): Promise<unknown> {
+    const handler = createStaticHandler([{ id: "page", path: "*", loader }]);
+    const context = await handler.query(new Request("https://philosophy.tools/wp-json/batch/v1", { method }));
+    if (context instanceof Response) throw new Error("expected a static handler context");
+    return context.errors?.page;
+  }
+
+  it("skips a 405 for a POST to a page with no action", async () => {
+    const error = await routerError("POST", () => null);
+    expect(shouldReportServerError(error)).toBe(false);
+  });
+
+  it("skips a thrown 404", async () => {
+    const error = await routerError("GET", () => {
+      throw data(null, { status: 404 });
+    });
+    expect(shouldReportServerError(error)).toBe(false);
+  });
+
+  it("keeps 5xx responses and real exceptions", async () => {
+    const thrown500 = await routerError("GET", () => {
+      throw data(null, { status: 500 });
+    });
+    expect(shouldReportServerError(thrown500)).toBe(true);
+    expect(shouldReportServerError(new Error("boom"))).toBe(true);
   });
 });

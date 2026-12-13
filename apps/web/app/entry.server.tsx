@@ -6,6 +6,7 @@ import {
   type HandleErrorFunction,
   type RouterContextProvider,
 } from "react-router";
+import { shouldReportServerError } from "./lib/sentry";
 
 export const streamTimeout = 5_000;
 
@@ -28,9 +29,13 @@ export default function handleRequest(
 }
 
 // Sends loader, action and render errors to Sentry (aborted requests skipped).
-export const handleError: HandleErrorFunction = Sentry.createSentryHandleError({
-  logErrors: false,
-});
+// 4xx route error responses, such as bots POSTing to pages with no action,
+// are not errors in the app and are left out.
+const sentryHandleError = Sentry.createSentryHandleError({ logErrors: false });
+
+export const handleError: HandleErrorFunction = (error, args) => {
+  if (shouldReportServerError(error)) return sentryHandleError(error, args);
+};
 
 // Spans for loaders, actions, middleware and request handlers, named by route.
 export const instrumentations = [Sentry.createSentryServerInstrumentation()];

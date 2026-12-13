@@ -7,6 +7,7 @@
  * removed because share links carry the user's own work in them.
  */
 import type { Breadcrumb, BrowserOptions, ErrorEvent } from "@sentry/react-router";
+import { isRouteErrorResponse } from "react-router";
 
 type SpanJSON = Parameters<NonNullable<BrowserOptions["beforeSendSpan"]>>[0];
 type Log = Parameters<NonNullable<BrowserOptions["beforeSendLog"]>>[0];
@@ -95,6 +96,16 @@ export function beforeSendLog(log: Log): Log {
 export function beforeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   scrubAttributes(breadcrumb.data);
   return breadcrumb;
+}
+
+/**
+ * Whether a server error is worth reporting. React Router turns requests it
+ * can't serve (say, a bot POSTing to /wp-json/... where no route has an
+ * action) into 4xx route error responses; those are the client's mistake,
+ * not ours, so only 5xx responses and real exceptions are reported.
+ */
+export function shouldReportServerError(error: unknown): boolean {
+  return !(isRouteErrorResponse(error) && error.status < 500);
 }
 
 /** Everything both SDKs share. */
