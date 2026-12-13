@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "A scrolling picture book for Paul Halmos’ Naive Set Theory (1960): diagrams and small experiments for each chapter, to read beside the book.",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };
