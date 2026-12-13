@@ -56,6 +56,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <a href="https://bhritchie.com" className="prose-link">
               Brendan Ritchie
             </a>
+            <span aria-hidden="true"> · </span>
+            <Link to="/feedback" className="prose-link">
+              Send feedback
+            </Link>
           </p>
         </footer>
         <ScrollRestoration />

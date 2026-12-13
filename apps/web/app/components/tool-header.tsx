@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { useStarred } from "~/lib/starred";
 import type { ToolManifest } from "~/tools/types";
 import { ConstructionNotice } from "./construction-notice";
@@ -17,6 +19,11 @@ export function ToolHeader({ tool }: { tool: ToolManifest }) {
         />
       </div>
       <p className="mt-3 text-muted-foreground">{tool.description}</p>
+      <p className="mt-2 font-sans text-sm">
+        <Link to={`/feedback?tool=${tool.slug}`} className="prose-link">
+          Send feedback on this tool
+        </Link>
+      </p>
       {tool.status !== "ready" && (
         <div className="mt-6">
           <ConstructionNotice title="Under construction">

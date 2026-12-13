@@ -3,7 +3,7 @@ name: preview
 # One Cloudflare Worker Preview per PR (named pr-<number>), with Playwright
 # run against its URL. Based on Cloudflare's published example:
 # https://developers.cloudflare.com/workers/previews/examples/
-# D1 migrations on the preview database arrive with the deferred Accounts phase.
+# Every preview shares the preview D1 database; its migrations are applied first.
 
 on:
   pull_request:
@@ -45,6 +45,12 @@ jobs:
           # Uploads source maps for the release; the build skips the upload without it.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: pnpm --filter web build
+      - name: Apply D1 migrations (preview database)
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler d1 migrations apply DB --remote --preview
       - name: Create or update the Preview
         id: deploy
         working-directory: apps/web

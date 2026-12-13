@@ -2,8 +2,7 @@
  * Wrangler configuration for the Philosophy Tools Worker.
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  *
- * Deploys run from GitHub Actions only (see CLAUDE.md).
- * D1 bindings arrive with the deferred Accounts phase.
+ * Deploys and D1 migrations run from GitHub Actions only (see CLAUDE.md).
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
@@ -19,9 +18,30 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
-	// Worker Previews (one per PR, see preview.yml). Preview-only vars and
-	// bindings (e.g. the preview D1 database, later) go in this block.
-	"previews": {},
+	// D1, through getDb(env) in app/lib/db.server.ts. Migrations come from
+	// packages/db (drizzle-kit) and are applied by deploy.yml and preview.yml.
+	// Local dev and tests use a local D1, never these databases.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "philosophy-tools",
+			"database_id": "26f46863-6479-4965-ad80-27d26ccd1c53",
+			// `wrangler d1 migrations apply DB --remote --preview` targets this one.
+			"preview_database_id": "da44477b-d3d2-4b85-a4f0-6d57b49fda7e",
+			"migrations_dir": "../../packages/db/migrations"
+		}
+	],
+	// Worker Previews (one per PR, see preview.yml) share the preview database.
+	"previews": {
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "philosophy-tools-preview",
+				"database_id": "da44477b-d3d2-4b85-a4f0-6d57b49fda7e",
+				"migrations_dir": "../../packages/db/migrations"
+			}
+		]
+	},
 	"routes": [
 		{ "pattern": "philosophy.tools", "custom_domain": true }
 	]

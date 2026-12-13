@@ -9,6 +9,7 @@
     "app/tools/*/share.ts",
     "app/lib/starred-store.ts",
     "app/lib/sentry.ts",
+    "app/lib/feedback.ts",
     "app/env.d.ts"
   ],
   "compilerOptions": {
