@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "The alphabet, the four figures and the table of Ramon Llull’s Ars brevis (1308): turn the rings of the fourth figure, read any combination of letters in words, and see why there are 36 pairs, 84 columns and 20 chambers in each.",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };
