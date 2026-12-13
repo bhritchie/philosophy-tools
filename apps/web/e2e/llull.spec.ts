@@ -1,8 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Llull's Art", () => {
-  test("shows the alphabet first", async ({ page }) => {
+  test("opens on an illustrated intro that leads into each view", async ({ page }) => {
     await page.goto("/llull");
+    await expect(page.getByRole("tab", { name: "Intro" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: /Nine letters stand for nine ideas/ })).toBeVisible();
+    await expect(page.getByTestId("llull-reading")).toContainText("Stanford Encyclopedia of Philosophy");
+    await page.getByRole("button", { name: "Turn the wheels →" }).click();
+    await expect(page.getByRole("tab", { name: "Fourth figure" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("slider", { name: "Middle ring" })).toBeVisible();
+  });
+
+  test("shows the alphabet", async ({ page }) => {
+    await page.goto("/llull#view=alphabet");
     const table = page.getByTestId("llull-alphabet");
     await expect(table).toContainText("goodness");
     await expect(table).toContainText("inconstancy");

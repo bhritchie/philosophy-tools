@@ -8,8 +8,9 @@
  */
 import { LETTERS, type Letter, chambers, chamberName, isLetter } from "@philosophy-tools/engine-llull";
 
-export type View = "alphabet" | "first" | "second" | "third" | "wheel" | "table";
+export type View = "intro" | "alphabet" | "first" | "second" | "third" | "wheel" | "table";
 export const VIEWS: readonly [View, string][] = [
+  ["intro", "Intro"],
   ["alphabet", "Alphabet"],
   ["first", "First figure"],
   ["second", "Second figure"],
@@ -30,7 +31,7 @@ export interface State {
   chamber?: string;
 }
 
-export const DEFAULT_STATE: State = { view: "alphabet", middle: 0, inner: 0, pos: 0, column: ["B", "C", "D"] };
+export const DEFAULT_STATE: State = { view: "intro", middle: 0, inner: 0, pos: 0, column: ["B", "C", "D"] };
 
 const n = LETTERS.length;
 
@@ -50,7 +51,7 @@ function letters(value: string | null, count: number): Letter[] | undefined {
 export function parseState(fragment: string): State {
   const params = new URLSearchParams(fragment.replace(/^#/, ""));
   const viewName = params.get("view");
-  const view = VIEWS.find(([v]) => v === viewName)?.[0] ?? "alphabet";
+  const view = VIEWS.find(([v]) => v === viewName)?.[0] ?? "intro";
   const pair = letters(params.get("pair"), 2) as [Letter, Letter] | undefined;
   const column = (letters(params.get("column"), 3) as [Letter, Letter, Letter] | undefined) ?? DEFAULT_STATE.column;
   const chamberText = params.get("chamber") ?? undefined;

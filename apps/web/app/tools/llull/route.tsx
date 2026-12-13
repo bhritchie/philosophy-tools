@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ToolHeader } from "~/components/tool-header";
+import { Intro } from "./intro";
 import { manifest } from "./manifest";
 import { AlphabetView, FirstFigure, FourthFigure, SecondFigure, TableView, ThirdFigure } from "./figures";
 import { DEFAULT_STATE, type State, VIEWS, type View, formatState, parseState } from "./share";
@@ -67,6 +68,14 @@ export default function Llull() {
       </div>
 
       <div role="tabpanel" id={`llull-panel-${state.view}`} aria-labelledby={`llull-tab-${state.view}`}>
+        {state.view === "intro" && (
+          <Intro
+            onOpen={(view) => {
+              chooseView(view);
+              document.getElementById(`llull-tab-${view}`)?.scrollIntoView({ block: "start" });
+            }}
+          />
+        )}
         {state.view === "alphabet" && <AlphabetView />}
         {state.view === "first" && <FirstFigure pair={state.pair} onPair={(pair) => update({ pair })} />}
         {state.view === "second" && <SecondFigure />}

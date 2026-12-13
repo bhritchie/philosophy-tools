@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_STATE, formatState, parseState } from "../app/tools/llull/share";
 
 describe("Llull's Art URL state", () => {
-  it("opens on the alphabet when the fragment is empty or unknown", () => {
+  it("opens on the intro when the fragment is empty or unknown", () => {
     expect(parseState("")).toEqual(DEFAULT_STATE);
     expect(parseState("#view=nonsense")).toEqual(DEFAULT_STATE);
   });
@@ -32,6 +32,7 @@ describe("Llull's Art URL state", () => {
   });
 
   it("writes only what the view needs", () => {
-    expect(formatState({ ...DEFAULT_STATE, middle: 3, pair: ["B", "C"] })).toBe("#view=alphabet");
+    expect(formatState({ ...DEFAULT_STATE, middle: 3, pair: ["B", "C"] })).toBe("#view=intro");
+    expect(formatState({ ...DEFAULT_STATE, view: "alphabet" })).toBe("#view=alphabet");
   });
 });
