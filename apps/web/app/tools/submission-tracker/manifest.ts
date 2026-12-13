@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "Enter your papers, get a shortlist of journals by area and reputation, and work down it, logging each submission, decision and referee report. Everything stays in this browser; export it any time.",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };

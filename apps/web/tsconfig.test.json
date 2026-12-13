@@ -4,9 +4,12 @@
     "test/**/*",
     "app/tools/types.ts",
     "app/tools/registry.ts",
+    "app/tools/coming-soon.ts",
     "app/tools/*/manifest.ts",
     "app/tools/*/share.ts",
     "app/lib/starred-store.ts",
+    "app/lib/sentry.ts",
+    "app/env.d.ts",
     "app/tools/submission-tracker/tracker-store.ts"
   ],
   "compilerOptions": {

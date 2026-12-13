@@ -11,8 +11,12 @@ export interface ToolManifest {
   /** A fuller description, shown at the top of the tool's own page. */
   description: string;
   tier: "free" | "pro";
-  /** "building" shows an under-construction notice on the card and the page. */
-  status: "building" | "ready";
+  /**
+   * "coming-soon": merged but not launched. The page works at /<slug> (for
+   * testing), but the home page shows an unlinked "Coming soon" card instead.
+   * "building" shows an under-construction notice on the card and the page.
+   */
+  status: "coming-soon" | "building" | "ready";
   /** Version of this tool's saved-item payload schema. */
   savedItemSchemaVersion: number;
 }
