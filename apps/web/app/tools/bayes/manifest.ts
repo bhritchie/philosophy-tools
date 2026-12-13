@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "Start with a hypothesis and a prior, add evidence with its two likelihoods, and watch the square of possibilities shrink to the posterior, shown again as counts of people, the formula, and odds with the Bayes factor.",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };
