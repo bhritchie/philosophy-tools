@@ -9,6 +9,8 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "philosophy-tools",
 	"compatibility_date": "2026-12-08",
+	// Sentry's Worker SDK needs AsyncLocalStorage.
+	"compatibility_flags": ["nodejs_compat"],
 	"main": "./workers/app.ts",
 	// workers.dev and preview URLs: needed for per-PR preview links.
 	"workers_dev": true,

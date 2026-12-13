@@ -29,6 +29,22 @@ test("home cards are compact: one-line summary and a Draft tag", async ({ page }
   await expect(card).not.toContainText("m-functions included");
 });
 
+test("home page previews in-progress tools as unlinked, unstarrable cards after the live ones", async ({ page }) => {
+  await page.goto("/");
+  const soon = page.getByTestId("coming-soon-card");
+  expect(await soon.count()).toBeGreaterThan(0);
+  const first = soon.first();
+  await expect(first).toContainText("Coming soon");
+  await expect(first.getByRole("link")).toHaveCount(0);
+  await expect(first.getByRole("button")).toHaveCount(0);
+  // Live cards come first: the last list item is a coming-soon card, and no
+  // coming-soon card is followed by a live one.
+  const items = page.locator('section[aria-label="Tools"] > ul > li');
+  const ids = await items.evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
+  expect(ids.indexOf("coming-soon-card")).toBe(ids.length - (await soon.count()));
+  expect(ids.slice(0, ids.indexOf("coming-soon-card")).every((id) => id === "tool-card")).toBe(true);
+});
+
 test("home page lists every tool", async ({ page }) => {
   await page.goto("/");
   for (const t of tools) {
