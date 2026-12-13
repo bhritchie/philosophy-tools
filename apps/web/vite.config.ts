@@ -3,6 +3,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { sentryCloudflareVitePlugin } from "@sentry/cloudflare/vite";
 import { sentryReactRouter, type SentryReactRouterBuildOptions } from "@sentry/react-router/vite";
 import tailwindcss from "@tailwindcss/vite";
+import * as path from "node:path";
 import { defineConfig } from "vite";
 
 // Release identifier: APP_VERSION or the commit SHA in CI, "dev" locally.
@@ -25,7 +26,13 @@ const sentryBuildOptions: SentryReactRouterBuildOptions = {
   // after the upload (or straight away without a token), so they are never
   // served. The Worker's maps are turned on below and kept, so wrangler also
   // uploads them to Cloudflare (upload_source_maps in wrangler.jsonc).
-  sourcemaps: { upload: !!authToken },
+  sourcemaps: {
+    upload: !!authToken,
+    // Left to itself, the upload step deletes every .map in build/, and
+    // wrangler deploy then fails because build/server/index.js points at a
+    // missing map. Only the browser maps must go.
+    filesToDeleteAfterUpload: [`${import.meta.dirname.split(path.sep).join("/")}/build/client/**/*.map`],
+  },
 };
 
 export default defineConfig((config) => ({
