@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 const tools = [
   { slug: "turing-machine", title: "Turing machine" },
   { slug: "begriffsschrift", title: "Begriffsschrift" },
-  { slug: "syllogistic", title: "Syllogistic" },
 ];
 
 test("home page lists the tool, with no tools or all-tools links", async ({ page }) => {
@@ -116,6 +115,16 @@ for (const t of tools) {
     await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
   });
 }
+
+test("Syllogistic is merged but not launched: a coming-soon card at home, the page at its URL", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('[data-testid="coming-soon-card"][data-slug="syllogistic"]');
+  await expect(card).toContainText("A checker for Aristotelian logic");
+  await expect(card.getByRole("link")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Syllogistic/ })).toHaveCount(0);
+  await page.goto("/syllogistic");
+  await expect(page.getByRole("heading", { level: 1, name: "Syllogistic" })).toBeVisible();
+});
 
 test("unknown pages return 404", async ({ page }) => {
   const res = await page.goto("/no-such-page");

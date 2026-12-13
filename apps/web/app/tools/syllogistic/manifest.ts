@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "Check a syllogism in words or letters, see how the verdict changes with what you assume about empty terms, find a counterexample on a Venn diagram, and translate to and from predicate logic.",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };
