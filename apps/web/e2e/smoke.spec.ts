@@ -116,6 +116,16 @@ for (const t of tools) {
   });
 }
 
+test("Syllogistic is merged but not launched: a coming-soon card at home, the page at its URL", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('[data-testid="coming-soon-card"][data-slug="syllogistic"]');
+  await expect(card).toContainText("A checker for Aristotelian logic");
+  await expect(card.getByRole("link")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Syllogistic/ })).toHaveCount(0);
+  await page.goto("/syllogistic");
+  await expect(page.getByRole("heading", { level: 1, name: "Syllogistic" })).toBeVisible();
+});
+
 test("unknown pages return 404", async ({ page }) => {
   const res = await page.goto("/no-such-page");
   expect(res?.status()).toBe(404);
