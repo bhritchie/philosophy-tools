@@ -88,7 +88,7 @@ something the next session needs, propose an edit to this file in your PR.
   favicons in apps/web/public in step if the mark changes). Tools that aren't finished set `status: "building"` in their
   manifest, which shows an under-construction notice. Colours
   only through tokens (`bg-background`, `text-muted-foreground`,
-  `border-border`, `bg-primary`…), never raw Tailwind palette colours or
+  `border-border`, `bg-primary`, `bg-rival` for a second fill beside the primary…), never raw Tailwind palette colours or
   `dark:` overrides; tokens switch with the system light/dark setting.
 - This repository is public. Never commit secrets, tokens, connection strings
   or `.dev.vars`.
