@@ -145,7 +145,7 @@ export default function NaiveSetTheory() {
           Pictures, point by point, for each chapter of Paul Halmos’ <em>Naive Set Theory</em> (1960), meant to be
           read beside the book. Chapter numbers and titles follow it; the words and pictures here are our own.
         </p>
-        {manifest.status === "building" && (
+        {manifest.status !== "ready" && (
           <div className="mt-6">
             <ConstructionNotice title="Under construction">
               This is a draft and has not been checked for correctness. Chapters 1 to {drawn.length} are
