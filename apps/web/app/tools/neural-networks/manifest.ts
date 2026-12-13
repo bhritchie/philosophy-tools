@@ -7,6 +7,6 @@ export const manifest: ToolManifest = {
   description:
     "Build and run the neural networks of the past in the order they were invented, and see what each could and couldn’t do: McCulloch and Pitts’s logical neurons (1943), then Rosenblatt’s perceptron (1958).",
   tier: "free",
-  status: "building",
+  status: "coming-soon",
   savedItemSchemaVersion: 1,
 };

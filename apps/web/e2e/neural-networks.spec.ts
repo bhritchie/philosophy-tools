@@ -6,6 +6,14 @@ async function open(page: Page, path: string) {
 }
 
 test.describe("Neural networks", () => {
+  test("is merged but not launched: a coming-soon card at home, working at its URL", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-testid="coming-soon-card"][data-slug="neural-networks"]')).toBeVisible();
+    await expect(page.locator('a[href="/neural-networks"]')).toHaveCount(0);
+    await open(page, "/neural-networks");
+    await expect(page.getByRole("heading", { level: 1, name: "Neural networks" })).toBeVisible();
+  });
+
   test("a McCulloch–Pitts neuron computes and, then or, as you change it", async ({ page }) => {
     await open(page, "/neural-networks");
     await expect(page.getByRole("tab", { name: /McCulloch–Pitts/ })).toHaveAttribute("aria-selected", "true");
