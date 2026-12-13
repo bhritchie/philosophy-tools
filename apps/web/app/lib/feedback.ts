@@ -28,7 +28,7 @@ export const KIND_LABELS: Record<FeedbackKind, string> = {
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 export const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
 /** The philosophy.tools widget's site key. Public by design. */
-export const TURNSTILE_SITE_KEY = TURNSTILE_TEST_SITE_KEY;
+export const TURNSTILE_SITE_KEY = "0x4AAAAAAGt82NsOMxA1T3Zw";
 
 /** Production uses the real widget; previews, local dev and tests use the dummy keys. */
 export function turnstileKeys(
