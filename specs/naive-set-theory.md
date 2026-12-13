@@ -18,6 +18,12 @@ chapters 7–25.
 Copyright rule: chapter numbers and titles are facts and can be used; nothing
 else may be quoted or closely paraphrased from the book.
 
+## Layout (variant on this branch: points)
+Each chapter is a numbered list of points in the book's order: a few bold
+words and a sentence on the left, a picture on the right (stacked on
+phones). Wide pictures such as step strips go under their point. Each
+chapter ends with an "In short" box of two to four lines.
+
 ## Stages
 1. Mock-up (this PR): chapters 1–6, engine for finite sets and Venn regions.
 2. Chapters 7–10: relations as arrow diagrams and grids, functions, families,
