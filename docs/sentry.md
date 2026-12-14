@@ -5,7 +5,9 @@ Sentry org `brendan-ritchie` (US region), project `philosophy-tools`.
 ## What is sent
 
 - **Errors** from the browser (React Router `onError`, uncaught errors) and
-  from the Worker (loaders, actions, rendering, uncaught errors).
+  from the Worker (loaders, actions, rendering, uncaught errors). Worker 4xx
+  route error responses are skipped (`shouldReportServerError`): they are
+  bad requests, such as scanners POSTing to `/wp-json/...`, not app bugs.
 - **Traces**: page loads and navigations in the browser, continued into the
   Worker for same-origin requests; Worker spans for each request, loader and
   action, named by route. 100% sampled on previews, 20% in production.
