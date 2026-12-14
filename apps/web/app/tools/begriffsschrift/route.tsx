@@ -30,6 +30,7 @@ import {
 } from "@philosophy-tools/engine-begriffsschrift";
 import { Button, Input } from "@philosophy-tools/ui";
 import { ToolHeader } from "~/components/tool-header";
+import { toolMeta } from "~/lib/site";
 import { manifest } from "./manifest";
 import { Learn } from "./learn";
 import { CopyIcon, Diagram, Info, NotationDifferences, ReadingText, Rewrites } from "./parts";
@@ -38,7 +39,7 @@ import { decodeShare, encodeShare } from "./share";
 import type { Route } from "./+types/route";
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: `${manifest.title} · Philosophy Tools` }, { name: "description", content: manifest.description }];
+  return toolMeta(manifest);
 }
 
 type Shown = Extract<Rendered, { ok: true }>;

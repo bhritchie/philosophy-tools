@@ -3,6 +3,7 @@ import {
   Link,
   Links,
   Meta,
+  NavLink,
   Outlet,
   Scripts,
   ScrollRestoration,
@@ -10,12 +11,23 @@ import {
 
 import type { Route } from "./+types/root";
 import { Turnstile, Wordmark } from "./components/logo";
+import { REPO_URL } from "./lib/site";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+];
+
+// The logo is the way home; the home page is the tool list, so there is no Tools link.
+const NAV = [{ to: "/about", label: "About" }];
+
+const FOOTER_LINKS = [
+  { to: "/about", label: "About" },
+  { to: "/privacy", label: "Privacy" },
+  { to: "/about#licence", label: "Licence" },
+  { to: "/feedback", label: "Send feedback" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -42,6 +54,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Turnstile />
               <Wordmark />
             </Link>
+            <ul className="flex gap-6 font-sans text-[1.05rem]">
+              {NAV.map(({ to, label }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end
+                    className="small-caps-title text-band-foreground underline-offset-4 hover:underline aria-[current=page]:underline"
+                  >
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
           </nav>
         </header>
         <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 sm:px-8 sm:py-12">
@@ -51,15 +76,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="ornament mb-4" aria-hidden="true">
             &#x2767;
           </div>
-          <p data-testid="creator-credit">
+          <nav aria-label="Site">
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+              {FOOTER_LINKS.map(({ to, label }) => (
+                <li key={to}>
+                  <Link to={to} className="prose-link">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <a href={REPO_URL} className="prose-link">
+                  Source on GitHub
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <p className="mt-2" data-testid="creator-credit">
             Made by{" "}
             <a href="https://bhritchie.com" className="prose-link">
               Brendan Ritchie
             </a>
-            <span aria-hidden="true"> · </span>
-            <Link to="/feedback" className="prose-link">
-              Send feedback
-            </Link>
           </p>
         </footer>
         <ScrollRestoration />

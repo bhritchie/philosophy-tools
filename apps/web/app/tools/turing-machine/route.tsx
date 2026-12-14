@@ -15,6 +15,7 @@ import {
 } from "@philosophy-tools/engine-turing-machine";
 import { Button } from "@philosophy-tools/ui";
 import { ToolHeader } from "~/components/tool-header";
+import { toolMeta } from "~/lib/site";
 import { manifest } from "./manifest";
 import { ConfigurationLog, NotationHelp, Tape, Transition, Translations, TuringTable } from "./parts";
 import { RunStore, type Speed, type StepMode } from "./run-store";
@@ -22,7 +23,7 @@ import { decodeShare, encodeShare } from "./share";
 import type { Route } from "./+types/route";
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: `${manifest.title} · Philosophy Tools` }, { name: "description", content: manifest.description }];
+  return toolMeta(manifest);
 }
 
 const label = "font-sans text-sm font-semibold text-muted-foreground";

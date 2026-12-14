@@ -1,0 +1,9 @@
+# philosophy.tools
+# Search and AI answers (with links back) are welcome; please don't train AI
+# models on this site's content. See https://contentsignals.org/
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /api/
+
+Sitemap: https://philosophy.tools/sitemap.xml
