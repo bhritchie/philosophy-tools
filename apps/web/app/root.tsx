@@ -26,6 +26,7 @@ const NAV = [{ to: "/about", label: "About" }];
 const FOOTER_LINKS = [
   { to: "/about", label: "About" },
   { to: "/privacy", label: "Privacy" },
+  { to: "/about#licence", label: "Licence" },
   { to: "/feedback", label: "Send feedback" },
 ];
 

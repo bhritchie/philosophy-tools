@@ -58,6 +58,24 @@ export default function About() {
         .
       </p>
 
+      <SectionTitle id="licence">Licence</SectionTitle>
+      <p data-testid="about-licence">
+        The code is free software under the{" "}
+        <a href={`${REPO_URL}/blob/master/LICENSE`} className="prose-link">
+          MIT licence
+        </a>
+        . The explanations, Learn pages and diagrams are under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" className="prose-link">
+          Creative Commons Attribution 4.0
+        </a>
+        : you may use and adapt them, in teaching materials or anywhere else, as long as you credit Philosophy
+        Tools. Quoted passages from other authors and translators keep their own copyright; the{" "}
+        <a href={`${REPO_URL}/blob/master/LICENSE-CONTENT.md`} className="prose-link">
+          content licence notes
+        </a>{" "}
+        have the details.
+      </p>
+
       <SectionTitle id="contact">Corrections and ideas</SectionTitle>
       <p>
         If you spot a mistake, in the code or in the philosophy, or have an idea for a tool, please{" "}

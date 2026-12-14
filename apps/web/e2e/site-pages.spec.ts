@@ -7,6 +7,8 @@ test("the masthead links to About, and About has the bio", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
   await expect(page.getByTestId("about-bio")).toContainText("Brendan Ritchie");
   await expect(page).toHaveTitle("About · Philosophy Tools");
+  await expect(page.getByTestId("about-licence")).toContainText("MIT licence");
+  await expect(page.getByTestId("about-licence")).toContainText("Creative Commons Attribution 4.0");
 });
 
 test("the footer links to About, Privacy, feedback and the source", async ({ page }) => {
@@ -17,6 +19,7 @@ test("the footer links to About, Privacy, feedback and the source", async ({ pag
     "https://github.com/bhritchie/philosophy-tools",
   );
   await expect(footer.getByRole("link", { name: "Send feedback" })).toHaveAttribute("href", "/feedback");
+  await expect(footer.getByRole("link", { name: "Licence" })).toHaveAttribute("href", "/about#licence");
   await footer.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
   await expect(page.getByTestId("privacy-updated")).toContainText("Last updated");
@@ -43,6 +46,7 @@ test("the sitemap lists launched pages and robots.txt points to it", async ({ re
   expect(xml).toContain("<loc>https://philosophy.tools/turing-machine</loc>");
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Sitemap: https://philosophy.tools/sitemap.xml");
+  expect(robots).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=no");
 });
 
 test("pages are sent with security headers", async ({ request }) => {
