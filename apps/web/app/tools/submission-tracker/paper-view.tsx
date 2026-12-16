@@ -498,7 +498,7 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
                   key={id}
                   style={drag ? { transform: `translateY(${offset(i)}px)` } : undefined}
                   className={cn(
-                    "relative flex items-center gap-1 bg-background py-1",
+                    "relative flex items-center gap-1 bg-background py-1 pr-1 pl-1.5",
                     drag && !dragging && "transition-transform duration-150",
                     dragging && "z-10 rounded-sm bg-card shadow-md ring-1 ring-border",
                   )}
