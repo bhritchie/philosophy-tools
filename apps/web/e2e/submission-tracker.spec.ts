@@ -72,6 +72,16 @@ test.describe("Submission tracker", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByTestId("st-paper-state")).toContainText("9,000 words");
     await expect(suggestions.getByRole("listitem").first()).toContainText("Faith and Philosophy");
+
+    await page.getByRole("button", { name: "Add Faith and Philosophy to the list" }).click();
+    await expect(page.getByRole("form", { name: "Submit" })).toContainText("Next up is Faith and Philosophy.");
+
+    // An archived paper shows no journal list or suggestions.
+    await page.getByRole("button", { name: "Archive" }).click();
+    await expect(page.getByRole("heading", { name: "Suggested journals" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Next up" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Unarchive" }).click();
+    await expect(page.getByRole("heading", { name: "Next up" })).toBeVisible();
   });
 
   test("explains a broken rule instead of failing", async ({ page }) => {

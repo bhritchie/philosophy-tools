@@ -115,9 +115,12 @@ export function PaperView({
         paper.queue[0] && <SubmitForm paper={paper} name={journalName(paper.queue[0])} today={today} apply={apply} />
       )}
 
-      {state !== "accepted" && <JournalList paper={paper} journals={journals} apply={apply} />}
-
-      {state !== "accepted" && <Suggestions paper={paper} journals={journals} apply={apply} />}
+      {state !== "accepted" && !paper.archived && (
+        <>
+          <JournalList paper={paper} journals={journals} apply={apply} />
+          <Suggestions paper={paper} journals={journals} apply={apply} />
+        </>
+      )}
 
       {past.length > 0 && (
         <section aria-labelledby="st-history" className="max-w-3xl space-y-4">
@@ -233,8 +236,7 @@ function SubmitForm({ paper, name, today, apply }: { paper: Paper; name: string;
   return (
     <form onSubmit={send} className="max-w-3xl rounded-md border border-border bg-card p-4" aria-label="Submit">
       <p className="font-sans text-[15px]">
-        {paper.submissions.length === 0 ? "Ready to send it out?" : "Next on the list:"}{" "}
-        <strong>{name}</strong>
+        Next up is <strong>{name}</strong>.
       </p>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
