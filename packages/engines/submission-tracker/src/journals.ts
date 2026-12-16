@@ -111,9 +111,19 @@ const ROWS: Row[] = [
   ["bio-phil", "Biology & Philosophy", 2, ["science"]],
 
   // Religion
-  ["faith-phil", "Faith and Philosophy", 2, ["religion"]],
-  ["rel-studies", "Religious Studies", 2, ["religion"]],
-  ["ijpr", "International Journal for Philosophy of Religion", 3, ["religion"]],
+  ["faith-phil", "Faith and Philosophy", 1, ["religion"]],
+  ["rel-studies", "Religious Studies", 1, ["religion"]],
+  ["ijpr", "International Journal for Philosophy of Religion", 2, ["religion"]],
+  ["ejpr", "European Journal for Philosophy of Religion", 2, ["religion"]],
+  ["acpq", "American Catholic Philosophical Quarterly", 2, ["religion", "history"]],
+  ["jre", "Journal of Religious Ethics", 2, ["religion", "ethics"]],
+  ["sophia", "Sophia", 3, ["religion"]],
+  ["heythrop", "The Heythrop Journal", 3, ["religion"]],
+  ["theologica", "TheoLogica", 3, ["religion"]],
+  ["jat", "Journal of Analytic Theology", 3, ["religion"]],
+  ["philosophia-christi", "Philosophia Christi", 3, ["religion"]],
+  ["phil-theology", "Philosophy and Theology", 3, ["religion"]],
+  ["zygon", "Zygon: Journal of Religion and Science", 3, ["religion", "science"]],
 
   // History
   ["phronesis", "Phronesis", 1, ["ancient"]],

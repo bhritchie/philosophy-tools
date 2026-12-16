@@ -21,6 +21,11 @@ describe("journal directory", () => {
   it("covers every area with at least two journals", () => {
     for (const a of AREAS) expect(JOURNALS.filter((j) => j.areas.includes(a.id)).length).toBeGreaterThanOrEqual(2);
   });
+  it("has a fair spread of philosophy of religion journals", () => {
+    const religion = JOURNALS.filter((j) => j.areas.includes("religion"));
+    expect(religion.length).toBeGreaterThanOrEqual(10);
+    for (const tier of [1, 2, 3]) expect(religion.some((j) => j.tier === tier)).toBe(true);
+  });
   it("finds built-in and custom journals", () => {
     const custom = [{ id: "c", name: "C", scope: "general" as const, areas: [], tier: 3 as const, custom: true }];
     expect(findJournal(allJournals(custom), "c")?.name).toBe("C");
