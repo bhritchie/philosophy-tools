@@ -42,7 +42,7 @@ import { Button, Input, cn } from "@philosophy-tools/ui";
 import { type FormEvent, useState } from "react";
 import type { Apply } from "./apply";
 import { AreaPicker, PaperFieldsForm } from "./papers";
-import { field, label, smallButton, textarea } from "./styles";
+import { field, label, smallButton, textarea, tinyButton } from "./styles";
 
 const PRESTIGE_LABELS: Record<Tier, string> = { 1: "High prestige", 2: "Middle prestige", 3: "Lower prestige" };
 const SHORT_LABELS: Record<ShortPapers, string> = { focus: "Short papers", notes: "Takes short pieces" };
@@ -68,6 +68,16 @@ function describeJournal(j: Journal): string {
   }
   if (j.short) parts.push(SHORT_LABELS[j.short]);
   return parts.join(" · ");
+}
+
+/** A journal's name with its rank and short-paper note on the same line, wrapping on narrow screens. */
+function JournalLine({ name, journal }: { name: string; journal: Journal | undefined }) {
+  return (
+    <span className="min-w-0 flex-1 leading-snug">
+      <span>{name}</span>
+      {journal && <span className="ml-2 font-sans text-sm text-muted-foreground">{describeJournal(journal)}</span>}
+    </span>
+  );
 }
 
 function formatDate(iso: string): string {
@@ -98,7 +108,7 @@ export function PaperView({
   const past = paper.submissions.filter((s) => s !== active).reverse();
 
   return (
-    <article aria-labelledby="st-paper" className="space-y-10" data-testid="st-paper">
+    <article aria-labelledby="st-paper" className="space-y-8" data-testid="st-paper">
       <PaperHeader paper={paper} state={state} apply={apply} onRemoved={onRemoved} />
 
       {active ? (
@@ -126,7 +136,7 @@ export function PaperView({
 
       {past.length > 0 && (
         <section aria-labelledby="st-history" className="max-w-prose space-y-4">
-          <h2 id="st-history" className="small-caps-title text-2xl">
+          <h2 id="st-history" className="small-caps-title text-xl">
             Earlier submissions
           </h2>
           <ol className="space-y-4" data-testid="st-history">
@@ -284,7 +294,7 @@ function CurrentSubmission({
 
   return (
     <section aria-labelledby="st-current" className="max-w-prose space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
-      <h2 id="st-current" className="small-caps-title text-2xl">
+      <h2 id="st-current" className="small-caps-title text-xl">
         At {name}
       </h2>
       <p className="font-sans text-[15px]">
@@ -401,28 +411,25 @@ function SubmissionActions({ paper, submission, apply }: { paper: Paper; submiss
 
 function JournalList({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
   return (
-    <section aria-labelledby="st-list" className="max-w-prose space-y-3">
-      <h2 id="st-list" className="small-caps-title text-2xl">
+    <section aria-labelledby="st-list" className="max-w-prose space-y-2">
+      <h2 id="st-list" className="small-caps-title text-xl">
         Journals to try
       </h2>
       {paper.queue.length === 0 ? (
         <p className="text-muted-foreground">The list is empty. Add journals from the suggestions below.</p>
       ) : (
-        <ol className="space-y-2" data-testid="st-queue">
+        <ol className="divide-y divide-border border-y border-border" data-testid="st-queue">
           {paper.queue.map((id, i) => {
             const j = findJournal(journals, id);
             const name = j?.name ?? id;
             return (
-              <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-card px-3 py-2">
-                <span className="w-6 font-sans text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{name}</span>
-                  {j && <span className="block font-sans text-sm text-muted-foreground">{describeJournal(j)}</span>}
-                </span>
-                <span className="flex gap-1">
+              <li key={id} className="flex items-center gap-2 py-1">
+                <span className="w-5 shrink-0 font-sans text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
+                <JournalLine name={name} journal={j} />
+                <span className="flex shrink-0">
                   <Button
                     variant="ghost"
-                    className={smallButton}
+                    className={tinyButton}
                     aria-label={`Move ${name} up`}
                     disabled={i === 0}
                     onClick={() => apply((d) => moveInQueue(d, paper.id, id, -1))}
@@ -431,7 +438,7 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
                   </Button>
                   <Button
                     variant="ghost"
-                    className={smallButton}
+                    className={tinyButton}
                     aria-label={`Move ${name} down`}
                     disabled={i === paper.queue.length - 1}
                     onClick={() => apply((d) => moveInQueue(d, paper.id, id, 1))}
@@ -440,11 +447,11 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
                   </Button>
                   <Button
                     variant="ghost"
-                    className={smallButton}
+                    className={tinyButton}
                     aria-label={`Remove ${name}`}
                     onClick={() => apply((d) => dequeue(d, paper.id, id), `Removed ${name} from the list.`)}
                   >
-                    Remove
+                    ✕
                   </Button>
                 </span>
               </li>
@@ -464,19 +471,17 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const shown = all ? found : found.slice(0, SHOWN);
 
   return (
-    <section aria-labelledby="st-suggest" className="max-w-prose space-y-3">
-      <h2 id="st-suggest" className="small-caps-title text-2xl">
+    <section aria-labelledby="st-suggest" className="max-w-prose space-y-2">
+      <h2 id="st-suggest" className="small-caps-title text-xl">
         Suggested journals
       </h2>
-      <p className="font-sans text-[15px] text-muted-foreground">
+      <p className="font-sans text-sm text-muted-foreground">
         {paper.areas.length === 0
-          ? "Give the paper an area to see specialist journals as well as general ones. "
-          : "General journals and those in the paper’s areas, weighing prestige against fit. "}
-        {short && "It’s a short paper, so journals that take short papers move up. "}
-        Prestige comes from rough orderings of general journals and of each field’s journals, by common
-        reputation; treat them as a starting point and order your list however you like.
+          ? "Give the paper an area to see specialist journals too. "
+          : "Ranked by rough reputation and fit to the paper’s areas. "}
+        {short && "Journals that take short papers come first. "}
       </p>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
         <label className="flex flex-col gap-1">
           <span className={label}>Weigh</span>
           <select
@@ -516,16 +521,13 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
       {found.length === 0 ? (
         <p className="text-muted-foreground">No more journals match. Add one that isn’t listed below.</p>
       ) : (
-        <ul className="divide-y divide-border" data-testid="st-suggestions">
+        <ul className="divide-y divide-border border-y border-border" data-testid="st-suggestions">
           {shown.map(({ journal: j }) => (
-            <li key={j.id} className="flex items-center gap-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block">{j.name}</span>
-                <span className="block font-sans text-sm text-muted-foreground">{describeJournal(j)}</span>
-              </span>
+            <li key={j.id} className="flex items-center gap-2 py-1">
+              <JournalLine name={j.name} journal={j} />
               <Button
                 variant="outline"
-                className={smallButton}
+                className={cn(tinyButton, "shrink-0")}
                 aria-label={`Add ${j.name} to the list`}
                 onClick={() => apply((d) => enqueue(d, paper.id, j.id), `Added ${j.name} to the list.`)}
               >

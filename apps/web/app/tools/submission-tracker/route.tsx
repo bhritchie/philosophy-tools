@@ -9,7 +9,7 @@ import { download } from "./download";
 import { manifest } from "./manifest";
 import { CustomJournalList, PaperView } from "./paper-view";
 import { PaperFieldsForm, PaperTable, paperHref } from "./papers";
-import { label } from "./styles";
+import { label, smallButton } from "./styles";
 import { localToday, trackerStore, useToday, useTracker } from "./use-tracker";
 import type { Route } from "./+types/route";
 
@@ -158,21 +158,21 @@ function ListPage({
 
   return (
     <div>
-      <ToolHeader tool={manifest} />
-
-      <p className="mb-6 max-w-prose font-sans text-[15px] text-muted-foreground">
-        Your papers are saved in this browser only, not on our server. Export a copy now and then, and use it to move
-        to another browser.
-      </p>
+      <ToolHeader tool={manifest} notice={false} />
 
       <Problems loadError={snapshot.loadError} saveError={snapshot.saveError} />
       {status}
 
       <section aria-labelledby="st-papers" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="st-papers" className="small-caps-title text-2xl">
-            Your papers
-          </h2>
+        <h2 id="st-papers" className="sr-only">
+          Your papers
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {adding || data.papers.length === 0 ? (
+            <span />
+          ) : (
+            <Button onClick={() => setAdding(true)}>Add a paper</Button>
+          )}
           {data.papers.some((p) => p.archived) && (
             <label className="flex items-center gap-2 font-sans text-[15px]">
               <input
@@ -212,20 +212,17 @@ function ListPage({
               }}
             />
           </div>
-        ) : (
-          <Button variant="outline" onClick={() => setAdding(true)}>
-            Add a paper
-          </Button>
-        )}
+        ) : null}
       </section>
 
-      <section aria-labelledby="st-data" className="mt-12 max-w-prose space-y-4 border-t border-border pt-6">
-        <h2 id="st-data" className="small-caps-title text-2xl">
+      <section aria-labelledby="st-data" className="mt-12 max-w-prose space-y-3 border-t border-border pt-4">
+        <h2 id="st-data" className="sr-only">
           Your data
         </h2>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
+            className={smallButton}
             onClick={() => download(`submission-tracker-${localToday()}.json`, serialize(data), "application/json")}
             disabled={data.papers.length === 0}
           >
@@ -233,17 +230,20 @@ function ListPage({
           </Button>
           <Button
             variant="outline"
+            className={smallButton}
             onClick={() => download(`submission-tracker-${localToday()}.csv`, toCsv(data, journals), "text/csv")}
             disabled={data.papers.length === 0}
           >
             Export for a spreadsheet (CSV)
           </Button>
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-input px-4 font-sans text-[15px] font-semibold hover:bg-muted focus-within:outline-2 focus-within:outline-ring">
+          <label className="inline-flex min-h-9 cursor-pointer items-center rounded-md border border-input px-3 font-sans text-sm font-semibold hover:bg-muted focus-within:outline-2 focus-within:outline-ring">
             Import (JSON)
             <input type="file" accept="application/json,.json" className="sr-only" onChange={importJson} />
           </label>
         </div>
-        <p className="font-sans text-sm text-muted-foreground">Importing replaces everything here with the file’s contents.</p>
+        <p className="font-sans text-sm text-muted-foreground">
+          Importing replaces everything here with the file’s contents.
+        </p>
         <label className="flex flex-wrap items-center gap-2">
           <span className={label}>Flag a review as overdue after</span>
           <input

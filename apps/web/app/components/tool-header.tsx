@@ -3,7 +3,8 @@ import type { ToolManifest } from "~/tools/types";
 import { ConstructionNotice } from "./construction-notice";
 import { StarButton } from "./star-button";
 
-export function ToolHeader({ tool }: { tool: ToolManifest }) {
+/** `notice: false` leaves out the under-construction notice, for a tool that is ready but not yet launched. */
+export function ToolHeader({ tool, notice = true }: { tool: ToolManifest; notice?: boolean }) {
   const { isStarred, toggle } = useStarred();
   return (
     <header className="rise mb-8 max-w-prose">
@@ -17,7 +18,7 @@ export function ToolHeader({ tool }: { tool: ToolManifest }) {
         />
       </div>
       <p className="mt-3 text-muted-foreground">{tool.description}</p>
-      {tool.status !== "ready" && (
+      {notice && tool.status !== "ready" && (
         <div className="mt-6">
           <ConstructionNotice title="Under construction">
             This is a draft and has not been checked for correctness.

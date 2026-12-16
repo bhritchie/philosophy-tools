@@ -5,7 +5,7 @@ export const manifest: ToolManifest = {
   title: "Submission tracker",
   summary: "Keep your papers moving through the journals",
   description:
-    "Enter your papers, get a shortlist of journals by area and reputation, and work down it, logging each submission, decision and referee report. Everything stays in this browser; export it any time.",
+    "Enter your papers, get a shortlist of journals by area and reputation, and work down it, logging each submission, decision and referee report.",
   tier: "free",
   status: "coming-soon",
   savedItemSchemaVersion: 1,
