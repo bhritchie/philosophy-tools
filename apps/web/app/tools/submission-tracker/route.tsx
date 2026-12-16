@@ -56,13 +56,13 @@ function Problems({ loadError, saveError }: Pick<TrackerSnapshot, "loadError" | 
           <p className="font-semibold">Your saved data couldn’t be read: {loadError}</p>
           <p className="mt-1">Nothing will be saved until you choose what to do. Download it first to keep a copy.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button
+            <Button className={smallButton}
               variant="outline"
               onClick={() => download("submission-tracker-unreadable.json", trackerStore.raw() ?? "", "application/json")}
             >
               Download the unreadable data
             </Button>
-            <Button variant="outline" onClick={() => trackerStore.replace(emptyData())}>
+            <Button className={smallButton} variant="outline" onClick={() => trackerStore.replace(emptyData())}>
               Start over
             </Button>
           </div>
@@ -171,7 +171,7 @@ function ListPage({
           {adding || data.papers.length === 0 ? (
             <span />
           ) : (
-            <Button onClick={() => setAdding(true)}>Add a paper</Button>
+            <Button className={smallButton} onClick={() => setAdding(true)}>Add a paper</Button>
           )}
           {data.papers.some((p) => p.archived) && (
             <label className="flex items-center gap-2 font-sans text-[15px]">
@@ -250,7 +250,7 @@ function ListPage({
             type="number"
             min={1}
             max={3650}
-            className="min-h-11 w-24 rounded-md border border-input bg-card px-3 font-sans text-[15px]"
+            className="min-h-9 w-20 rounded-md border border-input bg-card px-2 font-sans text-sm"
             defaultValue={data.settings.overdueDays}
             key={data.settings.overdueDays}
             onBlur={(e) => {

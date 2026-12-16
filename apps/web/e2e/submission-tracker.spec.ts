@@ -30,6 +30,7 @@ test.describe("Submission tracker", () => {
     const current = paper.getByTestId("st-current");
     await expect(current).toContainText("At Noûs");
 
+    await current.getByText("Reports and notes").click();
     await current.getByLabel("Decision letter and referee reports").fill("Referee 1: premise 2 begs the question.");
     await current.getByRole("combobox", { name: "Decision" }).selectOption("rejected");
     await current.getByRole("button", { name: "Record" }).click();

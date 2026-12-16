@@ -256,7 +256,7 @@ function SubmitForm({ paper, name, today, apply }: { paper: Paper; name: string;
           <span className={label}>Submitted on</span>
           <input type="date" className={field} value={date} onChange={(e) => setOn(e.target.value)} required />
         </label>
-        <Button type="submit">Mark as submitted to {name}</Button>
+        <Button className={smallButton} type="submit">Mark as submitted to {name}</Button>
       </div>
     </form>
   );
@@ -322,7 +322,7 @@ function CurrentSubmission({
           <span className={label}>On</span>
           <input type="date" className={field} value={date} onChange={(e) => setOn(e.target.value)} required />
         </label>
-        <Button type="submit">Record</Button>
+        <Button className={smallButton} type="submit">Record</Button>
       </form>
       <SubmissionText paper={paper} submission={submission} apply={apply} />
       <SubmissionActions paper={paper} submission={submission} apply={apply} />
@@ -354,22 +354,29 @@ function SubmissionText({ paper, submission, apply }: { paper: Paper; submission
   const save = (key: "feedback" | "notes", value: string) => {
     if (value !== submission[key]) apply((d) => updateSubmissionText(d, paper.id, submission.id, { [key]: value }), "Saved.");
   };
+  const filled = Boolean(submission.feedback || submission.notes);
   return (
-    <div className="grid gap-3">
-      <label className="flex flex-col gap-1">
-        <span className={label}>Decision letter and referee reports</span>
-        <textarea
-          className={textarea}
-          rows={submission.feedback ? 6 : 2}
-          defaultValue={submission.feedback}
-          onBlur={(e) => save("feedback", e.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className={label}>Your notes</span>
-        <textarea className={textarea} rows={2} defaultValue={submission.notes} onBlur={(e) => save("notes", e.target.value)} />
-      </label>
-    </div>
+    // Folded until there's something in it.
+    <details open={filled}>
+      <summary className="cursor-pointer font-sans text-sm font-semibold text-muted-foreground">
+        Reports and notes{filled ? "" : " (none yet)"}
+      </summary>
+      <div className="mt-2 grid gap-3">
+        <label className="flex flex-col gap-1">
+          <span className={label}>Decision letter and referee reports</span>
+          <textarea
+            className={textarea}
+            rows={submission.feedback ? 6 : 2}
+            defaultValue={submission.feedback}
+            onBlur={(e) => save("feedback", e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={label}>Your notes</span>
+          <textarea className={textarea} rows={2} defaultValue={submission.notes} onBlur={(e) => save("notes", e.target.value)} />
+        </label>
+      </div>
+    </details>
   );
 }
 
@@ -575,7 +582,7 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
       <form onSubmit={add} className="mt-4 space-y-4" aria-label="Add a journal">
         <label className="flex flex-col gap-1">
           <span className={label}>Journal name</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input value={name} onChange={(e) => setName(e.target.value)} required className="min-h-9" />
         </label>
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col gap-1">
@@ -604,7 +611,7 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
           Takes short papers
         </label>
         {scope === "area" && <AreaPicker idPrefix="st-journal" value={areas} onChange={setAreas} legend="Its areas" />}
-        <Button type="submit">Add to the list</Button>
+        <Button className={smallButton} type="submit">Add to the list</Button>
       </form>
     </details>
   );

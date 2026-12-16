@@ -15,7 +15,7 @@ import { Button, Input, cn } from "@philosophy-tools/ui";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { manifest } from "./manifest";
-import { field, label, textarea } from "./styles";
+import { field, label, textarea, smallButton } from "./styles";
 
 /** Each paper has its own page: the tool's URL with ?paper=<id>. */
 export function paperHref(id: string): string {
@@ -161,7 +161,7 @@ export function PaperFieldsForm({
     <form onSubmit={submit} className="space-y-4">
       <label className="flex flex-col gap-1">
         <span className={label}>Title</span>
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} required className="bg-card" />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} required className="min-h-9 bg-card" />
       </label>
       <AreaPicker idPrefix={idPrefix} value={areas} onChange={setAreas} />
       <label className="flex flex-col gap-1">
@@ -180,9 +180,9 @@ export function PaperFieldsForm({
         <textarea className={textarea} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit">{submitLabel}</Button>
+        <Button className={smallButton} type="submit">{submitLabel}</Button>
         {onCancel && (
-          <Button variant="ghost" onClick={onCancel}>
+          <Button className={smallButton} variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
         )}
