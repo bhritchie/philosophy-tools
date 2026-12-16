@@ -121,7 +121,7 @@ export function PaperView({
           apply={apply}
         />
       ) : state === "accepted" ? (
-        <p className="max-w-prose rounded-md bg-muted px-5 py-3">
+        <p className="max-w-3xl rounded-md bg-muted px-5 py-3">
           Accepted at {journalName(paper.submissions.find((s) => currentStatus(s) === "accepted")?.journalId ?? "")}.
           Congratulations.
         </p>
@@ -135,7 +135,7 @@ export function PaperView({
       {state !== "accepted" && <Suggestions paper={paper} journals={journals} apply={apply} />}
 
       {past.length > 0 && (
-        <section aria-labelledby="st-history" className="max-w-prose space-y-4">
+        <section aria-labelledby="st-history" className="max-w-3xl space-y-4">
           <h2 id="st-history" className="small-caps-title text-xl">
             Earlier submissions
           </h2>
@@ -169,7 +169,7 @@ function PaperHeader({
 
   if (editing) {
     return (
-      <header className="max-w-prose rounded-md border border-border bg-card p-4">
+      <header className="max-w-3xl rounded-md border border-border bg-card p-4">
         <h1 id="st-paper" className="mb-3 font-sans text-lg font-semibold">
           Edit “{paper.title}”
         </h1>
@@ -189,7 +189,7 @@ function PaperHeader({
   }
 
   return (
-    <header className="max-w-prose">
+    <header className="max-w-3xl">
       <h1 id="st-paper" tabIndex={-1} className="text-4xl leading-tight font-bold tracking-[-0.01em]">
         {paper.title}
       </h1>
@@ -246,7 +246,7 @@ function SubmitForm({ paper, name, today, apply }: { paper: Paper; name: string;
     apply((d) => submit(d, paper.id, crypto.randomUUID(), date), `Submitted to ${name}.`);
   }
   return (
-    <form onSubmit={send} className="max-w-prose rounded-md border border-border bg-card p-4" aria-label="Submit">
+    <form onSubmit={send} className="max-w-3xl rounded-md border border-border bg-card p-4" aria-label="Submit">
       <p className="font-sans text-[15px]">
         {paper.submissions.length === 0 ? "Ready to send it out?" : "Next on the list:"}{" "}
         <strong>{name}</strong>
@@ -293,7 +293,7 @@ function CurrentSubmission({
   }
 
   return (
-    <section aria-labelledby="st-current" className="max-w-prose space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
+    <section aria-labelledby="st-current" className="max-w-3xl space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
       <h2 id="st-current" className="small-caps-title text-xl">
         At {name}
       </h2>
@@ -416,48 +416,57 @@ function SubmissionActions({ paper, submission, apply }: { paper: Paper; submiss
   );
 }
 
-function moved<T>(items: readonly T[], from: number, to: number): T[] {
-  const out = [...items];
-  const [item] = out.splice(from, 1);
-  if (item !== undefined) out.splice(to, 0, item);
-  return out;
-}
-
 interface Drag {
   id: string;
   from: number;
   to: number;
+  /** How far the pointer has moved since the drag began. */
+  dy: number;
+  startY: number;
+  /** Row midpoints and the dragged row's height, measured when the drag began. */
+  mids: number[];
+  height: number;
 }
 
 function JournalList({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const order = drag ? moved(paper.queue, drag.from, drag.to) : paper.queue;
   const last = paper.queue.length - 1;
-
-  /** Where the dragged row would land: the number of other rows whose middle is above the pointer. */
-  function targetIndex(y: number, draggedId: string): number {
-    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
-    return rows.filter((row) => {
-      if (row.dataset.id === draggedId) return false;
-      const r = row.getBoundingClientRect();
-      return r.top + r.height / 2 < y;
-    }).length;
-  }
 
   function onPointerDown(e: PointerEvent<HTMLButtonElement>, id: string, i: number) {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ id, from: i, to: i });
+    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    const rects = rows.map((row) => row.getBoundingClientRect());
+    setDrag({
+      id,
+      from: i,
+      to: i,
+      dy: 0,
+      startY: e.clientY,
+      mids: rects.map((r) => r.top + r.height / 2),
+      height: rects[i]?.height ?? 0,
+    });
   }
   function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
     if (!drag) return;
-    const to = targetIndex(e.clientY, drag.id);
-    if (to !== drag.to) setDrag({ ...drag, to });
+    const dy = e.clientY - drag.startY;
+    const centre = (drag.mids[drag.from] ?? 0) + dy;
+    // The dragged row lands after every other row whose middle it has passed.
+    const to = drag.mids.filter((mid, k) => k !== drag.from && mid < centre).length;
+    setDrag({ ...drag, dy, to });
   }
   function onPointerUp() {
     if (drag && drag.to !== drag.from) apply((d) => reorderQueue(d, paper.id, drag.id, drag.to));
     setDrag(null);
+  }
+  /** Rows between the drag's start and target slide over to make room. */
+  function offset(k: number): number {
+    if (!drag) return 0;
+    if (k === drag.from) return drag.dy;
+    if (drag.from < k && k <= drag.to) return -drag.height;
+    if (drag.to <= k && k < drag.from) return drag.height;
+    return 0;
   }
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: string, i: number) {
     const keys: Record<string, number> = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: last };
@@ -468,7 +477,7 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
   }
 
   return (
-    <section aria-labelledby="st-list" className="max-w-prose space-y-2">
+    <section aria-labelledby="st-list" className="max-w-3xl space-y-2">
       <h2 id="st-list" className="small-caps-title text-xl">
         Next up
       </h2>
@@ -480,19 +489,24 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
             Drag the handle to reorder, or focus it and use the up and down arrow keys.
           </p>
           <ol ref={listRef} className="divide-y divide-border border-y border-border" data-testid="st-queue">
-            {order.map((id, i) => {
+            {paper.queue.map((id, i) => {
               const j = findJournal(journals, id);
               const name = j?.name ?? id;
+              const dragging = drag?.id === id;
               return (
                 <li
                   key={id}
-                  data-id={id}
-                  className={cn("flex items-center gap-1 py-1", drag?.id === id && "rounded-sm bg-muted")}
+                  style={drag ? { transform: `translateY(${offset(i)}px)` } : undefined}
+                  className={cn(
+                    "relative flex items-center gap-1 bg-background py-1",
+                    drag && !dragging && "transition-transform duration-150",
+                    dragging && "z-10 rounded-sm bg-card shadow-md ring-1 ring-border",
+                  )}
                 >
                   <button
                     type="button"
                     className="flex min-h-7 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
-                    aria-label={`Reorder ${name}, position ${i + 1} of ${order.length}`}
+                    aria-label={`Reorder ${name}, position ${i + 1} of ${paper.queue.length}`}
                     aria-describedby="st-reorder-help"
                     onPointerDown={(e) => onPointerDown(e, id, i)}
                     onPointerMove={onPointerMove}
@@ -546,7 +560,7 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const shown = all || needle ? found : found.slice(0, SHOWN);
 
   return (
-    <section aria-labelledby="st-suggest" className="max-w-prose space-y-2">
+    <section aria-labelledby="st-suggest" className="max-w-3xl space-y-2">
       <h2 id="st-suggest" className="small-caps-title text-xl">
         Suggested journals
       </h2>
