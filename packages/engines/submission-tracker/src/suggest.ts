@@ -1,34 +1,61 @@
-import type { Journal, Paper, Tier } from "./model";
+import { journalPrestige } from "./journals";
+import type { AreaId, Journal, Paper } from "./model";
 import { triedJournals } from "./tracker";
 
-/** "The Journal of Philosophy" sorts under J. */
-function sortName(name: string): string {
-  return name.replace(/^The /, "");
+/** Papers of this many words or fewer count as short. */
+export const SHORT_PAPER_WORDS = 5000;
+
+export function isShortPaper(p: Pick<Paper, "words">): boolean {
+  return p.words !== undefined && p.words <= SHORT_PAPER_WORDS;
 }
+
+/** How much prestige counts against fit with the paper's fields. */
+export const WEIGHTINGS = {
+  prestige: { label: "Mostly prestige", prestige: 0.8 },
+  balanced: { label: "Balanced", prestige: 0.5 },
+  field: { label: "Mostly fit to the field", prestige: 0.2 },
+} as const;
+
+export type Weighting = keyof typeof WEIGHTINGS;
 
 export interface SuggestOptions {
-  /** Leave out journals above this tier (1 keeps every tier, 3 keeps tier 3 only). */
-  fromTier: Tier;
+  weighting: Weighting;
   /** Which kinds of journal to include. */
   scope: "both" | "general" | "area";
+  /** Only journals known to take short papers. */
+  shortOnly: boolean;
 }
 
-export const DEFAULT_SUGGEST: SuggestOptions = { fromTier: 1, scope: "both" };
+export const DEFAULT_SUGGEST: SuggestOptions = { weighting: "balanced", scope: "both", shortOnly: false };
+
+/** Fit of a general journal; a specialist journal in one of the paper's fields scores 1. */
+export const GENERAL_FIT = 0.7;
+
+/** Added to the score of short-paper journals when the paper is short. */
+export const SHORT_BONUS = { focus: 0.25, notes: 0.1 } as const;
 
 export interface Suggestion {
   journal: Journal;
   /** Areas of the paper this journal specialises in; empty for general journals. */
-  matched: string[];
+  matched: AreaId[];
+  prestige: number;
+  fit: number;
+  score: number;
 }
 
 /**
- * Journals that fit the paper and aren't already listed or tried.
+ * Journals that fit the paper and aren't already listed or tried, best first.
  *
- * A general journal fits every paper; an area journal fits when it shares an
- * area with the paper. Order: tier (best first), then area journals that
- * match more of the paper’s areas, then general journals, then name
- * (ignoring a leading “The”). A paper
- * with no areas gets general journals only.
+ * A general journal fits every paper; a specialist journal fits when it
+ * shares a field with the paper. Each is scored
+ *
+ *   w × prestige + (1 − w) × fit, plus a bonus for short-paper journals when the paper is short,
+ *
+ * where w comes from the weighting, prestige from the journal lists (see
+ * journalPrestige), and fit is 1 for a specialist journal in the paper's field
+ * and GENERAL_FIT for a general journal. Ties go to the more prestigious, then
+ * by name (ignoring a leading “The”). A paper with no areas gets general
+ * journals only.
  */
 export function suggestJournals(
   paper: Paper,
@@ -36,21 +63,29 @@ export function suggestJournals(
   options: SuggestOptions = DEFAULT_SUGGEST,
 ): Suggestion[] {
   const excluded = new Set([...paper.queue, ...triedJournals(paper)]);
+  const w: number = WEIGHTINGS[options.weighting].prestige;
+  const short = isShortPaper(paper);
   const out: Suggestion[] = [];
   for (const journal of journals) {
-    if (excluded.has(journal.id) || journal.tier < options.fromTier) continue;
+    if (excluded.has(journal.id)) continue;
     if (options.scope !== "both" && journal.scope !== options.scope) continue;
-    if (journal.scope === "general") {
-      out.push({ journal, matched: [] });
-      continue;
-    }
-    const matched = journal.areas.filter((a) => paper.areas.includes(a));
-    if (matched.length > 0) out.push({ journal, matched });
+    if (options.shortOnly && !journal.short) continue;
+    const matched = journal.scope === "general" ? [] : journal.areas.filter((a) => paper.areas.includes(a));
+    if (journal.scope === "area" && matched.length === 0) continue;
+    const prestige = journalPrestige(journal, matched.length > 0 ? matched : undefined);
+    const fit = journal.scope === "general" ? GENERAL_FIT : 1;
+    const bonus = short && journal.short ? SHORT_BONUS[journal.short] : 0;
+    out.push({ journal, matched, prestige, fit, score: w * prestige + (1 - w) * fit + bonus });
   }
   return out.sort(
     (a, b) =>
-      a.journal.tier - b.journal.tier ||
-      b.matched.length - a.matched.length ||
+      b.score - a.score ||
+      b.prestige - a.prestige ||
       sortName(a.journal.name).localeCompare(sortName(b.journal.name), "en"),
   );
+}
+
+/** "The Journal of Philosophy" sorts under J. */
+function sortName(name: string): string {
+  return name.replace(/^The /, "");
 }

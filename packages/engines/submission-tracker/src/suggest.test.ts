@@ -1,78 +1,141 @@
 import { describe, expect, it } from "vitest";
-import { JOURNALS, allJournals, findJournal } from "./journals";
-import { AREAS, type Paper, areaLabel, statusLabel } from "./model";
-import { suggestJournals } from "./suggest";
+import {
+  AREA_ORDER,
+  FIELD_TOP,
+  GENERAL_ORDER,
+  JOURNALS,
+  SHORT_PAPERS,
+  allJournals,
+  findJournal,
+  journalPrestige,
+  journalRanks,
+} from "./journals";
+import { AREAS, type Journal, type Paper, areaLabel, statusLabel } from "./model";
+import { DEFAULT_SUGGEST, isShortPaper, suggestJournals } from "./suggest";
 
 function paper(overrides: Partial<Paper> = {}): Paper {
   return { id: "p", title: "T", areas: ["logic"], notes: "", archived: false, queue: [], submissions: [], ...overrides };
 }
+const ids = (p: Paper, o = DEFAULT_SUGGEST) => suggestJournals(p, JOURNALS, o).map((s) => s.journal.id);
+const custom = (tier: 1 | 2 | 3): Journal => ({ id: "c", name: "C", scope: "general", areas: [], tier, custom: true });
 
 describe("journal directory", () => {
-  it("has unique ids and valid areas", () => {
-    const ids = JOURNALS.map((j) => j.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    const areaIds = new Set<string>(AREAS.map((a) => a.id));
-    for (const j of JOURNALS) {
-      if (j.scope === "general") expect(j.areas).toEqual([]);
-      else expect(j.areas.length).toBeGreaterThan(0);
-      for (const a of j.areas) expect(areaIds.has(a)).toBe(true);
+  const known = new Set(JOURNALS.map((j) => j.id));
+
+  it("has unique ids, and every listed id is a known journal", () => {
+    expect(known.size).toBe(JOURNALS.length);
+    for (const id of [...GENERAL_ORDER, ...Object.values(AREA_ORDER).flat(), ...Object.keys(SHORT_PAPERS)]) {
+      expect(known.has(id), id).toBe(true);
     }
   });
-  it("covers every area with at least two journals", () => {
-    for (const a of AREAS) expect(JOURNALS.filter((j) => j.areas.includes(a.id)).length).toBeGreaterThanOrEqual(2);
+  it("has no repeats within a list, and keeps general journals off the field lists", () => {
+    for (const list of [GENERAL_ORDER, ...Object.values(AREA_ORDER)]) expect(new Set(list).size).toBe(list.length);
+    for (const list of Object.values(AREA_ORDER)) for (const id of list) expect(GENERAL_ORDER).not.toContain(id);
   });
-  it("has a fair spread of philosophy of religion journals", () => {
-    const religion = JOURNALS.filter((j) => j.areas.includes("religion"));
-    expect(religion.length).toBeGreaterThanOrEqual(10);
-    for (const tier of [1, 2, 3]) expect(religion.some((j) => j.tier === tier)).toBe(true);
+  it("puts every journal on at least one list, and takes areas from the field lists", () => {
+    for (const j of JOURNALS) {
+      if (j.scope === "general") expect(j.areas).toEqual([]);
+      else expect(j.areas.length, j.id).toBeGreaterThan(0);
+    }
+    expect(findJournal(JOURNALS, "ling-phil")?.areas).toEqual(["language", "logic"]);
   });
-  it("finds built-in and custom journals", () => {
-    const custom = [{ id: "c", name: "C", scope: "general" as const, areas: [], tier: 3 as const, custom: true }];
-    expect(findJournal(allJournals(custom), "c")?.name).toBe("C");
-    expect(findJournal(JOURNALS, "mind")?.name).toBe("Mind");
+  it("covers every field with at least two journals, and religion with ten", () => {
+    for (const a of AREAS) expect(AREA_ORDER[a.id].length, a.id).toBeGreaterThanOrEqual(2);
+    expect(AREA_ORDER.religion.length).toBeGreaterThanOrEqual(10);
   });
-  it("labels areas and statuses", () => {
+  it("marks short-paper journals", () => {
+    expect(findJournal(JOURNALS, "analysis")?.short).toBe("focus");
+    expect(findJournal(JOURNALS, "pq")?.short).toBe("notes");
+    expect(findJournal(JOURNALS, "nous")?.short).toBeUndefined();
+  });
+  it("finds built-in and custom journals, and labels areas and statuses", () => {
+    expect(findJournal(allJournals([custom(2)]), "c")?.name).toBe("C");
     expect(areaLabel("logic")).toBe("Logic and mathematics");
     expect(statusLabel("revise")).toBe("Revise and resubmit");
   });
 });
 
-describe("suggestJournals", () => {
-  it("puts tier 1 first, and area journals before general ones within a tier", () => {
-    const s = suggestJournals(paper(), JOURNALS);
-    const tier1 = s.filter((x) => x.journal.tier === 1);
-    expect(tier1[0]?.journal.scope).toBe("area");
-    expect(tier1.map((x) => x.journal.id)).toContain("jpl");
-    expect(tier1.map((x) => x.journal.id)).toContain("mind");
-    expect(s.map((x) => x.journal.id)).not.toContain("ethics");
-    const tiers = s.map((x) => x.journal.tier);
-    expect([...tiers].sort()).toEqual(tiers);
+describe("prestige", () => {
+  const j = (id: string) => findJournal(JOURNALS, id) as Journal;
+  it("ranks journals on their lists", () => {
+    expect(journalRanks(j("phil-review"))).toEqual([{ list: "general", position: 1, of: GENERAL_ORDER.length }]);
+    expect(journalRanks(j("ppa"))).toEqual([
+      { list: "ethics", position: 2, of: AREA_ORDER.ethics.length },
+      { list: "political", position: 1, of: AREA_ORDER.political.length },
+    ]);
+    expect(journalRanks(custom(1))).toEqual([]);
   });
-  it("ranks journals matching more of the paper's areas higher", () => {
+  it("scores the top general journal 1 and a field's top journal FIELD_TOP", () => {
+    expect(journalPrestige(j("phil-review"))).toBe(1);
+    expect(journalPrestige(j("ethics"))).toBe(FIELD_TOP);
+    expect(journalPrestige(j("nous"))).toBeLessThan(1);
+  });
+  it("uses only the paper's fields when given", () => {
+    expect(journalPrestige(j("ppa"))).toBe(FIELD_TOP);
+    expect(journalPrestige(j("ppa"), ["ethics"])).toBeCloseTo(FIELD_TOP * (1 - 1 / AREA_ORDER.ethics.length));
+    expect(journalPrestige(j("ethics"), ["feminist"])).toBe(0);
+  });
+  it("scores the user's journals by the level they gave", () => {
+    expect(journalPrestige(custom(1))).toBeGreaterThan(journalPrestige(custom(2)));
+    expect(journalPrestige(custom(2))).toBeGreaterThan(journalPrestige(custom(3)));
+    expect(journalPrestige({ ...custom(1), tier: undefined })).toBe(journalPrestige(custom(2)));
+  });
+});
+
+describe("suggestJournals", () => {
+  const religion = paper({ areas: ["religion"], words: 9000 });
+
+  it("balances prestige and field: the field's leaders first, then top general journals", () => {
+    const top = ids(religion).slice(0, 4);
+    expect(top.slice(0, 2)).toEqual(["faith-phil", "rel-studies"]);
+    expect(top).toContain("phil-review");
+  });
+  it("leans on prestige or field as asked", () => {
+    expect(ids(religion, { ...DEFAULT_SUGGEST, weighting: "prestige" })[0]).toBe("phil-review");
+    const byField = ids(religion, { ...DEFAULT_SUGGEST, weighting: "field" });
+    expect(byField.slice(0, AREA_ORDER.religion.length).every((id) => AREA_ORDER.religion.includes(id))).toBe(true);
+  });
+  it("lifts short-paper journals for a short paper only", () => {
+    const short = { ...religion, words: 3800 };
+    expect(isShortPaper(short)).toBe(true);
+    expect(isShortPaper(religion)).toBe(false);
+    expect(isShortPaper({})).toBe(false);
+    expect(ids(short)[0]).toBe("analysis");
+    expect(ids(religion).indexOf("analysis")).toBeGreaterThan(3);
+    expect(ids(short).indexOf("thought")).toBeLessThan(ids(religion).indexOf("thought"));
+  });
+  it("can show only short-paper journals", () => {
+    const s = suggestJournals(religion, JOURNALS, { ...DEFAULT_SUGGEST, shortOnly: true });
+    expect(s.length).toBeGreaterThan(0);
+    expect(s.every((x) => x.journal.short)).toBe(true);
+  });
+  it("ranks a journal on the paper's own fields", () => {
     const s = suggestJournals(paper({ areas: ["logic", "language"] }), JOURNALS);
-    expect(s[0]?.journal.id).toBe("ling-phil");
-    expect(s[0]?.matched).toEqual(["language", "logic"]);
+    const lp = s.find((x) => x.journal.id === "ling-phil");
+    expect(lp?.matched).toEqual(["language", "logic"]);
+    // Fifth on the logic list but first on the language list: the better place counts.
+    expect(lp?.prestige).toBe(FIELD_TOP);
   });
   it("leaves out listed and tried journals", () => {
     const p = paper({
       queue: ["jpl"],
       submissions: [{ id: "s", journalId: "rsl", history: [{ status: "under-review", on: "2026-01-01" }], feedback: "", notes: "" }],
     });
-    const ids = suggestJournals(p, JOURNALS).map((x) => x.journal.id);
-    expect(ids).not.toContain("jpl");
-    expect(ids).not.toContain("rsl");
+    expect(ids(p)).not.toContain("jpl");
+    expect(ids(p)).not.toContain("rsl");
   });
-  it("filters by tier and kind", () => {
-    const fromTwo = suggestJournals(paper(), JOURNALS, { fromTier: 2, scope: "both" });
-    expect(fromTwo.every((x) => x.journal.tier >= 2)).toBe(true);
-    const general = suggestJournals(paper(), JOURNALS, { fromTier: 1, scope: "general" });
-    expect(general.every((x) => x.journal.scope === "general")).toBe(true);
-    const area = suggestJournals(paper(), JOURNALS, { fromTier: 3, scope: "area" });
-    expect(area.map((x) => x.journal.id)).toEqual(["ajl", "logique-analyse"]);
+  it("filters by kind and sorts ties by name", () => {
+    expect(suggestJournals(paper(), JOURNALS, { ...DEFAULT_SUGGEST, scope: "general" }).every((x) => x.journal.scope === "general")).toBe(true);
+    expect(suggestJournals(paper(), JOURNALS, { ...DEFAULT_SUGGEST, scope: "area" }).every((x) => x.journal.scope === "area")).toBe(true);
+    const twins = [
+      { ...custom(2), id: "b", name: "The Beta" },
+      { ...custom(2), id: "a", name: "Alpha" },
+    ];
+    expect(suggestJournals(paper(), twins).map((x) => x.journal.id)).toEqual(["a", "b"]);
   });
   it("gives a paper with no areas general journals only", () => {
     const s = suggestJournals(paper({ areas: [] }), JOURNALS);
-    expect(s.length).toBeGreaterThan(0);
+    expect(s.length).toBe(GENERAL_ORDER.length);
     expect(s.every((x) => x.journal.scope === "general")).toBe(true);
   });
 });

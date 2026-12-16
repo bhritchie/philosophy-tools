@@ -8,8 +8,11 @@ import {
   type Status,
   type Submission,
   type SuggestOptions,
+  type ShortPapers,
   type Tier,
   type TrackerData,
+  type Weighting,
+  WEIGHTINGS,
   activeSubmission,
   addCustomJournal,
   areaLabel,
@@ -20,6 +23,8 @@ import {
   enqueue,
   findJournal,
   isOverdue,
+  isShortPaper,
+  journalRanks,
   moveInQueue,
   paperState,
   recordStatus,
@@ -39,12 +44,30 @@ import type { Apply } from "./apply";
 import { AreaPicker, PaperFieldsForm } from "./papers";
 import { field, label, smallButton, textarea } from "./styles";
 
-const TIER_LABELS: Record<Tier, string> = { 1: "Tier 1", 2: "Tier 2", 3: "Tier 3" };
+const PRESTIGE_LABELS: Record<Tier, string> = { 1: "High prestige", 2: "Middle prestige", 3: "Lower prestige" };
+const SHORT_LABELS: Record<ShortPapers, string> = { focus: "Short papers", notes: "Takes short pieces" };
+
+function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${s}`;
+}
 const SHOWN = 12;
 
+/** For example "General, 3rd of 32 · Short papers" or "Religion, 1st of 13". */
 function describeJournal(j: Journal): string {
-  const where = j.scope === "general" ? "General" : j.areas.map(areaLabel).join(", ");
-  return `${TIER_LABELS[j.tier]} · ${where}${j.custom ? " · added by you" : ""}`;
+  const parts: string[] = [];
+  if (j.custom) {
+    parts.push(j.scope === "general" ? "General" : j.areas.map(areaLabel).join(", "));
+    parts.push(`${PRESTIGE_LABELS[j.tier ?? 2]}, added by you`);
+  } else {
+    parts.push(
+      journalRanks(j)
+        .map((r) => `${r.list === "general" ? "General" : areaLabel(r.list)}, ${ordinal(r.position)} of ${r.of}`)
+        .join(" · "),
+    );
+  }
+  if (j.short) parts.push(SHORT_LABELS[j.short]);
+  return parts.join(" · ");
 }
 
 function formatDate(iso: string): string {
@@ -75,18 +98,8 @@ export function PaperView({
   const past = paper.submissions.filter((s) => s !== active).reverse();
 
   return (
-    <section aria-labelledby="st-paper" className="mt-12 space-y-10 border-t border-border pt-6" data-testid="st-paper">
-      <header>
-        <h2 id="st-paper" tabIndex={-1} className="text-3xl leading-tight font-bold">
-          {paper.title}
-        </h2>
-        <p className="mt-1 font-sans text-[15px] text-muted-foreground" data-testid="st-paper-state">
-          {PAPER_STATE_LABELS[state]}
-          {paper.areas.length > 0 && ` · ${paper.areas.map(areaLabel).join(", ")}`}
-          {paper.words && ` · ${paper.words.toLocaleString("en")} words`}
-        </p>
-        {paper.notes && <p className="mt-2 max-w-prose whitespace-pre-wrap">{paper.notes}</p>}
-      </header>
+    <article aria-labelledby="st-paper" className="space-y-10" data-testid="st-paper">
+      <PaperHeader paper={paper} state={state} apply={apply} onRemoved={onRemoved} />
 
       {active ? (
         <CurrentSubmission
@@ -103,22 +116,19 @@ export function PaperView({
           Congratulations.
         </p>
       ) : (
-        !paper.archived && paper.queue[0] && (
-          <SubmitForm paper={paper} name={journalName(paper.queue[0])} today={today} apply={apply} />
-        )
+        !paper.archived &&
+        paper.queue[0] && <SubmitForm paper={paper} name={journalName(paper.queue[0])} today={today} apply={apply} />
       )}
 
-      {state !== "accepted" && (
-        <JournalList paper={paper} journals={journals} apply={apply} />
-      )}
+      {state !== "accepted" && <JournalList paper={paper} journals={journals} apply={apply} />}
 
       {state !== "accepted" && <Suggestions paper={paper} journals={journals} apply={apply} />}
 
       {past.length > 0 && (
         <section aria-labelledby="st-history" className="max-w-prose space-y-4">
-          <h3 id="st-history" className="small-caps-title text-xl">
+          <h2 id="st-history" className="small-caps-title text-2xl">
             Earlier submissions
-          </h3>
+          </h2>
           <ol className="space-y-4" data-testid="st-history">
             {past.map((s) => (
               <li key={s.id} className="rounded-md border border-border bg-card p-4">
@@ -128,11 +138,93 @@ export function PaperView({
           </ol>
         </section>
       )}
+    </article>
+  );
+}
 
-      <PaperSettings paper={paper} apply={apply} onRemoved={onRemoved} />
+/** Title and details, with edit, archive and delete right beside them. */
+function PaperHeader({
+  paper,
+  state,
+  apply,
+  onRemoved,
+}: {
+  paper: Paper;
+  state: ReturnType<typeof paperState>;
+  apply: Apply;
+  onRemoved: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
-      <CustomJournals data={data} apply={apply} />
-    </section>
+  if (editing) {
+    return (
+      <header className="max-w-prose rounded-md border border-border bg-card p-4">
+        <h1 id="st-paper" className="mb-3 font-sans text-lg font-semibold">
+          Edit “{paper.title}”
+        </h1>
+        <PaperFieldsForm
+          idPrefix={`st-edit-${paper.id}`}
+          initial={paper}
+          submitLabel="Save changes"
+          onCancel={() => setEditing(false)}
+          onSubmit={(fields) => {
+            const ok = apply((d) => updatePaper(d, paper.id, fields), "Saved the paper.");
+            if (ok) setEditing(false);
+            return ok;
+          }}
+        />
+      </header>
+    );
+  }
+
+  return (
+    <header className="max-w-prose">
+      <h1 id="st-paper" tabIndex={-1} className="text-4xl leading-tight font-bold tracking-[-0.01em]">
+        {paper.title}
+      </h1>
+      <p className="mt-2 font-sans text-[15px] text-muted-foreground" data-testid="st-paper-state">
+        {PAPER_STATE_LABELS[state]}
+        {paper.areas.length > 0 && ` · ${paper.areas.map(areaLabel).join(", ")}`}
+        {paper.words && ` · ${paper.words.toLocaleString("en")} words`}
+        {isShortPaper(paper) && " (short)"}
+      </p>
+      {paper.notes && <p className="mt-2 whitespace-pre-wrap">{paper.notes}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="outline" className={smallButton} onClick={() => setEditing(true)}>
+          Edit details
+        </Button>
+        <Button
+          variant="outline"
+          className={smallButton}
+          onClick={() =>
+            apply((d) => setArchived(d, paper.id, !paper.archived), paper.archived ? "Unarchived the paper." : "Archived the paper.")
+          }
+        >
+          {paper.archived ? "Unarchive" : "Archive"}
+        </Button>
+        {confirming ? (
+          <>
+            <Button
+              variant="outline"
+              className={cn(smallButton, "text-destructive")}
+              onClick={() => {
+                if (apply((d) => removePaper(d, paper.id), `Deleted “${paper.title}”.`)) onRemoved();
+              }}
+            >
+              Yes, delete it and its history
+            </Button>
+            <Button variant="ghost" className={smallButton} onClick={() => setConfirming(false)}>
+              Keep it
+            </Button>
+          </>
+        ) : (
+          <Button variant="ghost" className={smallButton} onClick={() => setConfirming(true)}>
+            Delete
+          </Button>
+        )}
+      </div>
+    </header>
   );
 }
 
@@ -192,9 +284,9 @@ function CurrentSubmission({
 
   return (
     <section aria-labelledby="st-current" className="max-w-prose space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
-      <h3 id="st-current" className="small-caps-title text-xl">
+      <h2 id="st-current" className="small-caps-title text-2xl">
         At {name}
-      </h3>
+      </h2>
       <p className="font-sans text-[15px]">
         {statusLabel(status)} since {formatDate(submission.history.at(-1)?.on ?? "")}
         {days !== undefined && (
@@ -310,9 +402,9 @@ function SubmissionActions({ paper, submission, apply }: { paper: Paper; submiss
 function JournalList({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
   return (
     <section aria-labelledby="st-list" className="max-w-prose space-y-3">
-      <h3 id="st-list" className="small-caps-title text-xl">
+      <h2 id="st-list" className="small-caps-title text-2xl">
         Journals to try
-      </h3>
+      </h2>
       {paper.queue.length === 0 ? (
         <p className="text-muted-foreground">The list is empty. Add journals from the suggestions below.</p>
       ) : (
@@ -368,31 +460,35 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const [options, setOptions] = useState<SuggestOptions>(DEFAULT_SUGGEST);
   const [all, setAll] = useState(false);
   const found = suggestJournals(paper, journals, options);
+  const short = isShortPaper(paper);
   const shown = all ? found : found.slice(0, SHOWN);
 
   return (
     <section aria-labelledby="st-suggest" className="max-w-prose space-y-3">
-      <h3 id="st-suggest" className="small-caps-title text-xl">
+      <h2 id="st-suggest" className="small-caps-title text-2xl">
         Suggested journals
-      </h3>
+      </h2>
       <p className="font-sans text-[15px] text-muted-foreground">
         {paper.areas.length === 0
           ? "Give the paper an area to see specialist journals as well as general ones. "
-          : "General journals and those in the paper’s areas, best regarded first. "}
-        Tiers are a rough guide to reputation: the general tiers follow the 2022 Leiter Reports poll of general
-        journals, and the area tiers are our own reading of each field. Order the list however you like.
+          : "General journals and those in the paper’s areas, weighing prestige against fit. "}
+        {short && "It’s a short paper, so journals that take short papers move up. "}
+        Prestige comes from rough orderings of general journals and of each field’s journals, by common
+        reputation; treat them as a starting point and order your list however you like.
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className={label}>Tiers</span>
+          <span className={label}>Weigh</span>
           <select
             className={field}
-            value={options.fromTier}
-            onChange={(e) => setOptions({ ...options, fromTier: Number(e.target.value) as Tier })}
+            value={options.weighting}
+            onChange={(e) => setOptions({ ...options, weighting: e.target.value as Weighting })}
           >
-            <option value={1}>All tiers</option>
-            <option value={2}>Tiers 2 and 3</option>
-            <option value={3}>Tier 3 only</option>
+            {(Object.keys(WEIGHTINGS) as Weighting[]).map((w) => (
+              <option key={w} value={w}>
+                {WEIGHTINGS[w].label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1">
@@ -407,9 +503,18 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
             <option value="area">Specialist only</option>
           </select>
         </label>
+        <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={options.shortOnly}
+            onChange={(e) => setOptions({ ...options, shortOnly: e.target.checked })}
+          />
+          Only journals that take short papers
+        </label>
       </div>
       {found.length === 0 ? (
-        <p className="text-muted-foreground">No more journals match. Add one of your own below.</p>
+        <p className="text-muted-foreground">No more journals match. Add one that isn’t listed below.</p>
       ) : (
         <ul className="divide-y divide-border" data-testid="st-suggestions">
           {shown.map(({ journal: j }) => (
@@ -435,91 +540,35 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
           {all ? "Show fewer" : `Show all ${found.length}`}
         </Button>
       )}
+      <AddJournal paper={paper} apply={apply} />
     </section>
   );
 }
 
-function PaperSettings({ paper, apply, onRemoved }: { paper: Paper; apply: Apply; onRemoved: () => void }) {
-  const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  return (
-    <section aria-labelledby="st-settings" className="max-w-prose space-y-3">
-      <h3 id="st-settings" className="small-caps-title text-xl">
-        This paper
-      </h3>
-      {editing ? (
-        <div className="rounded-md border border-border bg-card p-4">
-          <PaperFieldsForm
-            idPrefix={`st-edit-${paper.id}`}
-            initial={paper}
-            submitLabel="Save changes"
-            onCancel={() => setEditing(false)}
-            onSubmit={(fields) => {
-              const ok = apply((d) => updatePaper(d, paper.id, fields), "Saved the paper.");
-              if (ok) setEditing(false);
-              return ok;
-            }}
-          />
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            Edit details
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() =>
-              apply((d) => setArchived(d, paper.id, !paper.archived), paper.archived ? "Unarchived the paper." : "Archived the paper.")
-            }
-          >
-            {paper.archived ? "Unarchive" : "Archive"}
-          </Button>
-          {confirming ? (
-            <>
-              <Button
-                variant="outline"
-                className="text-destructive"
-                onClick={() => {
-                  if (apply((d) => removePaper(d, paper.id), `Deleted “${paper.title}”.`)) onRemoved();
-                }}
-              >
-                Yes, delete it and its history
-              </Button>
-              <Button variant="ghost" onClick={() => setConfirming(false)}>
-                Keep it
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" onClick={() => setConfirming(true)}>
-              Delete paper
-            </Button>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function CustomJournals({ data, apply }: { data: TrackerData; apply: Apply }) {
+/** Adds a journal that isn't in the directory, and puts it on this paper's list. */
+function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
   const [name, setName] = useState("");
   const [scope, setScope] = useState<"general" | "area">("area");
-  const [areas, setAreas] = useState<AreaId[]>([]);
+  const [areas, setAreas] = useState<AreaId[]>(paper.areas);
   const [tier, setTier] = useState<Tier>(2);
+  const [takesShort, setTakesShort] = useState(false);
 
   function add(e: FormEvent) {
     e.preventDefault();
+    const id = `custom-${crypto.randomUUID()}`;
+    const fields = { name, scope, areas, tier, ...(takesShort ? { short: "notes" as const } : {}) };
     const ok = apply(
-      (d) => addCustomJournal(d, `custom-${crypto.randomUUID()}`, { name, scope, areas, tier }),
-      `Added ${name.trim()}. It now appears in suggestions for matching papers.`,
+      (d) => enqueue(addCustomJournal(d, id, fields), paper.id, id),
+      `Added ${name.trim()} to the list. It will be suggested for your other papers too.`,
     );
     if (ok) {
       setName("");
-      setAreas([]);
+      setTakesShort(false);
     }
   }
 
   return (
-    <details className="max-w-prose rounded-md border border-border bg-card p-4">
+    <details className="rounded-md border border-border bg-card p-4">
       <summary className="cursor-pointer font-sans text-[15px] font-semibold">A journal that isn’t listed</summary>
       <form onSubmit={add} className="mt-4 space-y-4" aria-label="Add a journal">
         <label className="flex flex-col gap-1">
@@ -535,37 +584,54 @@ function CustomJournals({ data, apply }: { data: TrackerData; apply: Apply }) {
             </select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className={label}>Tier</span>
+            <span className={label}>Prestige</span>
             <select className={field} value={tier} onChange={(e) => setTier(Number(e.target.value) as Tier)}>
-              <option value={1}>Tier 1</option>
-              <option value={2}>Tier 2</option>
-              <option value={3}>Tier 3</option>
+              <option value={1}>High</option>
+              <option value={2}>Middle</option>
+              <option value={3}>Lower</option>
             </select>
           </label>
         </div>
+        <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={takesShort}
+            onChange={(e) => setTakesShort(e.target.checked)}
+          />
+          Takes short papers
+        </label>
         {scope === "area" && <AreaPicker idPrefix="st-journal" value={areas} onChange={setAreas} legend="Its areas" />}
-        <Button type="submit">Add journal</Button>
+        <Button type="submit">Add to the list</Button>
       </form>
-      {data.customJournals.length > 0 && (
-        <ul className="mt-4 divide-y divide-border">
-          {data.customJournals.map((j) => (
-            <li key={j.id} className="flex items-center gap-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block">{j.name}</span>
-                <span className="block font-sans text-sm text-muted-foreground">{describeJournal(j)}</span>
-              </span>
-              <Button
-                variant="ghost"
-                className={smallButton}
-                aria-label={`Remove ${j.name}`}
-                onClick={() => apply((d) => removeCustomJournal(d, j.id), `Removed ${j.name}.`)}
-              >
-                Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
     </details>
+  );
+}
+
+/** The journals the user has added, for the main page. */
+export function CustomJournalList({ data, apply }: { data: TrackerData; apply: Apply }) {
+  if (data.customJournals.length === 0) return null;
+  return (
+    <div>
+      <h3 className={label}>Journals you’ve added</h3>
+      <ul className="mt-1 divide-y divide-border">
+        {data.customJournals.map((j) => (
+          <li key={j.id} className="flex items-center gap-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="block">{j.name}</span>
+              <span className="block font-sans text-sm text-muted-foreground">{describeJournal(j)}</span>
+            </span>
+            <Button
+              variant="ghost"
+              className={smallButton}
+              aria-label={`Remove ${j.name}`}
+              onClick={() => apply((d) => removeCustomJournal(d, j.id), `Removed ${j.name}.`)}
+            >
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

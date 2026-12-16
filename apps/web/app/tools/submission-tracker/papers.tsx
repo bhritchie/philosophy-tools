@@ -13,22 +13,25 @@ import {
 } from "@philosophy-tools/engine-submission-tracker";
 import { Button, Input, cn } from "@philosophy-tools/ui";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
+import { manifest } from "./manifest";
 import { field, label, textarea } from "./styles";
+
+/** Each paper has its own page: the tool's URL with ?paper=<id>. */
+export function paperHref(id: string): string {
+  return `/${manifest.slug}?paper=${encodeURIComponent(id)}`;
+}
 
 export function PaperTable({
   papers,
   journals,
   today,
   overdueDays,
-  selectedId,
-  onSelect,
 }: {
   papers: Paper[];
   journals: readonly Journal[];
   today: string;
   overdueDays: number;
-  selectedId: string | undefined;
-  onSelect: (id: string) => void;
 }) {
   const name = (id: string | undefined) => (id ? (findJournal(journals, id)?.name ?? id) : "");
   return (
@@ -64,18 +67,13 @@ export function PaperTable({
             return (
               <tr
                 key={p.id}
-                className={cn("border-b border-border align-top", p.id === selectedId && "bg-muted")}
+                className="border-b border-border align-top"
                 data-testid="st-paper-row"
               >
                 <th scope="row" className="py-2 pr-4 text-left font-normal">
-                  <button
-                    type="button"
-                    className="prose-link text-left font-serif text-base font-semibold"
-                    aria-current={p.id === selectedId ? "true" : undefined}
-                    onClick={() => onSelect(p.id)}
-                  >
+                  <Link to={paperHref(p.id)} className="prose-link font-serif text-base font-semibold">
                     {p.title}
-                  </button>
+                  </Link>
                 </th>
                 <td className="py-2 pr-4">
                   {PAPER_STATE_LABELS[state]}

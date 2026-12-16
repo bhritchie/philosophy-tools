@@ -1,160 +1,216 @@
-import type { AreaId, Journal, Tier } from "./model";
+import type { AreaId, Journal, ShortPapers } from "./model";
 
 /**
- * The built-in journal directory: area and a rough reputation tier only.
+ * The built-in journal directory, kept as "common knowledge" lists rather
+ * than any copyrighted ranking: one list of general journals in rough order
+ * of prestige, and one list per field of its specialist journals, best known
+ * first. The orders are editorial judgement, informed by the profession's
+ * general reputation of each journal; they are a starting point, and users
+ * reorder their own lists freely.
  *
- * Tiers for general journals follow the 2022 Leiter Reports reader poll of
- * general journals (https://leiterreports.com/2022/08/23/best-general-journals-of-philosophy-2022-via-the-condorcet-method-and-via-an-average-of-both-methods/):
- * its top five are tier 1, the rest of its top twenty tier 2. Area journals
- * are placed by common reputation within their field. Tiers are a starting
- * point for ordering a list, not a verdict; users reorder freely.
- *
- * Only journals that take open submissions are listed (no invitation-only
+ * A specialist journal's areas are the field lists it appears on. Only
+ * journals that take open submissions are listed (no invitation-only
  * annuals such as Philosophical Perspectives).
  */
-type Row = [id: string, name: string, tier: Tier, areas: AreaId[] | "general"];
 
-const ROWS: Row[] = [
+const NAMES: Record<string, string> = {
   // General
-  ["phil-review", "The Philosophical Review", 1, "general"],
-  ["nous", "Noûs", 1, "general"],
-  ["mind", "Mind", 1, "general"],
-  ["ppr", "Philosophy and Phenomenological Research", 1, "general"],
-  ["jphil", "The Journal of Philosophy", 1, "general"],
-  ["ajp", "Australasian Journal of Philosophy", 2, "general"],
-  ["imprint", "Philosophers’ Imprint", 2, "general"],
-  ["phil-studies", "Philosophical Studies", 2, "general"],
-  ["pq", "The Philosophical Quarterly", 2, "general"],
-  ["synthese", "Synthese", 2, "general"],
-  ["analysis", "Analysis", 2, "general"],
-  ["cjp", "Canadian Journal of Philosophy", 2, "general"],
-  ["ergo", "Ergo", 2, "general"],
-  ["erkenntnis", "Erkenntnis", 2, "general"],
-  ["ejp", "European Journal of Philosophy", 2, "general"],
-  ["pas", "Proceedings of the Aristotelian Society", 2, "general"],
-  ["apq", "American Philosophical Quarterly", 2, "general"],
-  ["ppq", "Pacific Philosophical Quarterly", 2, "general"],
-  ["inquiry", "Inquiry", 2, "general"],
-  ["japa", "Journal of the American Philosophical Association", 2, "general"],
-  ["dialectica", "Dialectica", 3, "general"],
-  ["ratio", "Ratio", 3, "general"],
-  ["thought", "Thought: A Journal of Philosophy", 3, "general"],
-  ["sjp", "The Southern Journal of Philosophy", 3, "general"],
-  ["phil-papers", "Philosophical Papers", 3, "general"],
-  ["theoria", "Theoria", 3, "general"],
-  ["philosophia", "Philosophia", 3, "general"],
-  ["acta-analytica", "Acta Analytica", 3, "general"],
-  ["philosophy", "Philosophy", 3, "general"],
-  ["metaphilosophy", "Metaphilosophy", 3, "general"],
-  ["res-phil", "Res Philosophica", 3, "general"],
-  ["grazer", "Grazer Philosophische Studien", 3, "general"],
+  "phil-review": "The Philosophical Review",
+  jphil: "The Journal of Philosophy",
+  nous: "Noûs",
+  mind: "Mind",
+  ppr: "Philosophy and Phenomenological Research",
+  imprint: "Philosophers’ Imprint",
+  ajp: "Australasian Journal of Philosophy",
+  "phil-studies": "Philosophical Studies",
+  pq: "The Philosophical Quarterly",
+  analysis: "Analysis",
+  ergo: "Ergo",
+  japa: "Journal of the American Philosophical Association",
+  synthese: "Synthese",
+  cjp: "Canadian Journal of Philosophy",
+  pas: "Proceedings of the Aristotelian Society",
+  ejp: "European Journal of Philosophy",
+  erkenntnis: "Erkenntnis",
+  inquiry: "Inquiry",
+  ppq: "Pacific Philosophical Quarterly",
+  apq: "American Philosophical Quarterly",
+  thought: "Thought: A Journal of Philosophy",
+  dialectica: "Dialectica",
+  ratio: "Ratio",
+  "res-phil": "Res Philosophica",
+  sjp: "The Southern Journal of Philosophy",
+  "phil-papers": "Philosophical Papers",
+  philosophy: "Philosophy",
+  theoria: "Theoria",
+  grazer: "Grazer Philosophische Studien",
+  "acta-analytica": "Acta Analytica",
+  philosophia: "Philosophia",
+  metaphilosophy: "Metaphilosophy",
 
-  // Ethics, political, applied
-  ["ethics", "Ethics", 1, ["ethics", "political"]],
-  ["ppa", "Philosophy & Public Affairs", 1, ["ethics", "political"]],
-  ["jpp", "The Journal of Political Philosophy", 1, ["political"]],
-  ["jesp", "Journal of Ethics and Social Philosophy", 2, ["ethics", "political"]],
-  ["jmp", "Journal of Moral Philosophy", 2, ["ethics"]],
-  ["utilitas", "Utilitas", 2, ["ethics"]],
-  ["ppe", "Politics, Philosophy & Economics", 2, ["political"]],
-  ["econ-phil", "Economics and Philosophy", 2, ["political", "science"]],
-  ["japplphil", "Journal of Applied Philosophy", 2, ["applied", "political"]],
-  ["bioethics", "Bioethics", 2, ["applied"]],
-  ["jme", "Journal of Medical Ethics", 2, ["applied"]],
-  ["phil-tech", "Philosophy & Technology", 2, ["applied"]],
-  ["etmp", "Ethical Theory and Moral Practice", 3, ["ethics"]],
-  ["jvi", "The Journal of Value Inquiry", 3, ["ethics"]],
-  ["j-ethics", "The Journal of Ethics", 3, ["ethics"]],
-  ["crisspp", "Critical Review of International Social and Political Philosophy", 3, ["political"]],
-  ["jsp", "Journal of Social Philosophy", 3, ["political"]],
-  ["res-publica", "Res Publica", 3, ["political"]],
-  ["kiej", "Kennedy Institute of Ethics Journal", 3, ["applied"]],
-  ["eit", "Ethics and Information Technology", 3, ["applied"]],
-  ["neuroethics", "Neuroethics", 3, ["applied", "mind"]],
+  // Specialist
+  ethics: "Ethics",
+  ppa: "Philosophy & Public Affairs",
+  jpp: "The Journal of Political Philosophy",
+  jesp: "Journal of Ethics and Social Philosophy",
+  jmp: "Journal of Moral Philosophy",
+  utilitas: "Utilitas",
+  ppe: "Politics, Philosophy & Economics",
+  "econ-phil": "Economics and Philosophy",
+  japplphil: "Journal of Applied Philosophy",
+  bioethics: "Bioethics",
+  jme: "Journal of Medical Ethics",
+  "phil-tech": "Philosophy & Technology",
+  etmp: "Ethical Theory and Moral Practice",
+  jvi: "The Journal of Value Inquiry",
+  "j-ethics": "The Journal of Ethics",
+  crisspp: "Critical Review of International Social and Political Philosophy",
+  jsp: "Journal of Social Philosophy",
+  "res-publica": "Res Publica",
+  kiej: "Kennedy Institute of Ethics Journal",
+  eit: "Ethics and Information Technology",
+  neuroethics: "Neuroethics",
+  bja: "The British Journal of Aesthetics",
+  jaac: "The Journal of Aesthetics and Art Criticism",
+  estetika: "Estetika",
+  jae: "The Journal of Aesthetic Education",
+  episteme: "Episteme",
+  "social-epistemology": "Social Epistemology",
+  ijss: "International Journal for the Study of Skepticism",
+  metaphysica: "Metaphysica",
+  "metaphysics-journal": "Metaphysics",
+  "mind-lang": "Mind & Language",
+  "ling-phil": "Linguistics and Philosophy",
+  rpp: "Review of Philosophy and Psychology",
+  "phil-psych": "Philosophical Psychology",
+  "phil-explorations": "Philosophical Explorations",
+  jcs: "Journal of Consciousness Studies",
+  pcs: "Phenomenology and the Cognitive Sciences",
+  jpl: "Journal of Philosophical Logic",
+  rsl: "The Review of Symbolic Logic",
+  jsl: "The Journal of Symbolic Logic",
+  "phil-math": "Philosophia Mathematica",
+  ndjfl: "Notre Dame Journal of Formal Logic",
+  "studia-logica": "Studia Logica",
+  hpl: "History and Philosophy of Logic",
+  ajl: "The Australasian Journal of Logic",
+  "logique-analyse": "Logique et Analyse",
+  "phil-sci": "Philosophy of Science",
+  bjps: "The British Journal for the Philosophy of Science",
+  shps: "Studies in History and Philosophy of Science",
+  ejps: "European Journal for Philosophy of Science",
+  "bio-phil": "Biology & Philosophy",
+  "faith-phil": "Faith and Philosophy",
+  "rel-studies": "Religious Studies",
+  ijpr: "International Journal for Philosophy of Religion",
+  ejpr: "European Journal for Philosophy of Religion",
+  acpq: "American Catholic Philosophical Quarterly",
+  jre: "Journal of Religious Ethics",
+  sophia: "Sophia",
+  heythrop: "The Heythrop Journal",
+  theologica: "TheoLogica",
+  jat: "Journal of Analytic Theology",
+  "philosophia-christi": "Philosophia Christi",
+  "phil-theology": "Philosophy and Theology",
+  zygon: "Zygon: Journal of Religion and Science",
+  phronesis: "Phronesis",
+  osap: "Oxford Studies in Ancient Philosophy",
+  agph: "Archiv für Geschichte der Philosophie",
+  "ancient-phil": "Ancient Philosophy",
+  apeiron: "Apeiron",
+  jhp: "Journal of the History of Philosophy",
+  bjhp: "British Journal for the History of Philosophy",
+  hpq: "History of Philosophy Quarterly",
+  "j-modern-phil": "Journal of Modern Philosophy",
+  "kant-studien": "Kant-Studien",
+  "kantian-review": "Kantian Review",
+  "hume-studies": "Hume Studies",
+  jhap: "Journal for the History of Analytical Philosophy",
+  cpr: "Continental Philosophy Review",
+  rip: "Research in Phenomenology",
+  jbsp: "Journal of the British Society for Phenomenology",
+  "husserl-studies": "Husserl Studies",
+  "phil-today": "Philosophy Today",
+  hypatia: "Hypatia",
+  fpq: "Feminist Philosophy Quarterly",
+};
 
-  // Aesthetics
-  ["bja", "The British Journal of Aesthetics", 1, ["aesthetics"]],
-  ["jaac", "The Journal of Aesthetics and Art Criticism", 1, ["aesthetics"]],
-  ["estetika", "Estetika", 3, ["aesthetics"]],
-  ["jae", "The Journal of Aesthetic Education", 3, ["aesthetics"]],
-
-  // Epistemology, metaphysics, mind, language
-  ["episteme", "Episteme", 2, ["epistemology"]],
-  ["social-epistemology", "Social Epistemology", 3, ["epistemology"]],
-  ["ijss", "International Journal for the Study of Skepticism", 3, ["epistemology"]],
-  ["metaphysica", "Metaphysica", 3, ["metaphysics"]],
-  ["metaphysics-journal", "Metaphysics", 3, ["metaphysics"]],
-  ["mind-lang", "Mind & Language", 1, ["mind", "language"]],
-  ["ling-phil", "Linguistics and Philosophy", 1, ["language", "logic"]],
-  ["rpp", "Review of Philosophy and Psychology", 2, ["mind"]],
-  ["phil-psych", "Philosophical Psychology", 2, ["mind"]],
-  ["phil-explorations", "Philosophical Explorations", 2, ["mind", "ethics"]],
-  ["jcs", "Journal of Consciousness Studies", 3, ["mind"]],
-  ["pcs", "Phenomenology and the Cognitive Sciences", 3, ["mind", "continental"]],
-
-  // Logic and mathematics
-  ["jpl", "Journal of Philosophical Logic", 1, ["logic"]],
-  ["rsl", "The Review of Symbolic Logic", 1, ["logic"]],
-  ["jsl", "The Journal of Symbolic Logic", 1, ["logic"]],
-  ["phil-math", "Philosophia Mathematica", 1, ["logic", "science"]],
-  ["ndjfl", "Notre Dame Journal of Formal Logic", 2, ["logic"]],
-  ["studia-logica", "Studia Logica", 2, ["logic"]],
-  ["hpl", "History and Philosophy of Logic", 2, ["logic", "history"]],
-  ["ajl", "The Australasian Journal of Logic", 3, ["logic"]],
-  ["logique-analyse", "Logique et Analyse", 3, ["logic"]],
-
-  // Science
-  ["phil-sci", "Philosophy of Science", 1, ["science"]],
-  ["bjps", "The British Journal for the Philosophy of Science", 1, ["science"]],
-  ["shps", "Studies in History and Philosophy of Science", 2, ["science", "history"]],
-  ["ejps", "European Journal for Philosophy of Science", 2, ["science"]],
-  ["bio-phil", "Biology & Philosophy", 2, ["science"]],
-
-  // Religion
-  ["faith-phil", "Faith and Philosophy", 1, ["religion"]],
-  ["rel-studies", "Religious Studies", 1, ["religion"]],
-  ["ijpr", "International Journal for Philosophy of Religion", 2, ["religion"]],
-  ["ejpr", "European Journal for Philosophy of Religion", 2, ["religion"]],
-  ["acpq", "American Catholic Philosophical Quarterly", 2, ["religion", "history"]],
-  ["jre", "Journal of Religious Ethics", 2, ["religion", "ethics"]],
-  ["sophia", "Sophia", 3, ["religion"]],
-  ["heythrop", "The Heythrop Journal", 3, ["religion"]],
-  ["theologica", "TheoLogica", 3, ["religion"]],
-  ["jat", "Journal of Analytic Theology", 3, ["religion"]],
-  ["philosophia-christi", "Philosophia Christi", 3, ["religion"]],
-  ["phil-theology", "Philosophy and Theology", 3, ["religion"]],
-  ["zygon", "Zygon: Journal of Religion and Science", 3, ["religion", "science"]],
-
-  // History
-  ["phronesis", "Phronesis", 1, ["ancient"]],
-  ["osap", "Oxford Studies in Ancient Philosophy", 1, ["ancient"]],
-  ["agph", "Archiv für Geschichte der Philosophie", 1, ["ancient", "history"]],
-  ["ancient-phil", "Ancient Philosophy", 2, ["ancient"]],
-  ["apeiron", "Apeiron", 2, ["ancient"]],
-  ["jhp", "Journal of the History of Philosophy", 1, ["ancient", "history"]],
-  ["bjhp", "British Journal for the History of Philosophy", 2, ["history"]],
-  ["hpq", "History of Philosophy Quarterly", 2, ["history"]],
-  ["j-modern-phil", "Journal of Modern Philosophy", 2, ["history"]],
-  ["kant-studien", "Kant-Studien", 2, ["history"]],
-  ["kantian-review", "Kantian Review", 2, ["history"]],
-  ["hume-studies", "Hume Studies", 3, ["history"]],
-  ["jhap", "Journal for the History of Analytical Philosophy", 3, ["history"]],
-
-  // Continental
-  ["cpr", "Continental Philosophy Review", 2, ["continental"]],
-  ["rip", "Research in Phenomenology", 2, ["continental"]],
-  ["jbsp", "Journal of the British Society for Phenomenology", 3, ["continental"]],
-  ["husserl-studies", "Husserl Studies", 3, ["continental"]],
-  ["phil-today", "Philosophy Today", 3, ["continental"]],
-
-  // Feminist
-  ["hypatia", "Hypatia", 1, ["feminist"]],
-  ["fpq", "Feminist Philosophy Quarterly", 2, ["feminist"]],
+/** General journals, most prestigious first. */
+export const GENERAL_ORDER: readonly string[] = [
+  "phil-review", "jphil", "nous", "mind", "ppr", "imprint", "ajp", "phil-studies", "pq", "analysis",
+  "ergo", "japa", "synthese", "cjp", "pas", "ejp", "erkenntnis", "inquiry", "ppq", "apq",
+  "thought", "dialectica", "ratio", "res-phil", "sjp", "phil-papers", "philosophy", "theoria", "grazer",
+  "acta-analytica", "philosophia", "metaphilosophy",
 ];
 
-export const JOURNALS: readonly Journal[] = ROWS.map(([id, name, tier, areas]) =>
-  areas === "general" ? { id, name, tier, scope: "general", areas: [] } : { id, name, tier, scope: "area", areas },
-);
+/** Specialist journals for each field, best known first. A journal may serve several fields. */
+export const AREA_ORDER: Readonly<Record<AreaId, readonly string[]>> = {
+  ethics: ["ethics", "ppa", "jesp", "jmp", "utilitas", "phil-explorations", "jre", "etmp", "j-ethics", "jvi"],
+  political: ["ppa", "jpp", "ethics", "jesp", "ppe", "econ-phil", "japplphil", "crisspp", "jsp", "res-publica"],
+  applied: ["japplphil", "jme", "bioethics", "phil-tech", "kiej", "neuroethics", "eit"],
+  aesthetics: ["bja", "jaac", "jae", "estetika"],
+  epistemology: ["episteme", "social-epistemology", "ijss"],
+  metaphysics: ["metaphysica", "metaphysics-journal"],
+  mind: ["mind-lang", "rpp", "phil-psych", "phil-explorations", "jcs", "pcs", "neuroethics"],
+  language: ["ling-phil", "mind-lang"],
+  logic: ["jsl", "rsl", "jpl", "phil-math", "ling-phil", "ndjfl", "studia-logica", "hpl", "ajl", "logique-analyse"],
+  science: ["bjps", "phil-sci", "phil-math", "ejps", "shps", "bio-phil", "econ-phil", "zygon"],
+  religion: [
+    "faith-phil", "rel-studies", "ijpr", "ejpr", "acpq", "jre", "sophia", "heythrop", "theologica", "jat",
+    "philosophia-christi", "phil-theology", "zygon",
+  ],
+  ancient: ["phronesis", "osap", "agph", "jhp", "ancient-phil", "apeiron"],
+  history: [
+    "jhp", "agph", "bjhp", "j-modern-phil", "hpq", "kantian-review", "kant-studien", "hpl", "shps", "acpq",
+    "hume-studies", "jhap",
+  ],
+  continental: ["cpr", "rip", "pcs", "jbsp", "husserl-studies", "phil-today"],
+  feminist: ["hypatia", "fpq"],
+};
+
+/**
+ * Journals known to take short papers. Rough, gathered from discussions of
+ * where short papers go, not from each journal's guidelines:
+ * https://dailynous.com/2018/07/12/plea-short-journal-publications-guest-post-avram-hiller/,
+ * https://leiterreports.com/2007/02/28/which-journals-publish-discussion-notes/,
+ * https://philosophyofbrains.com/journals-accepting-short-papers,
+ * https://dailynous.com/2023/08/10/journal-to-begin-featuring-short-philosophical-essays/
+ * and https://academic.oup.com/analysis/pages/general_instructions (4,000 words at most).
+ */
+export const SHORT_PAPERS: Readonly<Record<string, ShortPapers>> = {
+  analysis: "focus",
+  thought: "focus",
+  ratio: "focus",
+  "res-phil": "notes",
+  erkenntnis: "notes",
+  ajp: "notes",
+  "phil-studies": "notes",
+  ppq: "notes",
+  mind: "notes",
+  pq: "notes",
+  dialectica: "notes",
+  philosophia: "notes",
+  jmp: "notes",
+  jhp: "notes",
+  "phil-sci": "notes",
+  bjps: "notes",
+};
+
+const GENERAL = new Set(GENERAL_ORDER);
+
+export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name]) => {
+  const short = SHORT_PAPERS[id];
+  const journal: Journal = GENERAL.has(id)
+    ? { id, name, scope: "general", areas: [] }
+    : {
+        id,
+        name,
+        scope: "area",
+        areas: (Object.keys(AREA_ORDER) as AreaId[]).filter((a) => AREA_ORDER[a].includes(id)),
+      };
+  if (short) journal.short = short;
+  return journal;
+});
 
 /** The built-in directory plus the user's own journals. */
 export function allJournals(custom: readonly Journal[]): Journal[] {
@@ -163,4 +219,53 @@ export function allJournals(custom: readonly Journal[]): Journal[] {
 
 export function findJournal(journals: readonly Journal[], id: string): Journal | undefined {
   return journals.find((j) => j.id === id);
+}
+
+/** Where a journal stands on a list: 1-based position and list length. */
+export interface Rank {
+  list: "general" | AreaId;
+  position: number;
+  of: number;
+}
+
+export function journalRanks(j: Journal): Rank[] {
+  if (j.custom) return [];
+  if (j.scope === "general") {
+    const i = GENERAL_ORDER.indexOf(j.id);
+    return i < 0 ? [] : [{ list: "general", position: i + 1, of: GENERAL_ORDER.length }];
+  }
+  return j.areas.flatMap((a) => {
+    const list = AREA_ORDER[a];
+    const i = list.indexOf(j.id);
+    return i < 0 ? [] : [{ list: a, position: i + 1, of: list.length }];
+  });
+}
+
+/**
+ * The best specialist journal in a field counts as this prestigious as the top
+ * general journal. A little under 1, since the leading general journals are
+ * generally thought the most selective of all.
+ */
+export const FIELD_TOP = 0.9;
+
+const CUSTOM_PRESTIGE = { 1: 0.85, 2: 0.55, 3: 0.25 } as const;
+
+/** Position on a list as a score from 1 (top) down to just above 0 (bottom). */
+function fromPosition(position: number, of: number): number {
+  return 1 - (position - 1) / of;
+}
+
+/**
+ * Prestige from 0 to 1. General journals by place on the general list;
+ * specialist journals by their best place on a field list, scaled by
+ * FIELD_TOP; the user's own journals by the level they gave. When `areas` is
+ * given, a specialist journal is scored on those fields' lists only.
+ */
+export function journalPrestige(j: Journal, areas?: readonly AreaId[]): number {
+  if (j.custom) return CUSTOM_PRESTIGE[j.tier ?? 2];
+  const ranks = journalRanks(j).filter((r) => r.list === "general" || !areas || areas.includes(r.list));
+  if (ranks.length === 0) return 0;
+  return Math.max(
+    ...ranks.map((r) => (r.list === "general" ? 1 : FIELD_TOP) * fromPosition(r.position, r.of)),
+  );
 }

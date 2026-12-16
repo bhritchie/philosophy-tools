@@ -7,6 +7,7 @@ import {
   type Status,
   type Submission,
   type TrackerData,
+  type ShortPapers,
   type Tier,
   isFinal,
 } from "./model";
@@ -280,7 +281,9 @@ export interface JournalFields {
   name: string;
   scope: "general" | "area";
   areas: AreaId[];
+  /** Prestige: 1 high, 2 middle, 3 lower. */
   tier: Tier;
+  short?: ShortPapers;
 }
 
 export function addCustomJournal(data: TrackerData, id: string, fields: JournalFields): TrackerData {
@@ -297,6 +300,7 @@ export function addCustomJournal(data: TrackerData, id: string, fields: JournalF
     tier: fields.tier,
     custom: true,
   };
+  if (fields.short) journal.short = fields.short;
   return { ...data, customJournals: [...data.customJournals, journal] };
 }
 

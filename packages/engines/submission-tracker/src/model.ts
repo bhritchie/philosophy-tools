@@ -21,8 +21,15 @@ export const AREAS = [
 
 export type AreaId = (typeof AREAS)[number]["id"];
 
-/** 1: among the most selective in its field; 2: highly regarded; 3: well regarded. */
+/** Prestige the user gives a journal they add: 1 high, 2 middle, 3 lower. */
 export type Tier = 1 | 2 | 3;
+
+/**
+ * How a journal treats short papers: "focus" journals exist for them or
+ * routinely run them; "notes" journals take short pieces or discussion notes
+ * alongside full-length articles.
+ */
+export type ShortPapers = "focus" | "notes";
 
 export interface Journal {
   id: string;
@@ -30,7 +37,9 @@ export interface Journal {
   /** "general" journals take work in every area. */
   scope: "general" | "area";
   areas: AreaId[];
-  tier: Tier;
+  /** Only on journals the user added; built-in journals are ranked by the prestige lists. */
+  tier?: Tier;
+  short?: ShortPapers;
   /** True for journals the user added. */
   custom?: boolean;
 }

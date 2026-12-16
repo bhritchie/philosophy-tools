@@ -1,22 +1,24 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
+
+async function addPaper(page: Page, title: string, area?: string, words?: string) {
+  await page.goto("/submission-tracker");
+  // Wait for hydration: the form only works once React is running.
+  await expect(page.getByRole("button", { name: "Add paper" })).toBeVisible();
+  await page.waitForFunction(() => document.querySelector("[data-testid=st-notice]") !== null);
+  await page.getByLabel("Title").fill(title);
+  if (area) await page.getByLabel(area, { exact: true }).check();
+  if (words) await page.getByLabel("Word count (optional)").fill(words);
+  await page.getByRole("button", { name: "Add paper" }).click();
+  // Adding a paper opens its own page.
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page).toHaveURL(/\?paper=/);
+}
 
 test.describe("Submission tracker", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/submission-tracker");
-    // Wait for hydration: the add-paper form only works once React is running.
-    await expect(page.getByRole("button", { name: "Add paper" })).toBeVisible();
-    await page.waitForFunction(() => document.querySelector("[data-testid=st-notice]") !== null);
-  });
-
   test("adds a paper, builds a list, works down it, and keeps it after a reload", async ({ page }) => {
-    await page.getByLabel("Title").fill("Luck and Blame");
-    await page.getByLabel("Ethics", { exact: true }).check();
-    await page.getByRole("button", { name: "Add paper" }).click();
-
+    await addPaper(page, "Luck and Blame", "Ethics");
     const paper = page.getByTestId("st-paper");
-    await expect(paper.getByRole("heading", { level: 2 })).toHaveText("Luck and Blame");
 
-    // Ethics is a tier-1 specialist journal, so it is suggested near the top.
     await paper.getByRole("button", { name: "Add Ethics to the list" }).click();
     await paper.getByRole("button", { name: "Add Noûs to the list" }).click();
     const queue = paper.getByTestId("st-queue");
@@ -25,10 +27,9 @@ test.describe("Submission tracker", () => {
     await expect(queue.getByRole("listitem").first()).toContainText("Noûs");
 
     await paper.getByRole("button", { name: "Mark as submitted to Noûs" }).click();
-    await expect(paper.getByTestId("st-current")).toContainText("At Noûs");
-    await expect(page.getByTestId("st-papers")).toContainText("Under review");
-
     const current = paper.getByTestId("st-current");
+    await expect(current).toContainText("At Noûs");
+
     await current.getByLabel("Decision letter and referee reports").fill("Referee 1: premise 2 begs the question.");
     await current.getByRole("combobox", { name: "Decision" }).selectOption("rejected");
     await current.getByRole("button", { name: "Record" }).click();
@@ -37,16 +38,31 @@ test.describe("Submission tracker", () => {
     await expect(paper.getByTestId("st-history")).toContainText("Noûs · Rejected");
     await expect(paper.getByRole("button", { name: "Mark as submitted to Ethics" })).toBeVisible();
 
+    // The paper's page survives a reload, and the list page shows its state.
     await page.reload();
-    await page.getByRole("button", { name: "Luck and Blame" }).click();
     await expect(page.getByTestId("st-history").getByRole("textbox").first()).toHaveValue(
       "Referee 1: premise 2 begs the question.",
     );
+    await page.getByRole("link", { name: /all papers/ }).click();
+    await expect(page.getByTestId("st-papers")).toContainText("Ready for the next journal");
+    await page.getByRole("link", { name: "Luck and Blame" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Luck and Blame" })).toBeVisible();
+  });
+
+  test("edits a paper in place and puts short-paper journals first for a short paper", async ({ page }) => {
+    await addPaper(page, "Goodness and Evil", "Religion", "3800");
+    const suggestions = page.getByTestId("st-suggestions");
+    await expect(suggestions.getByRole("listitem").first()).toContainText("Analysis");
+
+    await page.getByRole("button", { name: "Edit details" }).click();
+    await page.getByLabel("Word count (optional)").fill("9000");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByTestId("st-paper-state")).toContainText("9,000 words");
+    await expect(suggestions.getByRole("listitem").first()).toContainText("Faith and Philosophy");
   });
 
   test("explains a broken rule instead of failing", async ({ page }) => {
-    await page.getByLabel("Title").fill("Untitled worries");
-    await page.getByRole("button", { name: "Add paper" }).click();
+    await addPaper(page, "Untitled worries");
     await page.getByRole("button", { name: "Add Mind to the list" }).click();
     await page.getByRole("button", { name: "Mark as submitted to Mind" }).click();
     const current = page.getByTestId("st-current");

@@ -91,9 +91,9 @@ function journal(v: unknown, i: number): Journal {
   const where = `Journal ${i + 1}`;
   const o = obj(v, where);
   const tier = o.tier;
-  if (tier !== 1 && tier !== 2 && tier !== 3) throw new Invalid(`${where} needs a tier of 1, 2 or 3.`);
+  if (tier !== 1 && tier !== 2 && tier !== 3) throw new Invalid(`${where} needs a prestige level of 1, 2 or 3.`);
   const scope = o.scope === "general" ? "general" : "area";
-  return {
+  const out: Journal = {
     id: str(o.id, `${where} id`),
     name: str(o.name, `${where} name`),
     scope,
@@ -101,6 +101,8 @@ function journal(v: unknown, i: number): Journal {
     tier,
     custom: true,
   };
+  if (o.short === "focus" || o.short === "notes") out.short = o.short;
+  return out;
 }
 
 /**
