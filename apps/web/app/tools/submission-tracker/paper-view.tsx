@@ -24,7 +24,6 @@ import {
   findJournal,
   isOverdue,
   isShortPaper,
-  journalRanks,
   reorderQueue,
   paperState,
   recordStatus,
@@ -44,28 +43,14 @@ import type { Apply } from "./apply";
 import { AreaPicker, PaperFieldsForm } from "./papers";
 import { field, label, smallButton, textarea, tinyButton } from "./styles";
 
-const PRESTIGE_LABELS: Record<Tier, string> = { 1: "High prestige", 2: "Middle prestige", 3: "Lower prestige" };
 const SHORT_LABELS: Record<ShortPapers, string> = { focus: "Short papers", notes: "Takes short pieces" };
 
-function ordinal(n: number): string {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-  return `${n}${s}`;
-}
 const SHOWN = 12;
 
-/** For example "General, 3rd of 32 · Short papers" or "Religion, 1st of 13". */
+/** For example "General · Short papers" or "Religion". Rankings only order the suggestions. */
 function describeJournal(j: Journal): string {
-  const parts: string[] = [];
-  if (j.custom) {
-    parts.push(j.scope === "general" ? "General" : j.areas.map(areaLabel).join(", "));
-    parts.push(`${PRESTIGE_LABELS[j.tier ?? 2]}, added by you`);
-  } else {
-    parts.push(
-      journalRanks(j)
-        .map((r) => `${r.list === "general" ? "General" : areaLabel(r.list)}, ${ordinal(r.position)} of ${r.of}`)
-        .join(" · "),
-    );
-  }
+  const parts = [j.scope === "general" ? "General" : j.areas.map(areaLabel).join(", ")];
+  if (j.custom) parts.push("added by you");
   if (j.short) parts.push(SHORT_LABELS[j.short]);
   return parts.join(" · ");
 }
