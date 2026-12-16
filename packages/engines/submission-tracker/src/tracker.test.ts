@@ -14,7 +14,7 @@ import {
   enqueue,
   isIsoDate,
   isOverdue,
-  moveInQueue,
+  reorderQueue,
   paperState,
   recordStatus,
   removeCustomJournal,
@@ -82,10 +82,13 @@ describe("the journal list", () => {
   it("refuses duplicates, moves and removes", () => {
     let d = withListedPaper();
     expect(() => enqueue(d, "p1", "nous")).toThrow(/already on the list/);
-    d = moveInQueue(d, "p1", "nous", -1);
+    d = reorderQueue(d, "p1", "nous", 0);
     expect(paper(d).queue).toEqual(["nous", "ethics", "utilitas"]);
-    expect(moveInQueue(d, "p1", "nous", -1)).toEqual(d);
-    expect(moveInQueue(d, "p1", "missing", 1)).toEqual(d);
+    expect(reorderQueue(d, "p1", "nous", 0)).toEqual(d);
+    expect(reorderQueue(d, "p1", "missing", 1)).toEqual(d);
+    expect(paper(reorderQueue(d, "p1", "nous", 99)).queue).toEqual(["ethics", "utilitas", "nous"]);
+    expect(paper(reorderQueue(d, "p1", "utilitas", -3)).queue).toEqual(["utilitas", "nous", "ethics"]);
+    expect(paper(reorderQueue(d, "p1", "nous", 1)).queue).toEqual(["ethics", "nous", "utilitas"]);
     d = dequeue(d, "p1", "ethics");
     expect(paper(d).queue).toEqual(["nous", "utilitas"]);
   });

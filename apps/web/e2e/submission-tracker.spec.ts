@@ -21,10 +21,22 @@ test.describe("Submission tracker", () => {
 
     await paper.getByRole("button", { name: "Add Ethics to the list" }).click();
     await paper.getByRole("button", { name: "Add Noûs to the list" }).click();
+    // Search finds a journal by name, ignoring accents.
+    await paper.getByRole("searchbox", { name: "Search" }).fill("utilit");
+    await expect(paper.getByTestId("st-suggestions").getByRole("listitem")).toHaveCount(1);
+    await paper.getByRole("button", { name: "Add Utilitas to the list" }).click();
+    await paper.getByRole("searchbox", { name: "Search" }).fill("");
+
     const queue = paper.getByTestId("st-queue");
-    await expect(queue.getByRole("listitem")).toHaveCount(2);
-    await paper.getByRole("button", { name: "Move Noûs up" }).click();
-    await expect(queue.getByRole("listitem").first()).toContainText("Noûs");
+    const rows = queue.getByRole("listitem");
+    await expect(rows).toHaveCount(3);
+    // Drag Noûs to the top by its handle.
+    await queue.getByRole("button", { name: /^Reorder Noûs/ }).dragTo(rows.first(), { targetPosition: { x: 40, y: 2 } });
+    await expect(rows).toHaveText([/Noûs/, /Ethics/, /Utilitas/]);
+    // The handle also works from the keyboard.
+    await queue.getByRole("button", { name: /^Reorder Ethics/ }).press("ArrowDown");
+    await expect(rows).toHaveText([/Noûs/, /Utilitas/, /Ethics/]);
+    await expect(queue.getByRole("button", { name: /^Reorder Ethics/ })).toBeFocused();
 
     await paper.getByRole("button", { name: "Mark as submitted to Noûs" }).click();
     const current = paper.getByTestId("st-current");
@@ -37,7 +49,7 @@ test.describe("Submission tracker", () => {
 
     await expect(paper.getByTestId("st-paper-state")).toContainText("Ready for the next journal");
     await expect(paper.getByTestId("st-history")).toContainText("Noûs · Rejected");
-    await expect(paper.getByRole("button", { name: "Mark as submitted to Ethics" })).toBeVisible();
+    await expect(paper.getByRole("button", { name: "Mark as submitted to Utilitas" })).toBeVisible();
 
     // The paper's page survives a reload, and the list page shows its state.
     await page.reload();

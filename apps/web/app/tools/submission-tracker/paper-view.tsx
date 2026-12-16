@@ -25,7 +25,7 @@ import {
   isOverdue,
   isShortPaper,
   journalRanks,
-  moveInQueue,
+  reorderQueue,
   paperState,
   recordStatus,
   removeCustomJournal,
@@ -39,7 +39,7 @@ import {
   updateSubmissionText,
 } from "@philosophy-tools/engine-submission-tracker";
 import { Button, Input, cn } from "@philosophy-tools/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import type { Apply } from "./apply";
 import { AreaPicker, PaperFieldsForm } from "./papers";
 import { field, label, smallButton, textarea, tinyButton } from "./styles";
@@ -416,66 +416,134 @@ function SubmissionActions({ paper, submission, apply }: { paper: Paper; submiss
   );
 }
 
+function moved<T>(items: readonly T[], from: number, to: number): T[] {
+  const out = [...items];
+  const [item] = out.splice(from, 1);
+  if (item !== undefined) out.splice(to, 0, item);
+  return out;
+}
+
+interface Drag {
+  id: string;
+  from: number;
+  to: number;
+}
+
 function JournalList({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const order = drag ? moved(paper.queue, drag.from, drag.to) : paper.queue;
+  const last = paper.queue.length - 1;
+
+  /** Where the dragged row would land: the number of other rows whose middle is above the pointer. */
+  function targetIndex(y: number, draggedId: string): number {
+    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    return rows.filter((row) => {
+      if (row.dataset.id === draggedId) return false;
+      const r = row.getBoundingClientRect();
+      return r.top + r.height / 2 < y;
+    }).length;
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLButtonElement>, id: string, i: number) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ id, from: i, to: i });
+  }
+  function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+    if (!drag) return;
+    const to = targetIndex(e.clientY, drag.id);
+    if (to !== drag.to) setDrag({ ...drag, to });
+  }
+  function onPointerUp() {
+    if (drag && drag.to !== drag.from) apply((d) => reorderQueue(d, paper.id, drag.id, drag.to));
+    setDrag(null);
+  }
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: string, i: number) {
+    const keys: Record<string, number> = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: last };
+    const to = keys[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (to >= 0 && to <= last && to !== i) apply((d) => reorderQueue(d, paper.id, id, to));
+  }
+
   return (
     <section aria-labelledby="st-list" className="max-w-prose space-y-2">
       <h2 id="st-list" className="small-caps-title text-xl">
-        Journals to try
+        Next up
       </h2>
       {paper.queue.length === 0 ? (
-        <p className="text-muted-foreground">The list is empty. Add journals from the suggestions below.</p>
+        <p className="text-muted-foreground">Nothing yet. Add journals from the suggestions below.</p>
       ) : (
-        <ol className="divide-y divide-border border-y border-border" data-testid="st-queue">
-          {paper.queue.map((id, i) => {
-            const j = findJournal(journals, id);
-            const name = j?.name ?? id;
-            return (
-              <li key={id} className="flex items-center gap-2 py-1">
-                <span className="w-5 shrink-0 font-sans text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
-                <JournalLine name={name} journal={j} />
-                <span className="flex shrink-0">
-                  <Button
-                    variant="ghost"
-                    className={tinyButton}
-                    aria-label={`Move ${name} up`}
-                    disabled={i === 0}
-                    onClick={() => apply((d) => moveInQueue(d, paper.id, id, -1))}
+        <>
+          <p id="st-reorder-help" className="sr-only">
+            Drag the handle to reorder, or focus it and use the up and down arrow keys.
+          </p>
+          <ol ref={listRef} className="divide-y divide-border border-y border-border" data-testid="st-queue">
+            {order.map((id, i) => {
+              const j = findJournal(journals, id);
+              const name = j?.name ?? id;
+              return (
+                <li
+                  key={id}
+                  data-id={id}
+                  className={cn("flex items-center gap-1 py-1", drag?.id === id && "rounded-sm bg-muted")}
+                >
+                  <button
+                    type="button"
+                    className="flex min-h-7 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+                    aria-label={`Reorder ${name}, position ${i + 1} of ${order.length}`}
+                    aria-describedby="st-reorder-help"
+                    onPointerDown={(e) => onPointerDown(e, id, i)}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={onPointerUp}
+                    onPointerCancel={() => setDrag(null)}
+                    onKeyDown={(e) => onKeyDown(e, id, i)}
                   >
-                    ↑
-                  </Button>
+                    <svg aria-hidden="true" viewBox="0 0 10 16" className="h-4 w-2.5 fill-current">
+                      {[2, 8, 14].map((y) => (
+                        <g key={y}>
+                          <circle cx="2.5" cy={y} r="1.3" />
+                          <circle cx="7.5" cy={y} r="1.3" />
+                        </g>
+                      ))}
+                    </svg>
+                  </button>
+                  <span className="w-5 shrink-0 font-sans text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
+                  <JournalLine name={name} journal={j} />
                   <Button
                     variant="ghost"
-                    className={tinyButton}
-                    aria-label={`Move ${name} down`}
-                    disabled={i === paper.queue.length - 1}
-                    onClick={() => apply((d) => moveInQueue(d, paper.id, id, 1))}
-                  >
-                    ↓
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className={tinyButton}
+                    className={cn(tinyButton, "shrink-0")}
                     aria-label={`Remove ${name}`}
                     onClick={() => apply((d) => dequeue(d, paper.id, id), `Removed ${name} from the list.`)}
                   >
                     ✕
                   </Button>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
     </section>
   );
 }
 
+/** Lower-case and strip accents, so "nous" finds "Noûs". */
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
 function Suggestions({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
   const [options, setOptions] = useState<SuggestOptions>(DEFAULT_SUGGEST);
   const [all, setAll] = useState(false);
-  const found = suggestJournals(paper, journals, options);
+  const [query, setQuery] = useState("");
+  const needle = fold(query.trim());
+  const found = suggestJournals(paper, journals, options).filter(
+    ({ journal }) => needle === "" || fold(journal.name).includes(needle),
+  );
   const short = isShortPaper(paper);
-  const shown = all ? found : found.slice(0, SHOWN);
+  const shown = all || needle ? found : found.slice(0, SHOWN);
 
   return (
     <section aria-labelledby="st-suggest" className="max-w-prose space-y-2">
@@ -489,6 +557,16 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
         {short && "Journals that take short papers come first. "}
       </p>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+        <label className="flex flex-col gap-1">
+          <span className={label}>Search</span>
+          <input
+            type="search"
+            className={cn(field, "w-48")}
+            placeholder="Journal name"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
         <label className="flex flex-col gap-1">
           <span className={label}>Weigh</span>
           <select
@@ -515,7 +593,7 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
             <option value="area">Specialist only</option>
           </select>
         </label>
-        <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+        <label className="flex min-h-8 items-center gap-2 font-sans text-sm">
           <input
             type="checkbox"
             className="size-4 accent-primary"
@@ -526,15 +604,18 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
         </label>
       </div>
       {found.length === 0 ? (
-        <p className="text-muted-foreground">No more journals match. Add one that isn’t listed below.</p>
+        <p className="text-muted-foreground">
+          {needle ? "No suggested journal matches that name." : "No more journals match."} Add one that isn’t listed
+          below.
+        </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border" data-testid="st-suggestions">
           {shown.map(({ journal: j }) => (
             <li key={j.id} className="flex items-center gap-2 py-1">
               <JournalLine name={j.name} journal={j} />
               <Button
-                variant="outline"
-                className={cn(tinyButton, "shrink-0")}
+                variant="link"
+                className="shrink-0 text-sm"
                 aria-label={`Add ${j.name} to the list`}
                 onClick={() => apply((d) => enqueue(d, paper.id, j.id), `Added ${j.name} to the list.`)}
               >
@@ -544,8 +625,8 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
           ))}
         </ul>
       )}
-      {found.length > SHOWN && (
-        <Button variant="ghost" className={smallButton} onClick={() => setAll(!all)}>
+      {!needle && found.length > SHOWN && (
+        <Button variant="link" className="text-sm" onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${found.length}`}
         </Button>
       )}
@@ -601,7 +682,7 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
             </select>
           </label>
         </div>
-        <label className="flex min-h-11 items-center gap-2 font-sans text-[15px]">
+        <label className="flex min-h-8 items-center gap-2 font-sans text-sm">
           <input
             type="checkbox"
             className="size-4 accent-primary"

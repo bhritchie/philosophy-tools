@@ -172,13 +172,15 @@ export function dequeue(data: TrackerData, paperId: string, journalId: string): 
 }
 
 /** Moves a listed journal up (-1) or down (+1); does nothing at either end. */
-export function moveInQueue(data: TrackerData, paperId: string, journalId: string, by: -1 | 1): TrackerData {
+/** Move a listed journal to position `toIndex` (0-based, clamped to the list). */
+export function reorderQueue(data: TrackerData, paperId: string, journalId: string, toIndex: number): TrackerData {
   return withPaper(data, paperId, (p) => {
-    const i = p.queue.indexOf(journalId);
-    const j = i + by;
-    if (i < 0 || j < 0 || j >= p.queue.length) return p;
-    const queue = [...p.queue];
-    [queue[i], queue[j]] = [queue[j] as string, queue[i] as string];
+    const from = p.queue.indexOf(journalId);
+    if (from < 0) return p;
+    const to = Math.max(0, Math.min(p.queue.length - 1, Math.trunc(toIndex)));
+    if (to === from) return p;
+    const queue = p.queue.filter((id) => id !== journalId);
+    queue.splice(to, 0, journalId);
     return { ...p, queue };
   });
 }
