@@ -41,18 +41,32 @@ test.describe("Submission tracker", () => {
     await paper.getByRole("button", { name: "Mark as submitted to Noûs" }).click();
     const current = paper.getByTestId("st-current");
     await expect(current).toContainText("At Noûs");
+    await expect(current.getByTestId("st-status")).toHaveText("Under review");
 
+    // A revise and resubmit is shown as the current status, with its history.
+    await current.getByRole("combobox", { name: "Decision" }).selectOption("revise");
+    await current.getByRole("button", { name: "Record" }).click();
+    await expect(current.getByTestId("st-status")).toHaveText("Revise and resubmit");
+    await expect(current).toContainText("Your move");
+    await expect(current.getByRole("listitem")).toHaveText([/^Submitted/, /^Revise and resubmit/]);
+    await current.getByRole("button", { name: "Undo “Revise and resubmit”" }).click();
+    await expect(current.getByTestId("st-status")).toHaveText("Under review");
+
+    // Reports and notes stay folded until opened.
+    await expect(current.getByLabel("Decision letter and referee reports")).toBeHidden();
     await current.getByText("Reports and notes").click();
     await current.getByLabel("Decision letter and referee reports").fill("Referee 1: premise 2 begs the question.");
     await current.getByRole("combobox", { name: "Decision" }).selectOption("rejected");
     await current.getByRole("button", { name: "Record" }).click();
 
-    await expect(paper.getByTestId("st-paper-state")).toContainText("Ready for the next journal");
-    await expect(paper.getByTestId("st-history")).toContainText("Noûs · Rejected");
+    const history = paper.getByTestId("st-history");
+    await expect(history).toContainText("Noûs");
+    await expect(history.getByTestId("st-status")).toHaveText("Rejected");
     await expect(paper.getByRole("button", { name: "Mark as submitted to Utilitas" })).toBeVisible();
 
     // The paper's page survives a reload, and the list page shows its state.
     await page.reload();
+    await page.getByTestId("st-history").getByText("Reports and notes").click();
     await expect(page.getByTestId("st-history").getByRole("textbox").first()).toHaveValue(
       "Referee 1: premise 2 begs the question.",
     );
@@ -70,7 +84,7 @@ test.describe("Submission tracker", () => {
     await page.getByRole("button", { name: "Edit details" }).click();
     await page.getByLabel("Word count (optional)").fill("9000");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByTestId("st-paper-state")).toContainText("9,000 words");
+    await expect(page.getByTestId("st-paper-details")).toContainText("9,000 words");
     await expect(suggestions.getByRole("listitem").first()).toContainText("Faith and Philosophy");
 
     await page.getByRole("button", { name: "Add Faith and Philosophy to the list" }).click();

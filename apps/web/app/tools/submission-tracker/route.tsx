@@ -107,7 +107,6 @@ function PaperPage({
         <PaperView
           key={paper.id}
           paper={paper}
-          data={data}
           journals={journals}
           today={today}
           apply={apply}

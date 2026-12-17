@@ -3,7 +3,6 @@ import {
   DEFAULT_SUGGEST,
   type Journal,
   NEXT_STATUSES,
-  PAPER_STATE_LABELS,
   type Paper,
   type Status,
   type Submission,
@@ -22,7 +21,6 @@ import {
   dequeue,
   enqueue,
   findJournal,
-  isOverdue,
   isShortPaper,
   reorderQueue,
   paperState,
@@ -73,14 +71,12 @@ function formatDate(iso: string): string {
 
 export function PaperView({
   paper,
-  data,
   journals,
   today,
   apply,
   onRemoved,
 }: {
   paper: Paper;
-  data: TrackerData;
   journals: readonly Journal[];
   today: string;
   apply: Apply;
@@ -94,7 +90,7 @@ export function PaperView({
 
   return (
     <article aria-labelledby="st-paper" className="space-y-8" data-testid="st-paper">
-      <PaperHeader paper={paper} state={state} apply={apply} onRemoved={onRemoved} />
+      <PaperHeader paper={paper} apply={apply} onRemoved={onRemoved} />
 
       {active ? (
         <CurrentSubmission
@@ -102,7 +98,6 @@ export function PaperView({
           submission={active}
           name={journalName(active.journalId)}
           today={today}
-          overdueDays={data.settings.overdueDays}
           apply={apply}
         />
       ) : state === "accepted" ? (
@@ -123,13 +118,13 @@ export function PaperView({
       )}
 
       {past.length > 0 && (
-        <section aria-labelledby="st-history" className="max-w-3xl space-y-4">
+        <section aria-labelledby="st-history" className="max-w-3xl space-y-2">
           <h2 id="st-history" className="small-caps-title text-xl">
             Earlier submissions
           </h2>
-          <ol className="space-y-4" data-testid="st-history">
+          <ol className="divide-y divide-border border-y border-border" data-testid="st-history">
             {past.map((s) => (
-              <li key={s.id} className="rounded-md border border-border bg-card p-4">
+              <li key={s.id} className="py-3">
                 <SubmissionRecord paper={paper} submission={s} name={journalName(s.journalId)} apply={apply} />
               </li>
             ))}
@@ -143,17 +138,22 @@ export function PaperView({
 /** Title and details, with edit, archive and delete right beside them. */
 function PaperHeader({
   paper,
-  state,
   apply,
   onRemoved,
 }: {
   paper: Paper;
-  state: ReturnType<typeof paperState>;
   apply: Apply;
   onRemoved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const details = [
+    paper.areas.map(areaLabel).join(", "),
+    paper.words ? `${paper.words.toLocaleString("en")} words${isShortPaper(paper) ? " (short)" : ""}` : "",
+    paper.archived ? "Archived" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   if (editing) {
     return (
@@ -181,13 +181,12 @@ function PaperHeader({
       <h1 id="st-paper" tabIndex={-1} className="text-4xl leading-tight font-bold tracking-[-0.01em]">
         {paper.title}
       </h1>
-      <p className="mt-2 font-sans text-[15px] text-muted-foreground" data-testid="st-paper-state">
-        {PAPER_STATE_LABELS[state]}
-        {paper.areas.length > 0 && ` · ${paper.areas.map(areaLabel).join(", ")}`}
-        {paper.words && ` · ${paper.words.toLocaleString("en")} words`}
-        {isShortPaper(paper) && " (short)"}
-      </p>
       {paper.notes && <p className="mt-2 whitespace-pre-wrap">{paper.notes}</p>}
+      {details && (
+        <p className="mt-2 font-sans text-[15px] text-muted-foreground" data-testid="st-paper-details">
+          {details}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" className={smallButton} onClick={() => setEditing(true)}>
           Edit details
@@ -254,14 +253,12 @@ function CurrentSubmission({
   submission,
   name,
   today,
-  overdueDays,
   apply,
 }: {
   paper: Paper;
   submission: Submission;
   name: string;
   today: string;
-  overdueDays: number;
   apply: Apply;
 }) {
   const status = currentStatus(submission);
@@ -271,7 +268,6 @@ function CurrentSubmission({
   const [on, setOn] = useState("");
   const date = on || today;
   const days = today ? daysWaiting(paper, today) : undefined;
-  const late = today ? isOverdue(paper, today, overdueDays) : false;
 
   function record(e: FormEvent) {
     e.preventDefault();
@@ -281,19 +277,26 @@ function CurrentSubmission({
 
   return (
     <section aria-labelledby="st-current" className="max-w-3xl space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
-      <h2 id="st-current" className="small-caps-title text-xl">
-        At {name}
-      </h2>
-      <p className="font-sans text-[15px]">
-        {statusLabel(status)} since {formatDate(submission.history.at(-1)?.on ?? "")}
-        {days !== undefined && (
-          <span className={cn(late && "font-semibold text-destructive")} data-testid="st-waiting">
-            {" "}
-            · {days} {days === 1 ? "day" : "days"}
-            {late && `, longer than your ${overdueDays}-day limit. It may be worth a polite query to the editor.`}
-          </span>
-        )}
+      <div className="flex items-start justify-between gap-3">
+        <h2 id="st-current" className="small-caps-title text-xl">
+          At {name}
+        </h2>
+        <SubmissionActions paper={paper} submission={submission} apply={apply} />
+      </div>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[15px]">
+        <StatusBadge status={status} />
+        <span className="text-muted-foreground">
+          {CURRENT_STATUS_NOTE[status] && `${CURRENT_STATUS_NOTE[status]} · `}
+          since {formatDate(submission.history.at(-1)?.on ?? "")}
+          {days !== undefined && (
+            <span data-testid="st-waiting">
+              {" "}
+              · {days} {days === 1 ? "day" : "days"}
+            </span>
+          )}
+        </span>
       </p>
+      {submission.history.length > 1 && <Timeline submission={submission} />}
       <form onSubmit={record} className="flex flex-wrap items-end gap-3" aria-label="Record a decision">
         <label className="flex flex-col gap-1">
           <span className={label}>{status === "revise" ? "What happened" : "Decision"}</span>
@@ -312,39 +315,66 @@ function CurrentSubmission({
         <Button className={smallButton} type="submit">Record</Button>
       </form>
       <SubmissionText paper={paper} submission={submission} apply={apply} />
-      <SubmissionActions paper={paper} submission={submission} apply={apply} />
     </section>
+  );
+}
+
+/** What the current status means for the author, shown beside the badge. */
+const CURRENT_STATUS_NOTE: Partial<Record<Status, string>> = {
+  "under-review": "Waiting on the journal",
+  revise: "Your move: revise and send it back",
+  resubmitted: "Waiting on the journal again",
+};
+
+function StatusBadge({ status }: { status: Status }) {
+  return (
+    <span
+      className={cn(
+        "rounded-full px-2 py-0.5 font-sans text-sm font-semibold",
+        status === "revise" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
+      )}
+      data-testid="st-status"
+    >
+      {statusLabel(status)}
+    </span>
+  );
+}
+
+function Timeline({ submission }: { submission: Submission }) {
+  return (
+    <ul className="list-disc space-y-0.5 pl-5 font-sans text-sm text-muted-foreground marker:text-border">
+      {submission.history.map((e, i) => (
+        <li key={i}>
+          {i === 0 ? "Submitted" : statusLabel(e.status)} · {formatDate(e.on)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
 function SubmissionRecord({ paper, submission, name, apply }: { paper: Paper; submission: Submission; name: string; apply: Apply }) {
   return (
-    <div className="space-y-3">
-      <p className="font-sans text-[15px]">
-        <strong>{name}</strong> · {statusLabel(currentStatus(submission))}
-      </p>
-      <ol className="font-sans text-sm text-muted-foreground">
-        {submission.history.map((e, i) => (
-          <li key={i}>
-            {formatDate(e.on)}: {i === 0 ? "Submitted" : statusLabel(e.status)}
-          </li>
-        ))}
-      </ol>
+    <div className="space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <p className="flex flex-wrap items-center gap-2 font-sans text-[15px]">
+          <strong>{name}</strong>
+          <StatusBadge status={currentStatus(submission)} />
+        </p>
+        <SubmissionActions paper={paper} submission={submission} apply={apply} />
+      </div>
+      <Timeline submission={submission} />
       <SubmissionText paper={paper} submission={submission} apply={apply} />
-      <SubmissionActions paper={paper} submission={submission} apply={apply} />
     </div>
   );
 }
 
-/** Feedback and notes, saved when the field loses focus. */
 function SubmissionText({ paper, submission, apply }: { paper: Paper; submission: Submission; apply: Apply }) {
   const save = (key: "feedback" | "notes", value: string) => {
     if (value !== submission[key]) apply((d) => updateSubmissionText(d, paper.id, submission.id, { [key]: value }), "Saved.");
   };
   const filled = Boolean(submission.feedback || submission.notes);
   return (
-    // Folded until there's something in it.
-    <details open={filled}>
+    <details>
       <summary className="cursor-pointer font-sans text-sm font-semibold text-muted-foreground">
         Reports and notes{filled ? "" : " (none yet)"}
       </summary>
@@ -367,38 +397,55 @@ function SubmissionText({ paper, submission, apply }: { paper: Paper; submission
   );
 }
 
+const iconButton = "size-7 min-h-7 px-0 text-muted-foreground hover:text-foreground";
+
 function SubmissionActions({ paper, submission, apply }: { paper: Paper; submission: Submission; apply: Apply }) {
   const [confirming, setConfirming] = useState(false);
   const last = submission.history.at(-1);
+  if (confirming) {
+    return (
+      <div className="flex shrink-0 items-center gap-1 font-sans text-sm">
+        <span>Delete this submission?</span>
+        <Button
+          variant="link"
+          className="text-sm text-destructive"
+          onClick={() => apply((d) => deleteSubmission(d, paper.id, submission.id), "Deleted the submission.")}
+        >
+          Delete
+        </Button>
+        <Button variant="link" className="text-sm" onClick={() => setConfirming(false)}>
+          Keep
+        </Button>
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex shrink-0 items-center">
       {submission.history.length > 1 && last && (
         <Button
           variant="ghost"
-          className={smallButton}
+          className={iconButton}
+          aria-label={`Undo “${statusLabel(last.status)}”`}
+          title={`Undo “${statusLabel(last.status)}”`}
           onClick={() => apply((d) => undoStatus(d, paper.id, submission.id), `Undid “${statusLabel(last.status)}”.`)}
         >
-          Undo “{statusLabel(last.status)}”
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.5]">
+            <path d="M5 3 2 6l3 3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2.5 6H10a4 4 0 0 1 0 8H7" strokeLinecap="round" />
+          </svg>
         </Button>
       )}
-      {confirming ? (
-        <>
-          <Button
-            variant="outline"
-            className={cn(smallButton, "text-destructive")}
-            onClick={() => apply((d) => deleteSubmission(d, paper.id, submission.id), "Deleted the submission.")}
-          >
-            Yes, delete this submission
-          </Button>
-          <Button variant="ghost" className={smallButton} onClick={() => setConfirming(false)}>
-            Keep it
-          </Button>
-        </>
-      ) : (
-        <Button variant="ghost" className={smallButton} onClick={() => setConfirming(true)}>
-          Delete submission
-        </Button>
-      )}
+      <Button
+        variant="ghost"
+        className={iconButton}
+        aria-label="Delete submission"
+        title="Delete submission"
+        onClick={() => setConfirming(true)}
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.5]">
+          <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.75 6.5v4.5M9.25 6.5v4.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Button>
     </div>
   );
 }
