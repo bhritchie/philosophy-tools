@@ -107,4 +107,49 @@ test.describe("Submission tracker", () => {
     await current.getByRole("button", { name: "Record" }).click();
     await expect(page.getByTestId("st-notice")).toContainText("can’t be before");
   });
+
+  test("tracks to-dos before the next submission", async ({ page }) => {
+    await addPaper(page, "Frege on Assertion", "Language");
+    const paper = page.getByTestId("st-paper");
+    await paper.getByRole("button", { name: "Add Noûs to the list" }).click();
+    await paper.getByRole("button", { name: "Mark as submitted to Noûs" }).click();
+    const current = paper.getByTestId("st-current");
+    await current.getByRole("combobox", { name: "Decision" }).selectOption("revise");
+    await current.getByRole("button", { name: "Record" }).click();
+
+    // New to-dos come from the latest submission by default.
+    const add = paper.getByRole("form", { name: "Add a to-do" });
+    await expect(add.getByRole("combobox", { name: "From" })).toHaveValue(/.+/);
+    for (const text of ["Answer Referee 2", "Cut section 4", "Fix the citations"]) {
+      await add.getByPlaceholder("Add a to-do").fill(text);
+      await add.getByPlaceholder("Add a to-do").press("Enter");
+    }
+    const todos = paper.getByTestId("st-todos").getByRole("listitem");
+    await expect(todos).toHaveText([/Answer Referee 2 · from Noûs/, /Cut section 4/, /Fix the citations/]);
+    await expect(current.getByTestId("st-open-todos")).toHaveText("3 to-dos still open before you resubmit.");
+
+    // Reorder from the keyboard, tick one off, and edit another in place.
+    await paper.getByRole("button", { name: /^Reorder “Fix the citations”/ }).press("Home");
+    await expect(todos).toHaveText([/Fix the citations/, /Answer Referee 2/, /Cut section 4/]);
+    await paper.getByRole("checkbox", { name: "Done: Cut section 4" }).click();
+    await expect(todos).toHaveCount(2);
+    await paper.getByRole("button", { name: "Fix the citations", exact: true }).click();
+    await paper.getByRole("textbox", { name: "Edit to-do" }).fill("Fix the Nachlass citations");
+    await paper.getByRole("textbox", { name: "Edit to-do" }).press("Enter");
+    await expect(todos.first()).toContainText("Fix the Nachlass citations");
+    await expect(current.getByTestId("st-open-todos")).toHaveText("2 to-dos still open before you resubmit.");
+
+    // Done items are folded away, and survive a reload.
+    await page.reload();
+    const done = page.getByTestId("st-done-todos");
+    await expect(done).toContainText("Done (1)");
+    await expect(page.getByRole("checkbox", { name: "Done: Cut section 4" })).toBeHidden();
+    await done.getByText("Done (1)").click();
+    await expect(page.getByRole("checkbox", { name: "Done: Cut section 4" })).toBeChecked();
+    await done.getByRole("button", { name: "Clear done" }).click();
+    await expect(done).toHaveCount(0);
+
+    await page.getByRole("link", { name: /all papers/ }).click();
+    await expect(page.getByTestId("st-papers")).toContainText("2 to do");
+  });
 });

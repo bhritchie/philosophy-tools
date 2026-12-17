@@ -14,7 +14,7 @@ import { AREAS, type Journal, type Paper, areaLabel, statusLabel } from "./model
 import { DEFAULT_SUGGEST, isShortPaper, suggestJournals } from "./suggest";
 
 function paper(overrides: Partial<Paper> = {}): Paper {
-  return { id: "p", title: "T", areas: ["logic"], notes: "", archived: false, queue: [], submissions: [], ...overrides };
+  return { id: "p", title: "T", areas: ["logic"], notes: "", archived: false, queue: [], submissions: [], todos: [], ...overrides };
 }
 const ids = (p: Paper, o = DEFAULT_SUGGEST) => suggestJournals(p, JOURNALS, o).map((s) => s.journal.id);
 const custom = (tier: 1 | 2 | 3): Journal => ({ id: "c", name: "C", scope: "general", areas: [], tier, custom: true });

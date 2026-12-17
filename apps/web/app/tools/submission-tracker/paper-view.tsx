@@ -36,10 +36,12 @@ import {
   updateSubmissionText,
 } from "@philosophy-tools/engine-submission-tracker";
 import { Button, Input, cn } from "@philosophy-tools/ui";
-import { type FormEvent, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import type { Apply } from "./apply";
 import { AreaPicker, PaperFieldsForm } from "./papers";
+import { DragHandle, useReorder } from "./reorder";
 import { field, label, smallButton, textarea, tinyButton } from "./styles";
+import { OpenTodosNote, TodoList } from "./todos";
 
 const SHORT_LABELS: Record<ShortPapers, string> = { focus: "Short papers", notes: "Takes short pieces" };
 
@@ -109,6 +111,8 @@ export function PaperView({
         !paper.archived &&
         paper.queue[0] && <SubmitForm paper={paper} name={journalName(paper.queue[0])} today={today} apply={apply} />
       )}
+
+      <TodoList paper={paper} journals={journals} today={today} apply={apply} />
 
       {state !== "accepted" && !paper.archived && (
         <>
@@ -244,6 +248,9 @@ function SubmitForm({ paper, name, today, apply }: { paper: Paper; name: string;
         </label>
         <Button className={smallButton} type="submit">Mark as submitted to {name}</Button>
       </div>
+      <div className="mt-2">
+        <OpenTodosNote paper={paper} verb="submit" />
+      </div>
     </form>
   );
 }
@@ -314,6 +321,7 @@ function CurrentSubmission({
         </label>
         <Button className={smallButton} type="submit">Record</Button>
       </form>
+      {status === "revise" && <OpenTodosNote paper={paper} verb="resubmit" />}
       <SubmissionText paper={paper} submission={submission} apply={apply} />
     </section>
   );
@@ -450,65 +458,10 @@ function SubmissionActions({ paper, submission, apply }: { paper: Paper; submiss
   );
 }
 
-interface Drag {
-  id: string;
-  from: number;
-  to: number;
-  /** How far the pointer has moved since the drag began. */
-  dy: number;
-  startY: number;
-  /** Row midpoints and the dragged row's height, measured when the drag began. */
-  mids: number[];
-  height: number;
-}
-
 function JournalList({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
-  const listRef = useRef<HTMLOListElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const last = paper.queue.length - 1;
-
-  function onPointerDown(e: PointerEvent<HTMLButtonElement>, id: string, i: number) {
-    if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
-    const rects = rows.map((row) => row.getBoundingClientRect());
-    setDrag({
-      id,
-      from: i,
-      to: i,
-      dy: 0,
-      startY: e.clientY,
-      mids: rects.map((r) => r.top + r.height / 2),
-      height: rects[i]?.height ?? 0,
-    });
-  }
-  function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
-    if (!drag) return;
-    const dy = e.clientY - drag.startY;
-    const centre = (drag.mids[drag.from] ?? 0) + dy;
-    // The dragged row lands after every other row whose middle it has passed.
-    const to = drag.mids.filter((mid, k) => k !== drag.from && mid < centre).length;
-    setDrag({ ...drag, dy, to });
-  }
-  function onPointerUp() {
-    if (drag && drag.to !== drag.from) apply((d) => reorderQueue(d, paper.id, drag.id, drag.to));
-    setDrag(null);
-  }
-  /** Rows between the drag's start and target slide over to make room. */
-  function offset(k: number): number {
-    if (!drag) return 0;
-    if (k === drag.from) return drag.dy;
-    if (drag.from < k && k <= drag.to) return -drag.height;
-    if (drag.to <= k && k < drag.from) return drag.height;
-    return 0;
-  }
-  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: string, i: number) {
-    const keys: Record<string, number> = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: last };
-    const to = keys[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    if (to >= 0 && to <= last && to !== i) apply((d) => reorderQueue(d, paper.id, id, to));
-  }
+  const { listRef, handleProps, rowProps } = useReorder(paper.queue.length, (id, to) =>
+    apply((d) => reorderQueue(d, paper.id, id, to)),
+  );
 
   return (
     <section aria-labelledby="st-list" className="max-w-3xl space-y-2">
@@ -526,37 +479,13 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
             {paper.queue.map((id, i) => {
               const j = findJournal(journals, id);
               const name = j?.name ?? id;
-              const dragging = drag?.id === id;
               return (
-                <li
-                  key={id}
-                  style={drag ? { transform: `translateY(${offset(i)}px)` } : undefined}
-                  className={cn(
-                    "relative flex items-center gap-1 bg-background py-1 pr-1 pl-1.5",
-                    drag && !dragging && "transition-transform duration-150",
-                    dragging && "z-10 rounded-sm bg-card shadow-md ring-1 ring-border",
-                  )}
-                >
-                  <button
-                    type="button"
-                    className="flex min-h-7 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
-                    aria-label={`Reorder ${name}, position ${i + 1} of ${paper.queue.length}`}
-                    aria-describedby="st-reorder-help"
-                    onPointerDown={(e) => onPointerDown(e, id, i)}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={onPointerUp}
-                    onPointerCancel={() => setDrag(null)}
-                    onKeyDown={(e) => onKeyDown(e, id, i)}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 10 16" className="h-4 w-2.5 fill-current">
-                      {[2, 8, 14].map((y) => (
-                        <g key={y}>
-                          <circle cx="2.5" cy={y} r="1.3" />
-                          <circle cx="7.5" cy={y} r="1.3" />
-                        </g>
-                      ))}
-                    </svg>
-                  </button>
+                <li key={id} {...rowProps(id, i)}>
+                  <DragHandle
+                    label={`Reorder ${name}, position ${i + 1} of ${paper.queue.length}`}
+                    describedBy="st-reorder-help"
+                    {...handleProps(id, i)}
+                  />
                   <span className="w-5 shrink-0 font-sans text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
                   <JournalLine name={name} journal={j} />
                   <Button

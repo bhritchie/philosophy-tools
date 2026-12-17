@@ -6,6 +6,8 @@ import {
   type Paper,
   type Status,
   type Submission,
+  TODO_MAX,
+  type Todo,
   type TrackerData,
   type ShortPapers,
   type Tier,
@@ -137,7 +139,7 @@ function cleanFields(f: PaperFields): Pick<Paper, "title" | "areas" | "words" | 
 }
 
 export function addPaper(data: TrackerData, id: string, fields: PaperFields): TrackerData {
-  const paper: Paper = { id, ...cleanFields(fields), archived: false, queue: [], submissions: [] };
+  const paper: Paper = { id, ...cleanFields(fields), archived: false, queue: [], submissions: [], todos: [] };
   return { ...data, papers: [...data.papers, paper] };
 }
 
@@ -262,7 +264,9 @@ export function deleteSubmission(data: TrackerData, paperId: string, submissionI
     const submissions = p.submissions.filter((x) => x !== s);
     const stillTried = submissions.some((x) => x.journalId === s.journalId);
     const queue = stillTried || p.queue.includes(s.journalId) ? p.queue : [s.journalId, ...p.queue];
-    return { ...p, submissions, queue };
+    // To-dos it prompted stay, without the link.
+    const todos = p.todos.map((t) => (t.submissionId === submissionId ? withoutSource(t) : t));
+    return { ...p, submissions, queue, todos };
   });
 }
 
@@ -319,4 +323,105 @@ export function setOverdueDays(data: TrackerData, days: number): TrackerData {
     throw new TrackerError("Choose a whole number of days between 1 and 3650.");
   }
   return { ...data, settings: { ...data.settings, overdueDays: days } };
+}
+
+// To-dos ------------------------------------------------------------------
+
+function withoutSource(t: Todo): Todo {
+  const { submissionId: _gone, ...rest } = t;
+  return rest;
+}
+
+function cleanTodoText(text: string): string {
+  const t = text.trim();
+  if (!t) throw new TrackerError("Write something to do.");
+  if (t.length > TODO_MAX) throw new TrackerError(`Keep a to-do under ${TODO_MAX} characters.`);
+  return t;
+}
+
+/** The submission a new to-do comes from by default: the latest one, whether open or decided. */
+export function defaultTodoSource(p: Paper): string | undefined {
+  return p.submissions.at(-1)?.id;
+}
+
+export function openTodoCount(p: Paper): number {
+  return p.todos.filter((t) => !t.done).length;
+}
+
+/**
+ * Add an open to-do after the other open ones. `from` names the submission it
+ * comes from: leave it out for the default, or pass null for none.
+ */
+export function addTodo(
+  data: TrackerData,
+  paperId: string,
+  todoId: string,
+  text: string,
+  on: IsoDate,
+  from?: string | null,
+): TrackerData {
+  assertDate(on);
+  const clean = cleanTodoText(text);
+  return withPaper(data, paperId, (p) => {
+    const source = from === undefined ? defaultTodoSource(p) : from;
+    if (source != null && !p.submissions.some((s) => s.id === source)) {
+      throw new TrackerError("That submission no longer exists.");
+    }
+    const todo: Todo = { id: todoId, text: clean, done: false, createdOn: on };
+    if (source != null) todo.submissionId = source;
+    const open = p.todos.filter((x) => !x.done);
+    const done = p.todos.filter((x) => x.done);
+    return { ...p, todos: [...open, todo, ...done] };
+  });
+}
+
+function withTodo(data: TrackerData, paperId: string, todoId: string, change: (t: Todo, p: Paper) => Todo[]): TrackerData {
+  return withPaper(data, paperId, (p) => {
+    const t = p.todos.find((x) => x.id === todoId);
+    if (!t) return p;
+    return { ...p, todos: p.todos.flatMap((x) => (x === t ? change(t, p) : [x])) };
+  });
+}
+
+export function editTodo(data: TrackerData, paperId: string, todoId: string, text: string): TrackerData {
+  const clean = cleanTodoText(text);
+  return withTodo(data, paperId, todoId, (t) => [{ ...t, text: clean }]);
+}
+
+/** Tick or untick. An unticked item goes back to the end of the open ones. */
+export function setTodoDone(data: TrackerData, paperId: string, todoId: string, done: boolean, on: IsoDate): TrackerData {
+  assertDate(on);
+  return withPaper(data, paperId, (p) => {
+    const t = p.todos.find((x) => x.id === todoId);
+    if (!t || t.done === done) return p;
+    const { doneOn: _old, ...rest } = t;
+    const changed: Todo = done ? { ...rest, done, doneOn: on } : { ...rest, done };
+    const others = p.todos.filter((x) => x !== t);
+    const open = others.filter((x) => !x.done);
+    const ticked = others.filter((x) => x.done);
+    return { ...p, todos: [...open, changed, ...ticked] };
+  });
+}
+
+export function removeTodo(data: TrackerData, paperId: string, todoId: string): TrackerData {
+  return withTodo(data, paperId, todoId, () => []);
+}
+
+export function clearDoneTodos(data: TrackerData, paperId: string): TrackerData {
+  return withPaper(data, paperId, (p) => ({ ...p, todos: p.todos.filter((t) => !t.done) }));
+}
+
+/** Move an open to-do to position `toIndex` among the open ones (clamped). */
+export function reorderTodos(data: TrackerData, paperId: string, todoId: string, toIndex: number): TrackerData {
+  return withPaper(data, paperId, (p) => {
+    const open = p.todos.filter((t) => !t.done);
+    const from = open.findIndex((t) => t.id === todoId);
+    if (from < 0) return p;
+    const to = Math.max(0, Math.min(open.length - 1, Math.trunc(toIndex)));
+    if (to === from) return p;
+    const moving = open[from] as Todo;
+    const rest = open.filter((t) => t !== moving);
+    rest.splice(to, 0, moving);
+    return { ...p, todos: [...rest, ...p.todos.filter((t) => t.done)] };
+  });
 }

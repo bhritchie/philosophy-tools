@@ -9,13 +9,15 @@ import {
   type Status,
   type StatusEvent,
   type Submission,
+  TODO_MAX,
+  type Todo,
   type TrackerData,
   emptyData,
   isFinal,
   statusLabel,
 } from "./model";
 import { findJournal } from "./journals";
-import { currentStatus, isIsoDate } from "./tracker";
+import { currentStatus, isIsoDate, openTodoCount } from "./tracker";
 
 export type ParseResult = { ok: true; data: TrackerData } | { ok: false; error: string };
 
@@ -67,6 +69,20 @@ function submission(v: unknown, where: string): Submission {
   };
 }
 
+function todo(v: unknown, where: string, submissionIds: Set<string>): Todo {
+  const o = obj(v, where);
+  const text = str(o.text, `${where} text`).trim();
+  if (!text || text.length > TODO_MAX) throw new Invalid(`${where} needs text of 1 to ${TODO_MAX} characters.`);
+  if (typeof o.done !== "boolean") throw new Invalid(`${where} should say whether it's done.`);
+  const createdOn = str(o.createdOn, `${where} date`);
+  if (!isIsoDate(createdOn)) throw new Invalid(`${where} has a bad date “${createdOn}”.`);
+  const out: Todo = { id: str(o.id, `${where} id`), text, done: o.done, createdOn };
+  if (o.done && typeof o.doneOn === "string" && isIsoDate(o.doneOn)) out.doneOn = o.doneOn;
+  // A link to a submission that isn't there is dropped; the to-do is kept.
+  if (typeof o.submissionId === "string" && submissionIds.has(o.submissionId)) out.submissionId = o.submissionId;
+  return out;
+}
+
 function paper(v: unknown, i: number): Paper {
   const where = `Paper ${i + 1}`;
   const o = obj(v, where);
@@ -80,7 +96,10 @@ function paper(v: unknown, i: number): Paper {
     submissions: arr(o.submissions ?? [], `${where} submissions`).map((s, k) =>
       submission(s, `${where} submission ${k + 1}`),
     ),
+    todos: [],
   };
+  const submissionIds = new Set(out.submissions.map((s) => s.id));
+  out.todos = arr(o.todos ?? [], `${where} to-dos`).map((t, k) => todo(t, `${where} to-do ${k + 1}`, submissionIds));
   if (typeof o.words === "number" && Number.isInteger(o.words) && o.words > 0) out.words = o.words;
   const open = out.submissions.filter((s) => !isFinal(currentStatus(s)));
   if (open.length > 1) throw new Invalid(`${where} has more than one open submission.`);
@@ -159,11 +178,12 @@ function csvCell(v: string | number | undefined): string {
 
 /** One row per submission, for a spreadsheet. Papers never submitted get one row with no journal. */
 export function toCsv(data: TrackerData, journals: readonly Journal[]): string {
-  const header = ["Paper", "Areas", "Words", "Journal", "Submitted", "Status", "Status date", "Feedback", "Notes"];
+  const header = ["Paper", "Areas", "Words", "Journal", "Submitted", "Status", "Status date", "Feedback", "Notes", "Open to-dos"];
   const rows: (string | number | undefined)[][] = [header];
   for (const p of data.papers) {
     const areas = p.areas.join("; ");
-    if (p.submissions.length === 0) rows.push([p.title, areas, p.words, "", "", "", "", "", p.notes]);
+    const todos = openTodoCount(p);
+    if (p.submissions.length === 0) rows.push([p.title, areas, p.words, "", "", "", "", "", p.notes, todos]);
     for (const s of p.submissions) {
       const last = s.history[s.history.length - 1] as StatusEvent;
       rows.push([
@@ -176,6 +196,7 @@ export function toCsv(data: TrackerData, journals: readonly Journal[]): string {
         last.on,
         s.feedback,
         s.notes,
+        todos,
       ]);
     }
   }

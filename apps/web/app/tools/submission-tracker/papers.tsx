@@ -9,6 +9,7 @@ import {
   daysWaiting,
   findJournal,
   isOverdue,
+  openTodoCount,
   paperState,
 } from "@philosophy-tools/engine-submission-tracker";
 import { Button, Input, cn } from "@philosophy-tools/ui";
@@ -77,6 +78,7 @@ export function PaperTable({
                 </th>
                 <td className="py-2 pr-4">
                   {PAPER_STATE_LABELS[state]}
+                  {openTodoCount(p) > 0 && <span className="text-muted-foreground"> · {openTodoCount(p)} to do</span>}
                   {/* On narrow screens the journal column is hidden, so it goes here. */}
                   {at && <span className="block text-muted-foreground sm:hidden">{at}</span>}
                 </td>

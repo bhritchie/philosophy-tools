@@ -88,6 +88,21 @@ export interface Submission {
   notes: string;
 }
 
+/** Something to do to the paper before it goes out again. */
+export interface Todo {
+  id: string;
+  text: string;
+  done: boolean;
+  createdOn: IsoDate;
+  /** Set while the item is ticked. */
+  doneOn?: IsoDate;
+  /** The submission whose reports prompted it, if any. */
+  submissionId?: string;
+}
+
+/** Longest to-do text accepted. */
+export const TODO_MAX = 500;
+
 export interface Paper {
   id: string;
   title: string;
@@ -100,6 +115,8 @@ export interface Paper {
   queue: string[];
   /** Oldest first. */
   submissions: Submission[];
+  /** In display order. */
+  todos: Todo[];
 }
 
 export interface Settings {

@@ -34,7 +34,7 @@ describe("parseJson and serialize", () => {
       ok: true,
       data: {
         schemaVersion: 1,
-        papers: [{ id: "a", title: "A", areas: ["ethics"], notes: "", archived: false, queue: [], submissions: [] }],
+        papers: [{ id: "a", title: "A", areas: ["ethics"], notes: "", archived: false, queue: [], submissions: [], todos: [] }],
         customJournals: [],
         settings: { overdueDays: 120 },
       },
@@ -82,8 +82,8 @@ describe("toCsv", () => {
   it("writes one row per submission and quotes awkward cells", () => {
     const csv = toCsv(sample(), JOURNALS);
     const lines = csv.split("\r\n");
-    expect(lines[0]).toBe("Paper,Areas,Words,Journal,Submitted,Status,Status date,Feedback,Notes");
-    expect(lines[1]).toBe('"Luck, ""Blame""",ethics,8000,Ethics,2026-01-10,Rejected,2026-03-01,"Line one\nline two",');
+    expect(lines[0]).toBe("Paper,Areas,Words,Journal,Submitted,Status,Status date,Feedback,Notes,Open to-dos");
+    expect(lines[1]).toBe('"Luck, ""Blame""",ethics,8000,Ethics,2026-01-10,Rejected,2026-03-01,"Line one\nline two",,0');
     expect(csv).toContain("Unsent,,,,,,,,");
   });
   it("falls back to the journal id when the journal is unknown", () => {
