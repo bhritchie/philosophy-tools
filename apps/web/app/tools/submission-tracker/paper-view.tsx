@@ -21,6 +21,7 @@ import {
   dequeue,
   enqueue,
   findJournal,
+  journalLink,
   isShortPaper,
   removeSuggestion,
   searchForPaper,
@@ -78,10 +79,31 @@ function Highlighted({ text, spans }: { text: string; spans: Highlight }) {
   return <>{parts}</>;
 }
 
+/** An icon linking out to the journal's own page, or to a web search for it when we don't have its page yet. */
+function JournalLink({ journal, name }: { journal: Journal | undefined; name: string }) {
+  const { href, known } = journalLink(journal ?? { name });
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-sm align-middle text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+      aria-label={known ? `${name} website (opens in a new tab)` : `Search the web for ${name} (opens in a new tab)`}
+      title={known ? `${name} website` : `Search the web for ${name}`}
+      data-testid="st-journal-link"
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 fill-none stroke-current stroke-[1.5]">
+        <path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" />
+      </svg>
+    </a>
+  );
+}
+
 function JournalLine({ name, journal, highlight }: { name: string; journal: Journal | undefined; highlight?: Highlight }) {
   return (
     <span className="min-w-0 flex-1 leading-snug">
       <span>{highlight?.length ? <Highlighted text={name} spans={highlight} /> : name}</span>
+      <JournalLink journal={journal} name={name} />
       {journal && <span className="ml-2 font-sans text-sm text-muted-foreground">{describeJournal(journal)}</span>}
     </span>
   );
@@ -121,6 +143,7 @@ export function PaperView({
           paper={paper}
           submission={active}
           name={journalName(active.journalId)}
+          journal={journal(active.journalId)}
           today={today}
           apply={apply}
         />
@@ -151,7 +174,13 @@ export function PaperView({
           <ol className="divide-y divide-border border-y border-border" data-testid="st-history">
             {past.map((s) => (
               <li key={s.id} className="py-3">
-                <SubmissionRecord paper={paper} submission={s} name={journalName(s.journalId)} apply={apply} />
+                <SubmissionRecord
+                  paper={paper}
+                  submission={s}
+                  name={journalName(s.journalId)}
+                  journal={journal(s.journalId)}
+                  apply={apply}
+                />
               </li>
             ))}
           </ol>
@@ -287,11 +316,13 @@ function CurrentSubmission({
   paper,
   submission,
   name,
+  journal,
   today,
   apply,
 }: {
   paper: Paper;
   submission: Submission;
+  journal: Journal | undefined;
   name: string;
   today: string;
   apply: Apply;
@@ -315,6 +346,7 @@ function CurrentSubmission({
       <div className="flex items-start justify-between gap-3">
         <h2 id="st-current" className="small-caps-title text-xl">
           At {name}
+          <JournalLink journal={journal} name={name} />
         </h2>
         <SubmissionActions paper={paper} submission={submission} apply={apply} />
       </div>
@@ -388,12 +420,27 @@ function Timeline({ submission }: { submission: Submission }) {
   );
 }
 
-function SubmissionRecord({ paper, submission, name, apply }: { paper: Paper; submission: Submission; name: string; apply: Apply }) {
+function SubmissionRecord({
+  paper,
+  submission,
+  name,
+  journal,
+  apply,
+}: {
+  paper: Paper;
+  submission: Submission;
+  name: string;
+  journal: Journal | undefined;
+  apply: Apply;
+}) {
   return (
     <div className="space-y-2">
       <div className="flex items-start justify-between gap-3">
         <p className="flex flex-wrap items-center gap-2 font-sans text-[15px]">
-          <strong>{name}</strong>
+          <span>
+            <strong>{name}</strong>
+            <JournalLink journal={journal} name={name} />
+          </span>
           <StatusBadge status={currentStatus(submission)} />
         </p>
         <SubmissionActions paper={paper} submission={submission} apply={apply} />
@@ -696,17 +743,19 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
   const [areas, setAreas] = useState<AreaId[]>(paper.areas);
   const [tier, setTier] = useState<Tier>(2);
   const [takesShort, setTakesShort] = useState(false);
+  const [url, setUrl] = useState("");
 
   function add(e: FormEvent) {
     e.preventDefault();
     const id = `custom-${crypto.randomUUID()}`;
-    const fields = { name, scope, areas, tier, ...(takesShort ? { short: "notes" as const } : {}) };
+    const fields = { name, scope, areas, tier, url, ...(takesShort ? { short: "notes" as const } : {}) };
     const ok = apply(
       (d) => enqueue(addCustomJournal(d, id, fields), paper.id, id),
       `Added ${name.trim()} to the list. It will be suggested for your other papers too.`,
     );
     if (ok) {
       setName("");
+      setUrl("");
       setTakesShort(false);
     }
   }
@@ -718,6 +767,10 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
         <label className="flex flex-col gap-1">
           <span className={label}>Journal name</span>
           <Input value={name} onChange={(e) => setName(e.target.value)} required className="min-h-9" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={label}>Website (optional)</span>
+          <Input type="text" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-9" />
         </label>
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col gap-1">

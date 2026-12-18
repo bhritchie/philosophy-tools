@@ -128,6 +128,16 @@ test.describe("Submission tracker", () => {
     const suggestions = paper.getByTestId("st-suggestions");
     const jhap = suggestions.getByRole("listitem").filter({ hasText: "Journal for the History of Analytical Philosophy" });
     await expect(jhap).toBeVisible();
+    // Each journal links out: to its checked page when we have one, otherwise to a web search.
+    await expect(jhap.getByRole("link", { name: /Search the web for Journal for the History of Analytical Philosophy/ })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    await paper.getByRole("searchbox", { name: "Search" }).fill("journal of the history of philosophy");
+    await expect(
+      suggestions.getByRole("link", { name: "Journal of the History of Philosophy website (opens in a new tab)" }),
+    ).toHaveAttribute("href", "https://www.press.jhu.edu/journals/journal-history-philosophy");
+    await paper.getByRole("searchbox", { name: "Search" }).fill("");
     await expect(suggestions.getByText("Kantian Review")).toHaveCount(0);
 
     const hint = paper.getByTestId("st-area-hint");

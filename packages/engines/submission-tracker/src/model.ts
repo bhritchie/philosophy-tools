@@ -44,6 +44,8 @@ export interface Journal {
   specialist?: boolean;
   /** Topic ids (topics.ts) the journal publishes on. */
   topics?: string[];
+  /** The journal's own web page, where known. */
+  url?: string;
   /** True for journals the user added. */
   custom?: boolean;
 }

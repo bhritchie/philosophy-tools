@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { JOURNALS, PROFILES } from "./journals";
-import type { AreaId, Paper } from "./model";
+import { JOURNALS, PROFILES, cleanUrl, journalLink } from "./journals";
+import { type AreaId, type Paper, emptyData } from "./model";
+import { parseData } from "./storage";
+import { addCustomJournal } from "./tracker";
 import { FIT, suggestJournals } from "./suggest";
 import { TOPICS, detectTopics, findTopic, paperTopics, suggestedAreas } from "./topics";
 
@@ -125,5 +127,32 @@ describe("checked profiles", () => {
       expect(p.checked!.sources.length).toBeGreaterThan(0);
       for (const url of p.checked!.sources) expect(url).toMatch(/^https:\/\//);
     }
+  });
+});
+
+describe("journal links", () => {
+  it("go to a checked page when there is one, otherwise to a search for the name", () => {
+    const jhp = JOURNALS.find((j) => j.id === "jhp")!;
+    expect(journalLink(jhp)).toEqual({ href: "https://www.press.jhu.edu/journals/journal-history-philosophy", known: true });
+    expect(journalLink({ name: "Mind & Language" })).toEqual({
+      href: "https://duckduckgo.com/?q=!ducky%20Mind%20%26%20Language%20journal",
+      known: false,
+    });
+  });
+  it("cleans a typed address", () => {
+    expect(cleanUrl(" pdcnet.org/faithphil ")).toBe("https://pdcnet.org/faithphil");
+    expect(cleanUrl("http://example.org")).toBe("http://example.org");
+    expect(cleanUrl("javascript:alert(1)")).toBeUndefined();
+    expect(cleanUrl("not a url")).toBeUndefined();
+    expect(cleanUrl("")).toBeUndefined();
+  });
+  it("are kept for the user's own journals", () => {
+    let d = addCustomJournal(emptyData(), "c", { name: "Ratio Juris", scope: "general", areas: [], tier: 2, url: "ratiojuris.org" });
+    expect(d.customJournals[0]?.url).toBe("https://ratiojuris.org");
+    expect(() => addCustomJournal(emptyData(), "c", { name: "X", scope: "general", areas: [], tier: 2, url: "nope" })).toThrow(/web address/);
+    d = addCustomJournal(emptyData(), "c", { name: "X", scope: "general", areas: [], tier: 2, url: " " });
+    expect(d.customJournals[0]).not.toHaveProperty("url");
+    const r = parseData({ schemaVersion: 1, customJournals: [{ id: "c", name: "X", tier: 2, scope: "general", url: "javascript:x" }] });
+    expect(r.ok && r.data.customJournals[0]).not.toHaveProperty("url");
   });
 });

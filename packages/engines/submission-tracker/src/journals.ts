@@ -305,6 +305,31 @@ export const PROFILES: Readonly<Record<string, JournalProfile>> = {
   "philosophia-christi": { topics: ["analytic-theology"] },
 };
 
+/**
+ * Journal web pages, added only once checked by visiting them (usually while
+ * checking the journal's profile). Journals without one link to a web search
+ * for their name instead; see journalLink.
+ */
+export const JOURNAL_URLS: Readonly<Record<string, string>> = {
+  jhp: "https://www.press.jhu.edu/journals/journal-history-philosophy",
+  hpq: "https://www.press.uillinois.edu/journals/?id=hpq",
+};
+
+/** Where a journal's link icon goes: its page when known, otherwise a search that opens the top result. */
+export function journalLink(j: Pick<Journal, "name" | "url">): { href: string; known: boolean } {
+  if (j.url) return { href: j.url, known: true };
+  return { href: `https://duckduckgo.com/?q=${encodeURIComponent(`!ducky ${j.name} journal`)}`, known: false };
+}
+
+/** A web address the user typed, made absolute ("pdcnet.org/x" → "https://pdcnet.org/x"); undefined when it isn't one. */
+export function cleanUrl(text: string | undefined): string | undefined {
+  const t = text?.trim();
+  if (!t) return undefined;
+  const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  // A host with a dot, then an optional path; no spaces, quotes or angle brackets anywhere.
+  return /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#][^\s"'<>]*)?$/i.test(withScheme) ? withScheme : undefined;
+}
+
 const GENERAL = new Set(GENERAL_ORDER);
 
 export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name]) => {
@@ -321,6 +346,8 @@ export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name
   const profile = PROFILES[id];
   if (profile?.specialist) journal.specialist = true;
   if (profile) journal.topics = [...profile.topics];
+  const url = JOURNAL_URLS[id];
+  if (url) journal.url = url;
   return journal;
 });
 

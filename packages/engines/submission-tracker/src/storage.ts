@@ -16,7 +16,7 @@ import {
   isFinal,
   statusLabel,
 } from "./model";
-import { findJournal } from "./journals";
+import { cleanUrl, findJournal } from "./journals";
 import { currentStatus, isIsoDate, openTodoCount } from "./tracker";
 
 export type ParseResult = { ok: true; data: TrackerData } | { ok: false; error: string };
@@ -124,6 +124,8 @@ function journal(v: unknown, i: number): Journal {
     custom: true,
   };
   if (o.short === "focus" || o.short === "notes") out.short = o.short;
+  const url = typeof o.url === "string" ? cleanUrl(o.url) : undefined;
+  if (url) out.url = url;
   return out;
 }
 
