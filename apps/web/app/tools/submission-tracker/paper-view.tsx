@@ -7,7 +7,6 @@ import {
   type Status,
   type Submission,
   type SuggestOptions,
-  type ShortPapers,
   type Tier,
   type TrackerData,
   type Weighting,
@@ -22,7 +21,6 @@ import {
   enqueue,
   findJournal,
   journalLink,
-  isShortPaper,
   removeSuggestion,
   searchForPaper,
   type Highlight,
@@ -49,19 +47,28 @@ import { DragHandle, useReorder } from "./reorder";
 import { field, label, smallButton, textarea, tinyButton } from "./styles";
 import { OpenTodosNote, TodoList } from "./todos";
 
-const SHORT_LABELS: Record<ShortPapers, string> = { focus: "Short papers", notes: "Takes short pieces" };
-
 const SHOWN = 5;
 
-/** For example "General · Short papers" or "Religion". Rankings only order the suggestions. */
+/** "Up to 4,000 words", "4,000 to 9,000 words", or nothing when no limit is stated. */
+function limitText(j: Journal): string {
+  const { min, max } = j.limits ?? {};
+  const n = (x: number) => x.toLocaleString("en");
+  if (min !== undefined && max !== undefined) return `${n(min)} to ${n(max)} words`;
+  if (max !== undefined) return `Up to ${n(max)} words`;
+  if (min !== undefined) return `At least ${n(min)} words`;
+  return "";
+}
+
+/** For example "General · Up to 4,000 words" or "Religion". Rankings only order the suggestions. */
 function describeJournal(j: Journal): string {
   const parts = [j.scope === "general" ? "General" : j.areas.map(areaLabel).join(", ")];
   if (j.custom) parts.push("added by you");
-  if (j.short) parts.push(SHORT_LABELS[j.short]);
+  const limit = limitText(j);
+  if (limit) parts.push(limit);
   return parts.join(" · ");
 }
 
-/** A journal's name with its rank and short-paper note on the same line, wrapping on narrow screens. */
+/** A journal's name with its kind and any word limit on the same line, wrapping on narrow screens. */
 /** The name with the searched-for letters marked. */
 function Highlighted({ text, spans }: { text: string; spans: Highlight }) {
   const parts: ReactNode[] = [];
@@ -204,7 +211,7 @@ function PaperHeader({
   const [confirming, setConfirming] = useState(false);
   const details = [
     paper.areas.map(areaLabel).join(", "),
-    paper.words ? `${paper.words.toLocaleString("en")} words${isShortPaper(paper) ? " (short)" : ""}` : "",
+    paper.words ? `${paper.words.toLocaleString("en")} words` : "",
     paper.archived ? "Archived" : "",
   ]
     .filter(Boolean)
@@ -589,7 +596,6 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const found: { journal: Journal; removed: boolean; highlight?: Highlight }[] = needle
     ? searchForPaper(paper, journals, needle, options.weighting)
     : suggestJournals(paper, journals, options);
-  const short = isShortPaper(paper);
   const active = found.filter((f) => !f.removed);
   // Removed journals only appear in the full list (or a search), faded, at the bottom.
   const shown = all || needle ? found : active.slice(0, SHOWN);
@@ -604,7 +610,7 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
         {paper.areas.length === 0
           ? "Give the paper an area to see specialist journals too. "
           : "Ranked by rough reputation and fit to the paper’s areas, title, abstract and notes. "}
-        {short && "Journals that take short papers come first. "}
+        {paper.words !== undefined && "Journals whose stated word limits the paper doesn’t fit are left out. "}
       </p>
       {hints.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 font-sans text-sm" data-testid="st-area-hint">
@@ -670,15 +676,6 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
             <option value="area">Specialist only</option>
           </select>
         </label>
-        <label className="flex min-h-8 items-center gap-2 font-sans text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={options.shortOnly}
-            onChange={(e) => setOptions({ ...options, shortOnly: e.target.checked })}
-          />
-          Only journals that take short papers
-        </label>
       </div>
       {found.length === 0 || (active.length === 0 && !all && !needle) ? (
         <p className="text-muted-foreground">
@@ -741,13 +738,12 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
   const [scope, setScope] = useState<"general" | "area">("area");
   const [areas, setAreas] = useState<AreaId[]>(paper.areas);
   const [tier, setTier] = useState<Tier>(2);
-  const [takesShort, setTakesShort] = useState(false);
   const [url, setUrl] = useState("");
 
   function add(e: FormEvent) {
     e.preventDefault();
     const id = `custom-${crypto.randomUUID()}`;
-    const fields = { name, scope, areas, tier, url, ...(takesShort ? { short: "notes" as const } : {}) };
+    const fields = { name, scope, areas, tier, url };
     const ok = apply(
       (d) => enqueue(addCustomJournal(d, id, fields), paper.id, id),
       `Added ${name.trim()} to the list. It will be suggested for your other papers too.`,
@@ -755,7 +751,6 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
     if (ok) {
       setName("");
       setUrl("");
-      setTakesShort(false);
     }
   }
 
@@ -788,15 +783,6 @@ function AddJournal({ paper, apply }: { paper: Paper; apply: Apply }) {
             </select>
           </label>
         </div>
-        <label className="flex min-h-8 items-center gap-2 font-sans text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={takesShort}
-            onChange={(e) => setTakesShort(e.target.checked)}
-          />
-          Takes short papers
-        </label>
         {scope === "area" && <AreaPicker idPrefix="st-journal" value={areas} onChange={setAreas} legend="Its areas" />}
         <Button className={smallButton} type="submit">Add to the list</Button>
       </form>

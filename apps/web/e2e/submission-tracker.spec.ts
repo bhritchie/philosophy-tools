@@ -85,16 +85,22 @@ test.describe("Submission tracker", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Luck and Blame" })).toBeVisible();
   });
 
-  test("edits a paper in place and puts short-paper journals first for a short paper", async ({ page }) => {
+  test("edits a paper in place and leaves out journals whose word limits it doesn't fit", async ({ page }) => {
     await addPaper(page, "Goodness and Evil", "Philosophy of religion", "3800");
     const suggestions = page.getByTestId("st-suggestions");
-    await expect(suggestions.getByRole("listitem").first()).toContainText("Analysis");
+    await page.getByRole("button", { name: /^Show all/ }).click();
+    const analysis = suggestions.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Add Analysis to the list" }) });
+    await expect(analysis).toContainText("Up to 4,000 words");
+    await expect(page.getByTestId("st-paper-details")).not.toContainText("(short)");
+    await expect(page.getByText("Only journals that take short papers")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Edit details" }).click();
     await page.getByLabel("Word count (optional)").fill("9000");
     await page.getByLabel("Abstract (optional)").fill("Against sceptical theism.");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByTestId("st-paper-details")).toContainText("9,000 words");
+    await expect(page.getByRole("button", { name: "Add Analysis to the list" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Show fewer" }).click();
     // The abstract shows in full under the title.
     await expect(page.getByTestId("st-abstract")).toHaveText("Against sceptical theism.");
     await expect(suggestions.getByRole("listitem").first()).toContainText("Faith and Philosophy");

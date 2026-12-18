@@ -22,7 +22,7 @@ describe("detectTopics", () => {
   });
   it("needs full names for surnames that are also common words", () => {
     expect(detectTopics("The knight's tour").map((m) => m.topic.id)).toEqual([]);
-    expect(detectTopics("Helen Knight on goodness").map((m) => m.topic.id)).toEqual(["analytic-history"]);
+    expect(detectTopics("Helen Knight on goodness").map((m) => m.topic.id)).toEqual(["analytic-history", "metaethics"]);
   });
   it("matches a starred term as a word prefix only", () => {
     expect(detectTopics("Neuroethics of enhancement").map((m) => m.topic.id)).toEqual(["neuro"]);
@@ -32,7 +32,7 @@ describe("detectTopics", () => {
     expect(detectTopics("  ")).toEqual([]);
   });
   it("reads a paper's title and notes", () => {
-    expect(paperTopics(paper("On Goodness", ["ethics"], geach)).map((m) => m.topic.id)).toEqual(["analytic-history"]);
+    expect(paperTopics(paper("On Goodness", ["ethics"], geach)).map((m) => m.topic.id)).toEqual(["analytic-history", "metaethics"]);
   });
   it("uses known topic ids in every journal profile", () => {
     for (const [id, profile] of Object.entries(PROFILES)) {
@@ -48,9 +48,11 @@ describe("suggestedAreas", () => {
     expect(suggestedAreas(paper("Knight and Geach on Goodness", ["ethics"], geach))).toEqual(["history"]);
     expect(suggestedAreas(paper("Plato on Love", []))).toEqual(["ancient"]);
   });
-  it("leaves out areas already ticked, and subfields", () => {
+  it("leaves out areas already ticked, and counts subfields too", () => {
     expect(suggestedAreas(paper("Knight and Geach on Goodness", ["ethics", "history"], geach))).toEqual([]);
-    expect(suggestedAreas(paper("Informed consent in clinical trials", ["ethics"]))).toEqual([]);
+    expect(suggestedAreas(paper("Informed consent in clinical trials", ["ethics"]))).toEqual(["applied"]);
+    expect(suggestedAreas(paper("God and the problem of evil", ["religion"]))).toEqual([]);
+    expect(suggestedAreas(paper("Metaethics and the problem of evil", ["religion"]))).toEqual(["ethics"]);
   });
 });
 
@@ -114,7 +116,7 @@ describe("suggestions from the paper's text", () => {
 describe("the abstract", () => {
   it("is read for topics like the title and notes", () => {
     const p = { ...paper("On Goodness", ["ethics"]), abstract: "I compare Geach's view with Helen Knight's." };
-    expect(paperTopics(p).map((m) => m.topic.id)).toEqual(["analytic-history"]);
+    expect(paperTopics(p).map((m) => m.topic.id)).toEqual(["analytic-history", "metaethics"]);
   });
 });
 
@@ -164,5 +166,44 @@ describe("short names", () => {
     expect(shortName({ id: "custom-x", name: "My Journal" })).toBe("My Journal");
     for (const id of Object.keys(SHORT_NAMES)) expect(JOURNALS.some((j) => j.id === id), id).toBe(true);
     for (const j of JOURNALS) expect(shortName(j).length, j.name).toBeLessThanOrEqual(19);
+  });
+});
+
+describe("a philosophy of religion paper with a metaethical angle", () => {
+  // Brendan's example, already rejected by five journals.
+  const evil: Paper = {
+    id: "e",
+    title: "‘Good’ and the Problem of Evil",
+    abstract:
+      "An important tradition in metaethics insists that nothing can be good or bad just as such, but only in particular ways fixed by the nature of the things in question. If we take this seriously, it is interesting to ask what it means to say that God is good, and what that would mean for the problem of evil.",
+    areas: ["religion"],
+    words: 3800,
+    notes: "",
+    archived: false,
+    queue: [],
+    todos: [],
+    removed: [],
+    submissions: ["rel-studies", "philosophia-christi", "ijpr", "faith-phil", "analysis"].map((journalId, i) => ({
+      id: `s${i}`,
+      journalId,
+      history: [
+        { status: "under-review" as const, on: "2026-01-01" },
+        { status: "rejected" as const, on: "2026-03-01" },
+      ],
+      feedback: "",
+      notes: "",
+    })),
+  };
+  it("sees the theism and metaethics topics and offers Ethics", () => {
+    expect(paperTopics(evil).map((m) => m.topic.id)).toEqual(["theism", "metaethics"]);
+    expect(suggestedAreas(evil)).toEqual(["ethics"]);
+  });
+  it("puts untried religion journals ahead of the top general journals", () => {
+    const list = ids(evil);
+    const top5 = list.slice(0, 5);
+    expect(top5).toContain("ejpr");
+    for (const id of ["mind", "phil-review", "jphil"]) expect(top5).not.toContain(id);
+    // Ethics journals come in through the metaethics topic.
+    expect(list).toContain("ethics");
   });
 });

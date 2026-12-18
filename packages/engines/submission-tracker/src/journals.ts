@@ -1,4 +1,4 @@
-import type { AreaId, Journal, ShortPapers } from "./model";
+import type { AreaId, Journal, WordLimits } from "./model";
 
 /**
  * The built-in journal directory, kept as "common knowledge" lists rather
@@ -184,31 +184,76 @@ export const AREA_ORDER: Readonly<Record<AreaId, readonly string[]>> = {
 };
 
 /**
- * Journals known to take short papers. Rough, gathered from discussions of
- * where short papers go, not from each journal's guidelines:
- * https://dailynous.com/2018/07/12/plea-short-journal-publications-guest-post-avram-hiller/,
- * https://leiterreports.com/2007/02/28/which-journals-publish-discussion-notes/,
- * https://philosophyofbrains.com/journals-accepting-short-papers,
- * https://dailynous.com/2023/08/10/journal-to-begin-featuring-short-philosophical-essays/
- * and https://academic.oup.com/analysis/pages/general_instructions (4,000 words at most).
+ * Article word limits, taken from each journal's own instructions to authors
+ * and recorded only once checked. A journal with no entry may still have a
+ * limit; we just haven't looked. Discussion-note limits are mentioned in the
+ * note but don't count, since those pieces must answer earlier work.
  */
-export const SHORT_PAPERS: Readonly<Record<string, ShortPapers>> = {
-  analysis: "focus",
-  thought: "focus",
-  ratio: "focus",
-  "res-phil": "notes",
-  erkenntnis: "notes",
-  ajp: "notes",
-  "phil-studies": "notes",
-  ppq: "notes",
-  mind: "notes",
-  pq: "notes",
-  dialectica: "notes",
-  philosophia: "notes",
-  jmp: "notes",
-  jhp: "notes",
-  "phil-sci": "notes",
-  bjps: "notes",
+export const WORD_LIMITS: Readonly<Record<string, WordLimits>> = {
+  analysis: {
+    max: 4000,
+    note: "An absolute limit, counting footnotes but not the bibliography. Shorter papers are preferred.",
+    source: "https://academic.oup.com/analysis/pages/general_instructions",
+    checked: "2026-12-18",
+  },
+  mind: {
+    note: "No formal limit (it used to be 8,000 words), but reviewers ask whether the length is proportionate to the point. Discussions of work in Mind: about 4,000 words.",
+    source: "https://academic.oup.com/mind/pages/General_Instructions",
+    checked: "2026-12-18",
+  },
+  jphil: {
+    max: 12000,
+    note: "Counting the abstract, references and all other text. Comments and Criticism: 5,000 words.",
+    source: "https://www.journalofphilosophy.org/memotoauthors.html",
+    checked: "2026-12-18",
+  },
+  "res-phil": {
+    max: 12000,
+    note: "Not normally longer than 12,000 words. Discussions: normally under 4,000.",
+    source: "https://www.pdcnet.org/resphilosophica/Submission-Guidelines",
+    checked: "2026-12-18",
+  },
+  "phil-sci": {
+    max: 9000,
+    note: "Counting the abstract, footnotes and appendices. Discussion notes: normally 4,000.",
+    source: "https://www.cambridge.org/core/journals/philosophy-of-science/information/author-instructions",
+    checked: "2026-12-18",
+  },
+  ejpr: {
+    max: 9000,
+    note: "Counting the abstract and references.",
+    source: "https://publicera.kb.se/aejpr/instructions",
+    checked: "2026-12-18",
+  },
+  "philosophia-christi": {
+    min: 4000,
+    max: 9000,
+    note: "The preferred length is 4,000 to 9,000 words. Philosophical notes: normally up to 4,000.",
+    source: "https://pdcnet.org/pc/Submission-Guidelines",
+    checked: "2026-12-18",
+  },
+};
+
+/** Whether a paper of this length is within the journal's stated limits (true when either is unknown). */
+export function withinLimits(j: Pick<Journal, "limits">, words: number | undefined): boolean {
+  if (words === undefined || !j.limits) return true;
+  const { min, max } = j.limits;
+  return (min === undefined || words >= min) && (max === undefined || words <= max);
+}
+
+/**
+ * Areas a general journal seldom publishes in. Its fit drops for papers
+ * whose areas are all among them. Claude's judgement, not yet checked
+ * against what the journals actually publish.
+ */
+export const GENERAL_SELDOM: Readonly<Record<string, readonly AreaId[]>> = {
+  "phil-review": ["religion"],
+  jphil: ["religion"],
+  nous: ["religion"],
+  mind: ["religion"],
+  ppr: ["religion"],
+  imprint: ["religion"],
+  ajp: ["religion"],
 };
 
 /**
@@ -283,7 +328,15 @@ export const PROFILES: Readonly<Record<string, JournalProfile>> = {
   hpla: { topics: ["analytic-history", "early-modern", "ancient"] },
   agph: { topics: ["ancient", "early-modern", "kant"] },
   shps: { topics: ["history-of-science"] },
-  acpq: { topics: ["medieval", "analytic-theology"] },
+  acpq: { topics: ["medieval", "analytic-theology", "theism"] },
+  "faith-phil": { topics: ["theism", "analytic-theology"] },
+  "rel-studies": { topics: ["theism"] },
+  ijpr: { topics: ["theism"] },
+  ejpr: { topics: ["theism"] },
+  sophia: { topics: ["theism"] },
+  ethics: { topics: ["metaethics"] },
+  jesp: { topics: ["metaethics"] },
+  jmp: { topics: ["metaethics"] },
   utilitas: { topics: ["utilitarianism"] },
   ppe: { topics: ["economics"] },
   "econ-phil": { topics: ["economics"] },
@@ -300,9 +353,9 @@ export const PROFILES: Readonly<Record<string, JournalProfile>> = {
   fpq: { topics: ["feminist"] },
   jat: { topics: ["analytic-theology"] },
   theologica: { topics: ["analytic-theology"] },
-  heythrop: { topics: ["analytic-theology"] },
-  "phil-theology": { topics: ["analytic-theology"] },
-  "philosophia-christi": { topics: ["analytic-theology"] },
+  heythrop: { topics: ["analytic-theology", "theism"] },
+  "phil-theology": { topics: ["analytic-theology", "theism"] },
+  "philosophia-christi": { topics: ["analytic-theology", "theism"] },
 };
 
 /**
@@ -432,7 +485,6 @@ export function cleanUrl(text: string | undefined): string | undefined {
 const GENERAL = new Set(GENERAL_ORDER);
 
 export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name]) => {
-  const short = SHORT_PAPERS[id];
   const journal: Journal = GENERAL.has(id)
     ? { id, name, scope: "general", areas: [] }
     : {
@@ -441,7 +493,8 @@ export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name
         scope: "area",
         areas: (Object.keys(AREA_ORDER) as AreaId[]).filter((a) => AREA_ORDER[a].includes(id)),
       };
-  if (short) journal.short = short;
+  const limits = WORD_LIMITS[id];
+  if (limits) journal.limits = limits;
   const profile = PROFILES[id];
   if (profile?.specialist) journal.specialist = true;
   if (profile) journal.topics = [...profile.topics];

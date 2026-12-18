@@ -215,6 +215,27 @@ export const TOPICS: readonly Topic[] = [
     area: "religion",
     terms: ["theolog*", "trinity", "incarnation", "atonement", "christian*", "divine"],
   },
+  {
+    id: "theism",
+    label: "God and the problem of evil",
+    kind: "subfield",
+    area: "religion",
+    terms: [
+      "god", "gods", "theism", "theist*", "atheis*", "problem of evil", "theodic*", "omnipoten*", "omniscien*",
+      "divine hiddenness", "existence of god", "cosmological argument", "ontological argument", "fine tuning",
+      "religious belief*", "religious experience*",
+    ],
+  },
+  {
+    id: "metaethics",
+    label: "metaethics",
+    kind: "subfield",
+    area: "ethics",
+    terms: [
+      "metaethic*", "moral realis*", "moral anti realis*", "expressivis*", "error theor*", "quasi realis*",
+      "moral facts", "normativity", "attributive", "good simpliciter", "goodness",
+    ],
+  },
 ];
 
 const BY_ID = new Map(TOPICS.map((t) => [t.id, t]));
@@ -284,7 +305,7 @@ export function paperTopics(paper: Pick<Paper, "title" | "notes" | "abstract">):
 export function suggestedAreas(paper: Pick<Paper, "title" | "notes" | "abstract" | "areas">): AreaId[] {
   const counts = new Map<AreaId, number>();
   for (const { topic } of paperTopics(paper)) {
-    if (topic.kind !== "period" || !topic.area || paper.areas.includes(topic.area)) continue;
+    if (!topic.area || paper.areas.includes(topic.area)) continue;
     counts.set(topic.area, (counts.get(topic.area) ?? 0) + 1);
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);
