@@ -12,7 +12,7 @@ import {
   journalPrestige,
   journalRanks,
 } from "./journals";
-import { AREAS, type Journal, type Paper, areaLabel, emptyData, statusLabel } from "./model";
+import { AREAS, type Journal, type Paper, areaLabel, emptyData, journalAreaLabels, statusLabel } from "./model";
 import { DEFAULT_SUGGEST, searchForPaper, suggestJournals } from "./suggest";
 import { parseData, serialize } from "./storage";
 import { addPaper, removeSuggestion, restoreSuggestion } from "./tracker";
@@ -61,6 +61,8 @@ describe("journal directory", () => {
   it("finds built-in and custom journals, and labels areas and statuses", () => {
     expect(findJournal(allJournals([custom(2)]), "c")?.name).toBe("C");
     expect(areaLabel("logic")).toBe("Logic and mathematics");
+    expect(journalAreaLabels(["ancient", "history"])).toBe("History of philosophy");
+    expect(journalAreaLabels(["ancient"])).toBe("Ancient");
     expect(statusLabel("revise")).toBe("Revise and resubmit");
   });
 });

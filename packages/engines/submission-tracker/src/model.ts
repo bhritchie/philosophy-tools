@@ -159,6 +159,12 @@ export function areaLabel(id: AreaId): string {
   return AREAS.find((a) => a.id === id)?.label ?? id;
 }
 
+/** A journal's areas for display: Ancient is left out beside History of philosophy, which covers it. */
+export function journalAreaLabels(areas: readonly AreaId[]): string {
+  const shown = areas.includes("history") ? areas.filter((a) => a !== "ancient") : areas;
+  return shown.map(areaLabel).join(", ");
+}
+
 export function statusLabel(id: Status): string {
   return STATUSES.find((s) => s.id === id)?.label ?? id;
 }

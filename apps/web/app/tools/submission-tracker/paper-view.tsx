@@ -14,6 +14,7 @@ import {
   activeSubmission,
   addCustomJournal,
   areaLabel,
+  journalAreaLabels,
   currentStatus,
   daysWaiting,
   deleteSubmission,
@@ -61,7 +62,7 @@ function limitText(j: Journal): string {
 
 /** For example "General · Up to 4,000 words" or "Religion". Rankings only order the suggestions. */
 function describeJournal(j: Journal): string {
-  const parts = [j.scope === "general" ? "General" : j.areas.map(areaLabel).join(", ")];
+  const parts = [j.scope === "general" ? "General" : journalAreaLabels(j.areas)];
   if (j.custom) parts.push("added by you");
   const limit = limitText(j);
   if (limit) parts.push(limit);
