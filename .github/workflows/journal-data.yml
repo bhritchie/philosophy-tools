@@ -1,0 +1,82 @@
+name: journal-data
+
+# Refreshes the submission tracker's journal evidence from OpenAlex (CC0):
+# article counts and topics for each journal, and, once ANTHROPIC_API_KEY is
+# set, Claude-written profiles from their titles and abstracts. Opens a PR
+# with the changes for review; nothing reaches the site until it's merged.
+#
+# Needs the repository setting "Allow GitHub Actions to create and approve
+# pull requests". PRs opened with GITHUB_TOKEN don't start other workflows,
+# so push to the PR (or close and reopen it) to run CI.
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Journal ids, comma-separated (blank for all)"
+        required: false
+        default: ""
+      years:
+        description: "Years of articles to read"
+        required: false
+        default: "5"
+  schedule:
+    - cron: "0 9 2 1,4,7,10 *" # quarterly
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journal-data
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      ONLY: ${{ inputs.only }}
+      YEARS: ${{ inputs.years || '5' }}
+      OPENALEX_MAILTO: ${{ vars.OPENALEX_MAILTO }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: echo "PR_BODY=$RUNNER_TEMP/pr-body.md" >> "$GITHUB_ENV"
+      - name: Article counts and topics from OpenAlex
+        run: pnpm --filter @philosophy-tools/journal-data run openalex
+      - name: Profiles from Claude
+        if: env.ANTHROPIC_API_KEY != ''
+        run: pnpm --filter @philosophy-tools/journal-data run profiles
+      - name: Note when profiles were skipped
+        if: env.ANTHROPIC_API_KEY == ''
+        run: |
+          echo "Profiles skipped: no ANTHROPIC_API_KEY secret yet." | tee -a "$GITHUB_STEP_SUMMARY" "$PR_BODY"
+      - name: Open a PR with the changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add packages/journal-data/data
+          if git diff --cached --quiet; then
+            echo "No changes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="journal-data/run-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "Refresh journal data from OpenAlex"
+          git push origin "$branch"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Refresh journal data from OpenAlex" \
+            -f head="$branch" -f base=master -F body=@"$PR_BODY" --jq .html_url

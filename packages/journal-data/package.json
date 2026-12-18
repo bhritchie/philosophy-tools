@@ -1,0 +1,22 @@
+{
+  "name": "@philosophy-tools/journal-data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "openalex": "tsx scripts/fetch-openalex.ts",
+    "profiles": "tsx scripts/write-profiles.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
+    "@philosophy-tools/engine-submission-tracker": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
