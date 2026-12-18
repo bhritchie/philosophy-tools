@@ -374,10 +374,7 @@ function SubmissionRecord({ paper, submission, name, apply }: { paper: Paper; su
         <SubmissionActions paper={paper} submission={submission} apply={apply} />
       </div>
       <Timeline submission={submission} />
-      {/* Inset so the disclosure triangle lines up with the timeline's bullets. */}
-      <div className="pl-1">
-        <SubmissionText paper={paper} submission={submission} apply={apply} />
-      </div>
+      <SubmissionText paper={paper} submission={submission} apply={apply} />
     </div>
   );
 }
