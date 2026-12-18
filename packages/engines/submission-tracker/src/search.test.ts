@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JOURNALS } from "./journals";
-import { foldText, matchesJournal } from "./search";
+import { JOURNAL_ACRONYMS, foldText, matchesJournal } from "./search";
 
 const find = (q: string) => JOURNALS.filter((j) => matchesJournal(q, j)).map((j) => j.name);
 
@@ -22,5 +22,17 @@ describe("journal search", () => {
   it("is strict with short words", () => {
     expect(find("mnd")).toEqual([]);
     expect(find("")).toHaveLength(JOURNALS.length);
+  });
+  it("finds journals by the acronyms philosophers use", () => {
+    expect(find("JHAP")).toEqual(["Journal for the History of Analytical Philosophy"]);
+    expect(find("jphil")).toEqual(["The Journal of Philosophy"]);
+    expect(find("P&PA")).toContain("Philosophy & Public Affairs");
+    expect(find("m&l")).toContain("Mind & Language");
+    expect(find("jmp")).toEqual(["Journal of Moral Philosophy", "Journal of Modern Philosophy"]);
+    expect(matchesJournal("jhap", { id: "jhap", name: "Mine", custom: true })).toBe(false);
+  });
+  it("only knows acronyms for journals in the directory", () => {
+    const ids = new Set(JOURNALS.map((j) => j.id));
+    expect(Object.keys(JOURNAL_ACRONYMS).filter((id) => !ids.has(id))).toEqual([]);
   });
 });

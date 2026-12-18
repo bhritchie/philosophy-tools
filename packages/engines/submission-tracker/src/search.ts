@@ -11,6 +11,65 @@ export function foldText(text: string): string {
     .trim();
 }
 
+/**
+ * Acronyms and short forms philosophers actually use for these journals.
+ * Searchable, never shown. Spelled-out short forms ("phil studies") need no
+ * entry: the forgiving word match already finds them.
+ */
+export const JOURNAL_ACRONYMS: Readonly<Record<string, readonly string[]>> = {
+  jphil: ["jphil", "jp"],
+  ppr: ["ppr"],
+  ajp: ["ajp"],
+  pq: ["pq"],
+  ppq: ["ppq"],
+  apq: ["apq"],
+  japa: ["japa"],
+  cjp: ["cjp"],
+  ejp: ["ejp", "ejop"],
+  pas: ["pas"],
+  sjp: ["sjp"],
+  ppa: ["ppa", "p&pa"],
+  jpp: ["jpp"],
+  jesp: ["jesp"],
+  jmp: ["jmp"],
+  "j-modern-phil": ["jmp"],
+  ppe: ["ppe"],
+  japplphil: ["jap"],
+  jme: ["jme"],
+  etmp: ["etmp"],
+  crisspp: ["crispp"],
+  kiej: ["kiej"],
+  bja: ["bja"],
+  jaac: ["jaac"],
+  "mind-lang": ["m&l"],
+  "ling-phil": ["l&p"],
+  rpp: ["rpp"],
+  jcs: ["jcs"],
+  jpl: ["jpl"],
+  rsl: ["rsl"],
+  jsl: ["jsl"],
+  ndjfl: ["ndjfl"],
+  hpl: ["hpl"],
+  bjps: ["bjps"],
+  shps: ["shps"],
+  ejps: ["ejps"],
+  ijpr: ["ijpr"],
+  ejpr: ["ejpr"],
+  acpq: ["acpq"],
+  osap: ["osap"],
+  agph: ["agph"],
+  jhp: ["jhp"],
+  bjhp: ["bjhp"],
+  hpq: ["hpq"],
+  jhap: ["jhap"],
+  jbsp: ["jbsp"],
+};
+
+/** Letters and digits only: "P&PA", "p & pa" and "ppa" differ, "M&L" and "m l" don't. */
+function squash(text: string): string {
+  return foldText(text).replace(/ /g, "");
+}
+
 /** Edit distance with adjacent swaps (optimal string alignment). */
 function distance(a: string, b: string): number {
   const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
@@ -44,13 +103,15 @@ function wordMatches(q: string, word: string): boolean {
 }
 
 /**
- * Forgiving name search: every word typed must match the start of some word
- * in the journal's name, allowing a typo or two in longer words. Accents,
+ * Forgiving name search: an acronym in common use, or every word typed
+ * matching the start of some word in the journal's name, allowing a typo or two in longer words. Accents,
  * case and punctuation are ignored.
  */
-export function matchesJournal(query: string, journal: Pick<Journal, "name">): boolean {
+export function matchesJournal(query: string, journal: Pick<Journal, "id" | "name" | "custom">): boolean {
   const q = foldText(query);
   if (q === "") return true;
+  const acronyms = journal.custom ? undefined : JOURNAL_ACRONYMS[journal.id];
+  if (acronyms?.some((a) => squash(a) === squash(query))) return true;
   const name = foldText(journal.name);
   if (name.includes(q)) return true;
   const words = name.split(" ");
