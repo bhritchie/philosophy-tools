@@ -52,7 +52,7 @@ function Problems({ loadError, saveError }: Pick<TrackerSnapshot, "loadError" | 
   return (
     <>
       {loadError && (
-        <div role="alert" className="mb-6 max-w-3xl rounded-md border-l-4 border-destructive bg-muted px-5 py-3 font-sans text-[15px]">
+        <div role="alert" className="mb-6 rounded-md border-l-4 border-destructive bg-muted px-5 py-3 font-sans text-[15px]">
           <p className="font-semibold">Your saved data couldn’t be read: {loadError}</p>
           <p className="mt-1">Nothing will be saved until you choose what to do. Download it first to keep a copy.</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -69,7 +69,7 @@ function Problems({ loadError, saveError }: Pick<TrackerSnapshot, "loadError" | 
         </div>
       )}
       {saveError && (
-        <p role="alert" className="mb-6 max-w-3xl font-sans text-[15px] text-destructive">
+        <p role="alert" className="mb-6 font-sans text-[15px] text-destructive">
           {saveError}
         </p>
       )}
@@ -114,7 +114,7 @@ function PaperPage({
         />
       ) : (
         // Until the browser has loaded the papers, and for a paper saved in another browser.
-        <p className="max-w-3xl text-muted-foreground" data-testid="st-missing">
+        <p className="text-muted-foreground" data-testid="st-missing">
           {today ? "This paper isn’t saved in this browser." : "Loading…"}
         </p>
       )}
@@ -177,13 +177,13 @@ function ListPage({
         {current.length > 0 ? (
           <PaperTable papers={current} journals={journals} today={today} overdueDays={data.settings.overdueDays} />
         ) : (
-          <p className="max-w-3xl text-muted-foreground">
+          <p className="text-muted-foreground">
             {data.papers.length === 0 ? "No papers yet. Add one to start its list of journals." : "Every paper is archived."}
           </p>
         )}
 
         {adding || data.papers.length === 0 ? (
-          <div className="max-w-3xl rounded-md border border-border bg-card p-4">
+          <div className="rounded-md border border-border bg-card p-4">
             <h3 className="mb-3 font-sans text-lg font-semibold">Add a paper</h3>
             <PaperFieldsForm
               idPrefix="st-new"
@@ -219,7 +219,7 @@ function ListPage({
         </section>
       )}
 
-      <section aria-labelledby="st-data" className="mt-12 max-w-3xl space-y-3 border-t border-border pt-4">
+      <section aria-labelledby="st-data" className="mt-12 space-y-3 border-t border-border pt-4">
         <h2 id="st-data" className="sr-only">
           Your data
         </h2>

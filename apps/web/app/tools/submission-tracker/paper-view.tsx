@@ -148,7 +148,7 @@ export function PaperView({
           apply={apply}
         />
       ) : state === "accepted" ? (
-        <p className="max-w-3xl rounded-md bg-muted px-5 py-3">
+        <p className="rounded-md bg-muted px-5 py-3">
           Accepted at {journalName(paper.submissions.find((s) => currentStatus(s) === "accepted")?.journalId ?? "")}.
           Congratulations.
         </p>
@@ -167,7 +167,7 @@ export function PaperView({
       )}
 
       {past.length > 0 && (
-        <section aria-labelledby="st-history" className="max-w-3xl space-y-2">
+        <section aria-labelledby="st-history" className="space-y-2">
           <h2 id="st-history" className="small-caps-title text-xl">
             Earlier submissions
           </h2>
@@ -212,7 +212,7 @@ function PaperHeader({
 
   if (editing) {
     return (
-      <header className="max-w-3xl rounded-md border border-border bg-card p-4">
+      <header className="rounded-md border border-border bg-card p-4">
         <h1 id="st-paper" className="mb-3 font-sans text-lg font-semibold">
           Edit “{paper.title}”
         </h1>
@@ -232,7 +232,7 @@ function PaperHeader({
   }
 
   return (
-    <header className="max-w-3xl">
+    <header>
       <h1 id="st-paper" tabIndex={-1} className="text-4xl leading-tight font-bold tracking-[-0.01em]">
         {paper.title}
       </h1>
@@ -294,7 +294,7 @@ function SubmitForm({ paper, name, today, apply }: { paper: Paper; name: string;
     apply((d) => submit(d, paper.id, crypto.randomUUID(), date), `Submitted to ${name}.`);
   }
   return (
-    <form onSubmit={send} className="max-w-3xl rounded-md border border-border bg-card p-4" aria-label="Submit">
+    <form onSubmit={send} className="rounded-md border border-border bg-card p-4" aria-label="Submit">
       <p className="font-sans text-[15px]">
         Next up is <strong>{name}</strong>.
       </p>
@@ -342,7 +342,7 @@ function CurrentSubmission({
   }
 
   return (
-    <section aria-labelledby="st-current" className="max-w-3xl space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
+    <section aria-labelledby="st-current" className="space-y-4 rounded-md border border-border bg-card p-4" data-testid="st-current">
       <div className="flex items-start justify-between gap-3">
         <h2 id="st-current" className="small-caps-title text-xl">
           At {name}
@@ -539,7 +539,7 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
   );
 
   return (
-    <section aria-labelledby="st-list" className="max-w-3xl space-y-2">
+    <section aria-labelledby="st-list" className="space-y-2">
       <h2 id="st-list" className="small-caps-title text-xl">
         Next up
       </h2>
@@ -597,7 +597,7 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const hints = suggestedAreas(paper);
 
   return (
-    <section aria-labelledby="st-suggest" className="max-w-3xl space-y-2">
+    <section aria-labelledby="st-suggest" className="space-y-2">
       <h2 id="st-suggest" className="small-caps-title text-xl">
         Suggested journals
       </h2>

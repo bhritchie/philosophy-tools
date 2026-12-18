@@ -56,7 +56,7 @@ export function TodoList({
   };
 
   return (
-    <section aria-labelledby="st-todos" className="max-w-3xl space-y-2" data-testid="st-todo-section">
+    <section aria-labelledby="st-todos" className="space-y-2" data-testid="st-todo-section">
       <h2 id="st-todos" tabIndex={-1} className="small-caps-title text-xl">
         To do
       </h2>

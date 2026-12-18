@@ -175,6 +175,10 @@ export function PaperFieldsForm({
         <span className={label}>Title</span>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} required className="min-h-9 bg-card" />
       </label>
+      <label className="flex flex-col gap-1">
+        <span className={label}>Abstract (optional)</span>
+        <textarea className={textarea} rows={5} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+      </label>
       <AreaPicker idPrefix={idPrefix} value={areas} onChange={setAreas} />
       <label className="flex flex-col gap-1">
         <span className={label}>Word count (optional)</span>
@@ -190,10 +194,6 @@ export function PaperFieldsForm({
       <label className="flex flex-col gap-1">
         <span className={label}>Additional notes (optional)</span>
         <textarea className={textarea} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className={label}>Abstract (optional)</span>
-        <textarea className={textarea} rows={5} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">
         <Button className={smallButton} type="submit">{submitLabel}</Button>

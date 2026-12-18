@@ -28,7 +28,7 @@ export default function Home() {
           </ConstructionNotice>
         </div>
       </section>
-      <div className="ornament max-w-prose" aria-hidden="true">
+      <div className="ornament" aria-hidden="true">
         &#x2767;
       </div>
       <section aria-label="Tools" className="rise rise-delay">
