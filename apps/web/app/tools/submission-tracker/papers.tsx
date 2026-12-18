@@ -8,8 +8,8 @@ import {
   activeSubmission,
   daysWaiting,
   findJournal,
+  shortName,
   isOverdue,
-  openTodoCount,
   paperState,
 } from "@philosophy-tools/engine-submission-tracker";
 import { Button, Input, cn } from "@philosophy-tools/ui";
@@ -38,27 +38,37 @@ export function PaperTable({
   label?: string;
   testId?: string;
 }) {
-  const name = (id: string | undefined) => (id ? (findJournal(journals, id)?.name ?? id) : "");
+  // Short forms (acronyms and abbreviations) keep each cell on one line; the full name is in the tooltip.
+  const journalCell = (id: string | undefined) => {
+    if (!id) return null;
+    const j = findJournal(journals, id);
+    const short = j ? shortName(j) : id;
+    return (
+      <abbr title={j?.name ?? id} className="no-underline">
+        {short}
+      </abbr>
+    );
+  };
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse font-sans text-[15px] md:table-fixed" aria-label={label} data-testid={testId}>
         <thead>
           <tr className="border-b border-border text-left text-sm text-muted-foreground">
             {/* Fixed widths from md up, so the current and archived tables line up. */}
-            <th scope="col" className="py-2 pr-4 font-semibold md:w-[28%]">
+            <th scope="col" className="py-2 pr-4 font-semibold">
               Paper
             </th>
-            <th scope="col" className="py-2 pr-4 font-semibold md:w-[17%]">
+            <th scope="col" className="py-2 pr-4 font-semibold md:w-[9.5rem]">
               Status
             </th>
-            <th scope="col" className="hidden py-2 pr-4 font-semibold sm:table-cell md:w-[22%]">
+            <th scope="col" className="hidden py-2 pr-4 font-semibold sm:table-cell md:w-[9rem]">
               Journal
             </th>
-            <th scope="col" className="py-2 pr-4 font-semibold md:w-[13%]">
+            <th scope="col" className="py-2 pr-4 font-semibold md:w-[6rem]">
               Waiting
             </th>
-            <th scope="col" className="hidden py-2 font-semibold md:table-cell">
-              Next on the list
+            <th scope="col" className="hidden py-2 font-semibold md:table-cell md:w-[9rem]">
+              Next up
             </th>
           </tr>
         </thead>
@@ -67,7 +77,7 @@ export function PaperTable({
             const state = paperState(p);
             const active = activeSubmission(p);
             const accepted = p.submissions.find((s) => s.history.at(-1)?.status === "accepted");
-            const at = name(active?.journalId ?? accepted?.journalId);
+            const at = journalCell(active?.journalId ?? accepted?.journalId);
             const days = today ? daysWaiting(p, today) : undefined;
             const late = today ? isOverdue(p, today, overdueDays) : false;
             return (
@@ -81,17 +91,22 @@ export function PaperTable({
                     {p.title}
                   </Link>
                 </th>
-                <td className="py-2 pr-4">
+                <td className="py-2 pr-4 whitespace-nowrap">
                   {PAPER_STATE_LABELS[state]}
-                  {openTodoCount(p) > 0 && <span className="text-muted-foreground"> · {openTodoCount(p)} to do</span>}
                   {/* On narrow screens the journal column is hidden, so it goes here. */}
                   {at && <span className="block text-muted-foreground sm:hidden">{at}</span>}
                 </td>
-                <td className="hidden py-2 pr-4 sm:table-cell">{at}</td>
-                <td className={cn("py-2 pr-4 tabular-nums", late && "font-semibold text-destructive")}>
-                  {days === undefined ? "" : `${days} ${days === 1 ? "day" : "days"}${late ? " (overdue)" : ""}`}
+                <td className="hidden py-2 pr-4 whitespace-nowrap sm:table-cell">{at}</td>
+                <td
+                  className={cn("py-2 pr-4 whitespace-nowrap tabular-nums", late && "font-semibold text-destructive")}
+                  title={late ? "Overdue" : undefined}
+                >
+                  {days === undefined ? "" : `${days} ${days === 1 ? "day" : "days"}`}
+                  {late && <span className="sr-only"> (overdue)</span>}
                 </td>
-                <td className="hidden py-2 md:table-cell">{state === "accepted" || state === "archived" ? "" : name(p.queue[0])}</td>
+                <td className="hidden py-2 whitespace-nowrap md:table-cell">
+                  {state === "accepted" || state === "archived" ? null : journalCell(p.queue[0])}
+                </td>
               </tr>
             );
           })}

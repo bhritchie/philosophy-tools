@@ -73,8 +73,8 @@ export const PAPER_STATE_LABELS: Record<PaperState, string> = {
   "under-review": "Under review",
   revise: "Revising",
   resubmitted: "Resubmitted",
-  "not-submitted": "Not yet submitted",
-  ready: "Ready for the next journal",
+  "not-submitted": "Not submitted",
+  ready: "Ready to send",
 };
 
 /**

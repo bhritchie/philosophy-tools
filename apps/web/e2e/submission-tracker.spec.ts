@@ -80,7 +80,7 @@ test.describe("Submission tracker", () => {
       "Referee 1: premise 2 begs the question.",
     );
     await page.getByRole("link", { name: /all papers/ }).click();
-    await expect(page.getByTestId("st-papers")).toContainText("Ready for the next journal");
+    await expect(page.getByTestId("st-papers")).toContainText("Ready to send");
     await page.getByRole("link", { name: "Luck and Blame" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Luck and Blame" })).toBeVisible();
   });
@@ -164,6 +164,7 @@ test.describe("Submission tracker", () => {
   test("tracks to-dos before the next submission", async ({ page }) => {
     await addPaper(page, "Frege on Assertion", "Language");
     const paper = page.getByTestId("st-paper");
+    await paper.getByRole("searchbox", { name: "Search" }).fill("nous");
     await paper.getByRole("button", { name: "Add Noûs to the list" }).click();
     await paper.getByRole("button", { name: "Mark as submitted to Noûs" }).click();
     const current = paper.getByTestId("st-current");
@@ -203,6 +204,7 @@ test.describe("Submission tracker", () => {
     await expect(done).toHaveCount(0);
 
     await page.getByRole("link", { name: /all papers/ }).click();
-    await expect(page.getByTestId("st-papers")).toContainText("2 to do");
+    // To-dos stay on the paper page; the list shows only status.
+    await expect(page.getByTestId("st-papers")).not.toContainText("to do");
   });
 });

@@ -51,7 +51,7 @@ import { OpenTodosNote, TodoList } from "./todos";
 
 const SHORT_LABELS: Record<ShortPapers, string> = { focus: "Short papers", notes: "Takes short pieces" };
 
-const SHOWN = 12;
+const SHOWN = 5;
 
 /** For example "General · Short papers" or "Religion". Rankings only order the suggestions. */
 function describeJournal(j: Journal): string {
@@ -727,7 +727,7 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
       )}
       {!needle && (active.length > SHOWN || active.length < found.length) && (
         <Button variant="link" className="text-sm" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${found.length}`}
+          {all ? "Show fewer" : `Show all ${found.length} suggestions`}
         </Button>
       )}
       <AddJournal paper={paper} apply={apply} />

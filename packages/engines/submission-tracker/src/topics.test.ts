@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JOURNALS, PROFILES, cleanUrl, journalLink } from "./journals";
+import { JOURNALS, PROFILES, SHORT_NAMES, cleanUrl, journalLink, shortName } from "./journals";
 import { type AreaId, type Paper, emptyData } from "./model";
 import { parseData } from "./storage";
 import { addCustomJournal } from "./tracker";
@@ -154,5 +154,15 @@ describe("journal links", () => {
     expect(d.customJournals[0]).not.toHaveProperty("url");
     const r = parseData({ schemaVersion: 1, customJournals: [{ id: "c", name: "X", tier: 2, scope: "general", url: "javascript:x" }] });
     expect(r.ok && r.data.customJournals[0]).not.toHaveProperty("url");
+  });
+});
+
+describe("short names", () => {
+  it("abbreviate long names and leave short ones alone", () => {
+    expect(shortName({ id: "jhap", name: "Journal for the History of Analytical Philosophy" })).toBe("JHAP");
+    expect(shortName({ id: "mind", name: "Mind" })).toBe("Mind");
+    expect(shortName({ id: "custom-x", name: "My Journal" })).toBe("My Journal");
+    for (const id of Object.keys(SHORT_NAMES)) expect(JOURNALS.some((j) => j.id === id), id).toBe(true);
+    for (const j of JOURNALS) expect(shortName(j).length, j.name).toBeLessThanOrEqual(19);
   });
 });
