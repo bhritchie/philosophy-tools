@@ -10,6 +10,8 @@ export const buttonVariants = cva(
         primary: "bg-primary text-primary-foreground hover:bg-primary/90",
         outline: "border border-input bg-transparent hover:bg-muted",
         ghost: "hover:bg-muted",
+        /** Borderless and compact, for small actions inside lists. */
+        link: "min-h-6 rounded-sm px-1 text-primary underline-offset-2 hover:underline",
       },
     },
     defaultVariants: { variant: "primary" },

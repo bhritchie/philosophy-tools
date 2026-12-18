@@ -10,7 +10,7 @@ import type { ToolManifest } from "./types";
  * at its URL for testing, but not linked). An entry below is hidden once a tool
  * with its slug is registered, so a tool's PR never needs to touch this file;
  * delete stale entries whenever convenient. To launch a merged tool, change its
- * manifest status to "building" or "ready".
+ * manifest status to "building", "beta" or "ready".
  */
 export interface ComingSoonTool {
   /** The slug the tool will have once live (its folder name and URL). */

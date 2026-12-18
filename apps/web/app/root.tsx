@@ -33,7 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           Skip to content
         </a>
         <header className="masthead">
-          <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 pt-6 pb-10 sm:px-8">
+          <nav aria-label="Main" className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-6 pt-6 pb-10 sm:px-8">
             <Link
               to="/"
               aria-label="philosophy.tools home"
@@ -44,10 +44,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </Link>
           </nav>
         </header>
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 sm:px-8 sm:py-12">
+        <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-6 py-10 sm:px-8 sm:py-12">
           {children}
         </main>
-        <footer className="mx-auto w-full max-w-5xl px-6 pt-4 pb-8 text-center font-sans text-[15px] text-muted-foreground sm:px-8">
+        <footer className="mx-auto w-full max-w-4xl px-6 pt-4 pb-8 text-center font-sans text-[15px] text-muted-foreground sm:px-8">
           <div className="ornament mb-4" aria-hidden="true">
             &#x2767;
           </div>

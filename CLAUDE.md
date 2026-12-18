@@ -86,7 +86,9 @@ something the next session needs, propose an edit to this file in your PR.
   running text. Logo: turnstile + small-caps "philosophy.tools" wordmark in
   app/components/logo.tsx (drawn to the small-cap height, crossbar at their middle; keep the
   favicons in apps/web/public in step if the mark changes). Tools that aren't finished set `status: "building"` in their
-  manifest, which shows an under-construction notice. Colours
+  manifest, which shows an under-construction notice and a "Draft" card tag.
+  Launched tools still being refined set `status: "beta"`: a "Beta" tag on the
+  card and by the page title, and no notice. Colours
   only through tokens (`bg-background`, `text-muted-foreground`,
   `border-border`, `bg-primary`…), never raw Tailwind palette colours or
   `dark:` overrides; tokens switch with the system light/dark setting.

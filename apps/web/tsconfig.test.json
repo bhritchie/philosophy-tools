@@ -9,7 +9,8 @@
     "app/tools/*/share.ts",
     "app/lib/starred-store.ts",
     "app/lib/sentry.ts",
-    "app/env.d.ts"
+    "app/env.d.ts",
+    "app/tools/submission-tracker/tracker-store.ts"
   ],
   "compilerOptions": {
     "composite": true,

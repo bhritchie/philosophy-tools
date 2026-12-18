@@ -22,6 +22,9 @@ export function ToolCard({
           {tool.status === "building" && (
             <span className="small-caps-title ml-2 text-[0.85rem] font-normal text-primary">Draft</span>
           )}
+          {tool.status === "beta" && (
+            <span className="small-caps-title ml-2 text-[0.85rem] font-normal text-primary">Beta</span>
+          )}
         </h2>
         <p className="text-[0.98rem] leading-snug text-muted-foreground">{tool.summary}</p>
       </Link>
