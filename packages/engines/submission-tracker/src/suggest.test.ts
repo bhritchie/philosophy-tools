@@ -10,11 +10,13 @@ import {
   journalPrestige,
   journalRanks,
 } from "./journals";
-import { AREAS, type Journal, type Paper, areaLabel, statusLabel } from "./model";
+import { AREAS, type Journal, type Paper, areaLabel, emptyData, statusLabel } from "./model";
 import { DEFAULT_SUGGEST, isShortPaper, suggestJournals } from "./suggest";
+import { parseData, serialize } from "./storage";
+import { addPaper, removeSuggestion, restoreSuggestion } from "./tracker";
 
 function paper(overrides: Partial<Paper> = {}): Paper {
-  return { id: "p", title: "T", areas: ["logic"], notes: "", archived: false, queue: [], submissions: [], todos: [], ...overrides };
+  return { id: "p", title: "T", areas: ["logic"], notes: "", archived: false, queue: [], submissions: [], todos: [], removed: [], ...overrides };
 }
 const ids = (p: Paper, o = DEFAULT_SUGGEST) => suggestJournals(p, JOURNALS, o).map((s) => s.journal.id);
 const custom = (tier: 1 | 2 | 3): Journal => ({ id: "c", name: "C", scope: "general", areas: [], tier, custom: true });
@@ -137,5 +139,27 @@ describe("suggestJournals", () => {
     const s = suggestJournals(paper({ areas: [] }), JOURNALS);
     expect(s.length).toBe(GENERAL_ORDER.length);
     expect(s.every((x) => x.journal.scope === "general")).toBe(true);
+  });
+});
+
+describe("journals taken out of the suggestions", () => {
+  it("lists removed journals last, and restores them to their place", () => {
+    let d = addPaper(emptyData(), "p", { title: "T", areas: ["ethics"] });
+    const before = suggestJournals(d.papers[0] as Paper, JOURNALS).map((s) => s.journal.id);
+    d = removeSuggestion(d, "p", before[0] as string);
+    expect(removeSuggestion(d, "p", before[0] as string)).toEqual(d);
+    const after = suggestJournals(d.papers[0] as Paper, JOURNALS);
+    expect(after.at(-1)).toMatchObject({ removed: true, journal: { id: before[0] } });
+    expect(after.filter((s) => s.removed)).toHaveLength(1);
+    d = restoreSuggestion(d, "p", before[0] as string);
+    expect(suggestJournals(d.papers[0] as Paper, JOURNALS).map((s) => s.journal.id)).toEqual(before);
+  });
+  it("round-trips through export, and reads files without the field", () => {
+    const d = removeSuggestion(addPaper(emptyData(), "p", { title: "T", areas: [] }), "p", "nous");
+    expect(parseData(JSON.parse(serialize(d)))).toEqual({ ok: true, data: d });
+    const raw = JSON.parse(serialize(d));
+    delete raw.papers[0].removed;
+    const r = parseData(raw);
+    expect(r.ok && r.data.papers[0]?.removed).toEqual([]);
   });
 });

@@ -22,7 +22,9 @@ import {
   enqueue,
   findJournal,
   isShortPaper,
+  removeSuggestion,
   reorderQueue,
+  restoreSuggestion,
   paperState,
   recordStatus,
   removeCustomJournal,
@@ -371,7 +373,10 @@ function SubmissionRecord({ paper, submission, name, apply }: { paper: Paper; su
         <SubmissionActions paper={paper} submission={submission} apply={apply} />
       </div>
       <Timeline submission={submission} />
-      <SubmissionText paper={paper} submission={submission} apply={apply} />
+      {/* Inset to line up with the timeline's bullets. */}
+      <div className="pl-5">
+        <SubmissionText paper={paper} submission={submission} apply={apply} />
+      </div>
     </div>
   );
 }
@@ -520,7 +525,9 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
     ({ journal }) => needle === "" || fold(journal.name).includes(needle),
   );
   const short = isShortPaper(paper);
-  const shown = all || needle ? found : found.slice(0, SHOWN);
+  const active = found.filter((f) => !f.removed);
+  // Removed journals only appear in the full list (or a search), faded, at the bottom.
+  const shown = all || needle ? found : active.slice(0, SHOWN);
 
   return (
     <section aria-labelledby="st-suggest" className="max-w-3xl space-y-2">
@@ -580,29 +587,52 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
           Only journals that take short papers
         </label>
       </div>
-      {found.length === 0 ? (
+      {found.length === 0 || (active.length === 0 && !all && !needle) ? (
         <p className="text-muted-foreground">
           {needle ? "No suggested journal matches that name." : "No more journals match."} Add one that isn’t listed
           below.
         </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border" data-testid="st-suggestions">
-          {shown.map(({ journal: j }) => (
-            <li key={j.id} className="flex items-center gap-2 py-1">
-              <JournalLine name={j.name} journal={j} />
-              <Button
-                variant="link"
-                className="shrink-0 text-sm"
-                aria-label={`Add ${j.name} to the list`}
-                onClick={() => apply((d) => enqueue(d, paper.id, j.id), `Added ${j.name} to the list.`)}
-              >
-                Add
-              </Button>
+          {shown.map(({ journal: j, removed }) => (
+            <li key={j.id} className="flex items-center gap-2 py-1" data-removed={removed || undefined}>
+              <span className={cn("flex min-w-0 flex-1", removed && "opacity-50")}>
+                <JournalLine name={j.name} journal={j} />
+              </span>
+              {removed ? (
+                <Button
+                  variant="link"
+                  className="shrink-0 text-sm"
+                  aria-label={`Restore ${j.name} to the suggestions`}
+                  onClick={() => apply((d) => restoreSuggestion(d, paper.id, j.id), `Restored ${j.name}.`)}
+                >
+                  Restore
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="link"
+                    className="shrink-0 text-sm text-muted-foreground"
+                    aria-label={`Remove ${j.name} from the suggestions`}
+                    onClick={() => apply((d) => removeSuggestion(d, paper.id, j.id), `Removed ${j.name} from the suggestions.`)}
+                  >
+                    Remove
+                  </Button>
+                  <Button
+                    variant="link"
+                    className="shrink-0 text-sm"
+                    aria-label={`Add ${j.name} to the list`}
+                    onClick={() => apply((d) => enqueue(d, paper.id, j.id), `Added ${j.name} to the list.`)}
+                  >
+                    Add
+                  </Button>
+                </>
+              )}
             </li>
           ))}
         </ul>
       )}
-      {!needle && found.length > SHOWN && (
+      {!needle && (active.length > SHOWN || active.length < found.length) && (
         <Button variant="link" className="text-sm" onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${found.length}`}
         </Button>

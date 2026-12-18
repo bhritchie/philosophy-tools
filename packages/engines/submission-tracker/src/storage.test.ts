@@ -34,7 +34,7 @@ describe("parseJson and serialize", () => {
       ok: true,
       data: {
         schemaVersion: 1,
-        papers: [{ id: "a", title: "A", areas: ["ethics"], notes: "", archived: false, queue: [], submissions: [], todos: [] }],
+        papers: [{ id: "a", title: "A", areas: ["ethics"], notes: "", archived: false, queue: [], submissions: [], todos: [], removed: [] }],
         customJournals: [],
         settings: { overdueDays: 120 },
       },

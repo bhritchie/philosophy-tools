@@ -139,7 +139,7 @@ function cleanFields(f: PaperFields): Pick<Paper, "title" | "areas" | "words" | 
 }
 
 export function addPaper(data: TrackerData, id: string, fields: PaperFields): TrackerData {
-  const paper: Paper = { id, ...cleanFields(fields), archived: false, queue: [], submissions: [], todos: [] };
+  const paper: Paper = { id, ...cleanFields(fields), archived: false, queue: [], submissions: [], todos: [], removed: [] };
   return { ...data, papers: [...data.papers, paper] };
 }
 
@@ -424,4 +424,16 @@ export function reorderTodos(data: TrackerData, paperId: string, todoId: string,
     rest.splice(to, 0, moving);
     return { ...p, todos: [...rest, ...p.todos.filter((t) => t.done)] };
   });
+}
+
+// Suggestions taken out ---------------------------------------------------
+
+/** Take a journal out of this paper's suggestions. */
+export function removeSuggestion(data: TrackerData, paperId: string, journalId: string): TrackerData {
+  return withPaper(data, paperId, (p) => (p.removed.includes(journalId) ? p : { ...p, removed: [...p.removed, journalId] }));
+}
+
+/** Put a removed journal back among the suggestions. */
+export function restoreSuggestion(data: TrackerData, paperId: string, journalId: string): TrackerData {
+  return withPaper(data, paperId, (p) => ({ ...p, removed: p.removed.filter((id) => id !== journalId) }));
 }

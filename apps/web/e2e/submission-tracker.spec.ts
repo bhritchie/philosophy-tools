@@ -90,10 +90,25 @@ test.describe("Submission tracker", () => {
     await page.getByRole("button", { name: "Add Faith and Philosophy to the list" }).click();
     await expect(page.getByRole("form", { name: "Submit" })).toContainText("Next up is Faith and Philosophy.");
 
-    // An archived paper shows no journal list or suggestions.
+    // A removed journal leaves the suggestions and comes back, faded, at the end of the full list.
+    const label = await suggestions.getByRole("button", { name: /^Remove / }).first().getAttribute("aria-label");
+    const name = (label ?? "").replace(/^Remove (.+) from the suggestions$/, "$1");
+    await page.getByRole("button", { name: `Remove ${name} from the suggestions` }).click();
+    await expect(suggestions.getByRole("listitem").first()).not.toContainText(name);
+    await page.getByRole("button", { name: /^Show all/ }).click();
+    const last = suggestions.getByRole("listitem").last();
+    await expect(last).toContainText(name);
+    await expect(last).toHaveAttribute("data-removed", "true");
+    await last.getByRole("button", { name: `Restore ${name} to the suggestions` }).click();
+    await expect(last).not.toHaveAttribute("data-removed", "true");
+
+    // An archived paper shows no journal list or suggestions, and is listed separately.
     await page.getByRole("button", { name: "Archive" }).click();
     await expect(page.getByRole("heading", { name: "Suggested journals" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Next up" })).toHaveCount(0);
+    await page.getByRole("link", { name: /all papers/ }).click();
+    await expect(page.getByTestId("st-archived-papers")).toContainText("Goodness and Evil");
+    await page.getByTestId("st-archived-papers").getByRole("link", { name: "Goodness and Evil" }).click();
     await page.getByRole("button", { name: "Unarchive" }).click();
     await expect(page.getByRole("heading", { name: "Next up" })).toBeVisible();
   });

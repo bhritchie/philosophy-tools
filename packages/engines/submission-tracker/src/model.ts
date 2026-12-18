@@ -117,6 +117,8 @@ export interface Paper {
   submissions: Submission[];
   /** In display order. */
   todos: Todo[];
+  /** Journals the author has taken out of the suggestions. */
+  removed: string[];
 }
 
 export interface Settings {

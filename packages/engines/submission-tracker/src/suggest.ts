@@ -41,6 +41,8 @@ export interface Suggestion {
   prestige: number;
   fit: number;
   score: number;
+  /** Taken out of the suggestions by the author; listed last. */
+  removed: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ export function suggestJournals(
   const excluded = new Set([...paper.queue, ...triedJournals(paper)]);
   const w: number = WEIGHTINGS[options.weighting].prestige;
   const short = isShortPaper(paper);
+  const removed = new Set(paper.removed);
   const out: Suggestion[] = [];
   for (const journal of journals) {
     if (excluded.has(journal.id)) continue;
@@ -75,10 +78,12 @@ export function suggestJournals(
     const prestige = journalPrestige(journal, matched.length > 0 ? matched : undefined);
     const fit = journal.scope === "general" ? GENERAL_FIT : 1;
     const bonus = short && journal.short ? SHORT_BONUS[journal.short] : 0;
-    out.push({ journal, matched, prestige, fit, score: w * prestige + (1 - w) * fit + bonus });
+    const score = w * prestige + (1 - w) * fit + bonus;
+    out.push({ journal, matched, prestige, fit, score, removed: removed.has(journal.id) });
   }
   return out.sort(
     (a, b) =>
+      Number(a.removed) - Number(b.removed) ||
       b.score - a.score ||
       b.prestige - a.prestige ||
       sortName(a.journal.name).localeCompare(sortName(b.journal.name), "en"),

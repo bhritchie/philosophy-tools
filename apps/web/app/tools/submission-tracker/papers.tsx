@@ -28,28 +28,33 @@ export function PaperTable({
   journals,
   today,
   overdueDays,
+  label = "Your papers",
+  testId = "st-papers",
 }: {
   papers: Paper[];
   journals: readonly Journal[];
   today: string;
   overdueDays: number;
+  label?: string;
+  testId?: string;
 }) {
   const name = (id: string | undefined) => (id ? (findJournal(journals, id)?.name ?? id) : "");
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse font-sans text-[15px]" aria-label="Your papers" data-testid="st-papers">
+      <table className="w-full border-collapse font-sans text-[15px] md:table-fixed" aria-label={label} data-testid={testId}>
         <thead>
           <tr className="border-b border-border text-left text-sm text-muted-foreground">
-            <th scope="col" className="py-2 pr-4 font-semibold">
+            {/* Fixed widths from md up, so the current and archived tables line up. */}
+            <th scope="col" className="py-2 pr-4 font-semibold md:w-[28%]">
               Paper
             </th>
-            <th scope="col" className="py-2 pr-4 font-semibold">
+            <th scope="col" className="py-2 pr-4 font-semibold md:w-[17%]">
               Status
             </th>
-            <th scope="col" className="hidden py-2 pr-4 font-semibold sm:table-cell">
+            <th scope="col" className="hidden py-2 pr-4 font-semibold sm:table-cell md:w-[22%]">
               Journal
             </th>
-            <th scope="col" className="py-2 pr-4 font-semibold">
+            <th scope="col" className="py-2 pr-4 font-semibold md:w-[13%]">
               Waiting
             </th>
             <th scope="col" className="hidden py-2 font-semibold md:table-cell">

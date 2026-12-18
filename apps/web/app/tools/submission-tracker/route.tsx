@@ -136,10 +136,10 @@ function ListPage({
   const { data } = snapshot;
   const today = useToday();
   const navigate = useNavigate();
-  const [showArchived, setShowArchived] = useState(false);
   const [adding, setAdding] = useState(false);
   const journals = useMemo(() => allJournals(data.customJournals), [data.customJournals]);
-  const visible = data.papers.filter((p) => showArchived || !p.archived);
+  const current = data.papers.filter((p) => !p.archived);
+  const archived = data.papers.filter((p) => p.archived);
 
   async function importJson(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -172,21 +172,10 @@ function ListPage({
           ) : (
             <Button className={smallButton} onClick={() => setAdding(true)}>Add a paper</Button>
           )}
-          {data.papers.some((p) => p.archived) && (
-            <label className="flex items-center gap-2 font-sans text-[15px]">
-              <input
-                type="checkbox"
-                className="size-4 accent-primary"
-                checked={showArchived}
-                onChange={(e) => setShowArchived(e.target.checked)}
-              />
-              Show archived papers
-            </label>
-          )}
         </div>
 
-        {visible.length > 0 ? (
-          <PaperTable papers={visible} journals={journals} today={today} overdueDays={data.settings.overdueDays} />
+        {current.length > 0 ? (
+          <PaperTable papers={current} journals={journals} today={today} overdueDays={data.settings.overdueDays} />
         ) : (
           <p className="max-w-3xl text-muted-foreground">
             {data.papers.length === 0 ? "No papers yet. Add one to start its list of journals." : "Every paper is archived."}
@@ -213,6 +202,22 @@ function ListPage({
           </div>
         ) : null}
       </section>
+
+      {archived.length > 0 && (
+        <section aria-labelledby="st-archived" className="mt-10 space-y-2">
+          <h2 id="st-archived" className="small-caps-title text-xl">
+            Archived
+          </h2>
+          <PaperTable
+            papers={archived}
+            journals={journals}
+            today={today}
+            overdueDays={data.settings.overdueDays}
+            label="Archived papers"
+            testId="st-archived-papers"
+          />
+        </section>
+      )}
 
       <section aria-labelledby="st-data" className="mt-12 max-w-3xl space-y-3 border-t border-border pt-4">
         <h2 id="st-data" className="sr-only">

@@ -97,6 +97,7 @@ function paper(v: unknown, i: number): Paper {
       submission(s, `${where} submission ${k + 1}`),
     ),
     todos: [],
+    removed: arr(o.removed ?? [], `${where} removed journals`).map((j, k) => str(j, `${where} removed journal ${k + 1}`)),
   };
   const submissionIds = new Set(out.submissions.map((s) => s.id));
   out.todos = arr(o.todos ?? [], `${where} to-dos`).map((t, k) => todo(t, `${where} to-do ${k + 1}`, submissionIds));
