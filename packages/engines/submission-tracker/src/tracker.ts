@@ -10,7 +10,6 @@ import {
   TODO_MAX,
   type Todo,
   type TrackerData,
-  type ShortPapers,
   type Tier,
   isFinal,
 } from "./model";
@@ -290,7 +289,6 @@ export interface JournalFields {
   areas: AreaId[];
   /** Prestige: 1 high, 2 middle, 3 lower. */
   tier: Tier;
-  short?: ShortPapers;
   /** Its web page, optional. */
   url?: string;
 }
@@ -309,7 +307,6 @@ export function addCustomJournal(data: TrackerData, id: string, fields: JournalF
     tier: fields.tier,
     custom: true,
   };
-  if (fields.short) journal.short = fields.short;
   if (fields.url?.trim()) {
     const url = cleanUrl(fields.url);
     if (!url) throw new TrackerError("That web address doesn’t look right.");

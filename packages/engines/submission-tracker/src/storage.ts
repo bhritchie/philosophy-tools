@@ -123,7 +123,7 @@ function journal(v: unknown, i: number): Journal {
     tier,
     custom: true,
   };
-  if (o.short === "focus" || o.short === "notes") out.short = o.short;
+  // Older exports may carry `short`, a flag we no longer keep; it's ignored.
   const url = typeof o.url === "string" ? cleanUrl(o.url) : undefined;
   if (url) out.url = url;
   return out;

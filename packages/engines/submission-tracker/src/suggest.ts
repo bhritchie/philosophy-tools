@@ -1,15 +1,8 @@
-import { journalPrestige } from "./journals";
+import { GENERAL_SELDOM, journalPrestige, withinLimits } from "./journals";
 import type { AreaId, Journal, Paper } from "./model";
 import { type Highlight, searchJournals } from "./search";
 import { type TopicMatch, findTopic, paperTopics } from "./topics";
 import { triedJournals } from "./tracker";
-
-/** Papers of this many words or fewer count as short. */
-export const SHORT_PAPER_WORDS = 5000;
-
-export function isShortPaper(p: Pick<Paper, "words">): boolean {
-  return p.words !== undefined && p.words <= SHORT_PAPER_WORDS;
-}
 
 /** How much prestige counts against fit with the paper's fields. */
 export const WEIGHTINGS = {
@@ -24,14 +17,15 @@ export interface SuggestOptions {
   weighting: Weighting;
   /** Which kinds of journal to include. */
   scope: "both" | "general" | "area";
-  /** Only journals known to take short papers. */
-  shortOnly: boolean;
 }
 
-export const DEFAULT_SUGGEST: SuggestOptions = { weighting: "balanced", scope: "both", shortOnly: false };
+export const DEFAULT_SUGGEST: SuggestOptions = { weighting: "balanced", scope: "both" };
 
 /** Fit of a general journal. */
 export const GENERAL_FIT = 0.7;
+
+/** Fit of a general journal for a paper in areas it seldom publishes (GENERAL_SELDOM). */
+export const GENERAL_SELDOM_FIT = 0.45;
 
 /**
  * Fit of other journals. An area journal in one of the paper's ticked areas
@@ -52,9 +46,6 @@ export const FIT = {
   PER_TOPIC: 0.15,
   MAX_EXTRA: 0.3,
 } as const;
-
-/** Added to the score of short-paper journals when the paper is short. */
-export const SHORT_BONUS = { focus: 0.25, notes: 0.1 } as const;
 
 export interface Suggestion {
   journal: Journal;
@@ -109,17 +100,25 @@ function journalFit(
   return null;
 }
 
+/** Fit of a general journal: lower when every one of the paper's areas is one it seldom publishes. */
+function generalFit(journal: Journal, paperAreas: readonly AreaId[]): number {
+  const seldom = GENERAL_SELDOM[journal.id];
+  if (!seldom || paperAreas.length === 0) return GENERAL_FIT;
+  return paperAreas.every((a) => seldom.includes(a)) ? GENERAL_SELDOM_FIT : GENERAL_FIT;
+}
+
 /**
  * Journals that fit the paper and aren't already listed or tried, best first.
  *
  * Fit comes from the paper's ticked areas and from the topics its title and
  * notes signal (topics.ts): see FIT. Each journal is scored
  *
- *   w × prestige + (1 − w) × fit, plus a bonus for short-paper journals when the paper is short,
+ *   w × prestige + (1 − w) × fit,
  *
  * where w comes from the weighting and prestige from the journal lists (see
  * journalPrestige). Ties go to the more prestigious, then by name (ignoring
- * a leading “The”). Removed journals are kept, but listed last.
+ * a leading “The”). Journals whose stated word limits the paper's length
+ * falls outside are left out. Removed journals are kept, but listed last.
  */
 export function suggestJournals(
   paper: Paper,
@@ -128,19 +127,19 @@ export function suggestJournals(
 ): Suggestion[] {
   const excluded = new Set([...paper.queue, ...triedJournals(paper)]);
   const w: number = WEIGHTINGS[options.weighting].prestige;
-  const short = isShortPaper(paper);
   const removed = new Set(paper.removed);
   const found = paperTopics(paper);
   const out: Suggestion[] = [];
   for (const journal of journals) {
     if (excluded.has(journal.id)) continue;
     if (options.scope !== "both" && journal.scope !== options.scope) continue;
-    if (options.shortOnly && !journal.short) continue;
-    let fit = GENERAL_FIT;
+    if (!withinLimits(journal, paper.words)) continue;
+    let fit: number;
     let matched: AreaId[] = [];
     let topics: TopicMatch[] = [];
     let prestige: number;
     if (journal.scope === "general") {
+      fit = generalFit(journal, paper.areas);
       prestige = journalPrestige(journal);
     } else {
       const f = journalFit(journal, paper.areas, found);
@@ -148,8 +147,7 @@ export function suggestJournals(
       ({ fit, matched, topics } = f);
       prestige = journalPrestige(journal, f.areas);
     }
-    const bonus = short && journal.short ? SHORT_BONUS[journal.short] : 0;
-    const score = w * prestige + (1 - w) * fit + bonus;
+    const score = w * prestige + (1 - w) * fit;
     out.push({ journal, matched, topics, prestige, fit, score, removed: removed.has(journal.id) });
   }
   return out.sort(
@@ -182,7 +180,7 @@ export function searchForPaper(
   query: string,
   weighting: Weighting = DEFAULT_SUGGEST.weighting,
 ): SearchResult[] {
-  const suggested = suggestJournals(paper, journals, { weighting, scope: "both", shortOnly: false });
+  const suggested = suggestJournals(paper, journals, { weighting, scope: "both" });
   const seen = new Set(suggested.map((s) => s.journal.id));
   const skip = new Set([...paper.queue, ...triedJournals(paper)]);
   const rest = journals

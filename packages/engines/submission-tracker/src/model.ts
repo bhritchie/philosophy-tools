@@ -25,11 +25,18 @@ export type AreaId = (typeof AREAS)[number]["id"];
 export type Tier = 1 | 2 | 3;
 
 /**
- * How a journal treats short papers: "focus" journals exist for them or
- * routinely run them; "notes" journals take short pieces or discussion notes
- * alongside full-length articles.
+ * A word limit for articles that the journal itself states, with where it
+ * says so. Recorded only once checked; most journals have none recorded.
  */
-export type ShortPapers = "focus" | "notes";
+export interface WordLimits {
+  min?: number;
+  max?: number;
+  /** What the journal says, briefly: what the count includes, softer wording, other article types. */
+  note: string;
+  source: string;
+  /** When it was checked, YYYY-MM-DD. */
+  checked: string;
+}
 
 export interface Journal {
   id: string;
@@ -39,7 +46,8 @@ export interface Journal {
   areas: AreaId[];
   /** Only on journals the user added; built-in journals are ranked by the prestige lists. */
   tier?: Tier;
-  short?: ShortPapers;
+  /** Its stated article word limits, where checked. */
+  limits?: WordLimits;
   /** Publishes on one figure or period only: suggested just when the paper is about it. */
   specialist?: boolean;
   /** Topic ids (topics.ts) the journal publishes on. */
@@ -149,6 +157,12 @@ export function emptyData(): TrackerData {
 
 export function areaLabel(id: AreaId): string {
   return AREAS.find((a) => a.id === id)?.label ?? id;
+}
+
+/** A journal's areas for display: Ancient is left out beside History of philosophy, which covers it. */
+export function journalAreaLabels(areas: readonly AreaId[]): string {
+  const shown = areas.includes("history") ? areas.filter((a) => a !== "ancient") : areas;
+  return shown.map(areaLabel).join(", ");
 }
 
 export function statusLabel(id: Status): string {

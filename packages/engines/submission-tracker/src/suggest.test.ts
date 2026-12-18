@@ -4,15 +4,16 @@ import {
   FIELD_TOP,
   GENERAL_ORDER,
   JOURNALS,
+  GENERAL_SELDOM,
   PROFILES,
-  SHORT_PAPERS,
+  WORD_LIMITS,
   allJournals,
   findJournal,
   journalPrestige,
   journalRanks,
 } from "./journals";
-import { AREAS, type Journal, type Paper, areaLabel, emptyData, statusLabel } from "./model";
-import { DEFAULT_SUGGEST, isShortPaper, searchForPaper, suggestJournals } from "./suggest";
+import { AREAS, type Journal, type Paper, areaLabel, emptyData, journalAreaLabels, statusLabel } from "./model";
+import { DEFAULT_SUGGEST, searchForPaper, suggestJournals } from "./suggest";
 import { parseData, serialize } from "./storage";
 import { addPaper, removeSuggestion, restoreSuggestion } from "./tracker";
 
@@ -27,7 +28,7 @@ describe("journal directory", () => {
 
   it("has unique ids, and every listed id is a known journal", () => {
     expect(known.size).toBe(JOURNALS.length);
-    for (const id of [...GENERAL_ORDER, ...Object.values(AREA_ORDER).flat(), ...Object.keys(SHORT_PAPERS)]) {
+    for (const id of [...GENERAL_ORDER, ...Object.values(AREA_ORDER).flat(), ...Object.keys(WORD_LIMITS), ...Object.keys(GENERAL_SELDOM)]) {
       expect(known.has(id), id).toBe(true);
     }
   });
@@ -46,14 +47,22 @@ describe("journal directory", () => {
     for (const a of AREAS) expect(AREA_ORDER[a.id].length, a.id).toBeGreaterThanOrEqual(2);
     expect(AREA_ORDER.religion.length).toBeGreaterThanOrEqual(10);
   });
-  it("marks short-paper journals", () => {
-    expect(findJournal(JOURNALS, "analysis")?.short).toBe("focus");
-    expect(findJournal(JOURNALS, "pq")?.short).toBe("notes");
-    expect(findJournal(JOURNALS, "nous")?.short).toBeUndefined();
+  it("records word limits only where checked, with their source", () => {
+    expect(findJournal(JOURNALS, "analysis")?.limits?.max).toBe(4000);
+    expect(findJournal(JOURNALS, "nous")?.limits).toBeUndefined();
+    // Mind states no limit; the entry records that it was checked.
+    expect(findJournal(JOURNALS, "mind")?.limits?.max).toBeUndefined();
+    for (const [id, l] of Object.entries(WORD_LIMITS)) {
+      expect(l.source, id).toMatch(/^https:\/\//);
+      expect(l.checked, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      if (l.min !== undefined && l.max !== undefined) expect(l.min, id).toBeLessThan(l.max);
+    }
   });
   it("finds built-in and custom journals, and labels areas and statuses", () => {
     expect(findJournal(allJournals([custom(2)]), "c")?.name).toBe("C");
     expect(areaLabel("logic")).toBe("Logic and mathematics");
+    expect(journalAreaLabels(["ancient", "history"])).toBe("History of philosophy");
+    expect(journalAreaLabels(["ancient"])).toBe("Ancient");
     expect(statusLabel("revise")).toBe("Revise and resubmit");
   });
 });
@@ -91,27 +100,28 @@ describe("suggestJournals", () => {
   it("balances prestige and field: the field's leaders first, then top general journals", () => {
     const top = ids(religion).slice(0, 4);
     expect(top.slice(0, 2)).toEqual(["faith-phil", "rel-studies"]);
-    expect(top).toContain("phil-review");
+    const ethics = paper({ areas: ["ethics"] });
+    expect(ids(ethics).slice(0, 4)).toContain("phil-review");
   });
   it("leans on prestige or field as asked", () => {
-    expect(ids(religion, { ...DEFAULT_SUGGEST, weighting: "prestige" })[0]).toBe("phil-review");
+    expect(ids(paper({ areas: ["ethics"] }), { ...DEFAULT_SUGGEST, weighting: "prestige" })[0]).toBe("phil-review");
     const byField = ids(religion, { ...DEFAULT_SUGGEST, weighting: "field" });
     const religionJournals = AREA_ORDER.religion.filter((id) => !PROFILES[id]?.specialist);
     expect(byField.slice(0, religionJournals.length).every((id) => religionJournals.includes(id))).toBe(true);
   });
-  it("lifts short-paper journals for a short paper only", () => {
-    const short = { ...religion, words: 3800 };
-    expect(isShortPaper(short)).toBe(true);
-    expect(isShortPaper(religion)).toBe(false);
-    expect(isShortPaper({})).toBe(false);
-    expect(ids(short)[0]).toBe("analysis");
-    expect(ids(religion).indexOf("analysis")).toBeGreaterThan(3);
-    expect(ids(short).indexOf("thought")).toBeLessThan(ids(religion).indexOf("thought"));
+  it("leaves out journals whose stated limits the paper's length falls outside", () => {
+    expect(ids({ ...religion, words: 3800 })).toContain("analysis");
+    expect(ids({ ...religion, words: 3800 })).not.toContain("philosophia-christi"); // 4,000 to 9,000
+    expect(ids({ ...religion, words: 9500 })).not.toContain("ejpr");
+    expect(ids({ ...religion, words: 9500 })).not.toContain("analysis");
+    expect(ids({ ...religion, words: 20000 })).toContain("mind"); // no stated limit
+    expect(ids({ ...religion, words: undefined })).toContain("analysis"); // no length given
   });
-  it("can show only short-paper journals", () => {
-    const s = suggestJournals(religion, JOURNALS, { ...DEFAULT_SUGGEST, shortOnly: true });
-    expect(s.length).toBeGreaterThan(0);
-    expect(s.every((x) => x.journal.short)).toBe(true);
+  it("lowers general journals in areas they seldom publish", () => {
+    const at = (id: string, p: Paper) => suggestJournals(p, JOURNALS).find((s) => s.journal.id === id)!;
+    expect(at("mind", religion).fit).toBeLessThan(at("mind", paper({ areas: ["mind"] })).fit);
+    expect(at("mind", paper({ areas: ["religion", "ethics"] })).fit).toBe(at("mind", paper({ areas: ["ethics"] })).fit);
+    expect(at("phil-studies", religion).fit).toBe(at("phil-studies", paper({ areas: ["mind"] })).fit);
   });
   it("ranks a journal on the paper's own fields", () => {
     const s = suggestJournals(paper({ areas: ["logic", "language"] }), JOURNALS);
