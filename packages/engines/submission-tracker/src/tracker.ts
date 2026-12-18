@@ -116,21 +116,24 @@ export interface PaperFields {
   title: string;
   areas: AreaId[];
   words?: number;
+  abstract?: string;
   notes?: string;
 }
 
-function cleanFields(f: PaperFields): Pick<Paper, "title" | "areas" | "words" | "notes"> {
+function cleanFields(f: PaperFields): Pick<Paper, "title" | "areas" | "words" | "notes" | "abstract"> {
   const title = f.title.trim();
   if (!title) throw new TrackerError("A paper needs a title.");
   if (f.words !== undefined && (!Number.isInteger(f.words) || f.words <= 0)) {
     throw new TrackerError("The word count must be a whole number above zero.");
   }
-  const out: Pick<Paper, "title" | "areas" | "words" | "notes"> = {
+  const out: Pick<Paper, "title" | "areas" | "words" | "notes" | "abstract"> = {
     title,
     areas: [...new Set(f.areas)],
     notes: f.notes ?? "",
   };
   if (f.words !== undefined) out.words = f.words;
+  const abstract = f.abstract?.trim();
+  if (abstract) out.abstract = abstract;
   return out;
 }
 
@@ -144,6 +147,7 @@ export function updatePaper(data: TrackerData, paperId: string, fields: PaperFie
   return withPaper(data, paperId, (p) => {
     const next: Paper = { ...p, ...clean };
     if (clean.words === undefined) delete next.words;
+    if (clean.abstract === undefined) delete next.abstract;
     return next;
   });
 }

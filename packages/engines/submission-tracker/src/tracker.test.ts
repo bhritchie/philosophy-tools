@@ -62,6 +62,12 @@ describe("papers", () => {
     expect(paper(d)).toMatchObject({ title: "Moral Luck", areas: ["ethics", "metaphysics"], notes: "n" });
     expect(paper(d).words).toBeUndefined();
   });
+  it("keeps a trimmed abstract, and drops an empty one", () => {
+    let d = updatePaper(withListedPaper(), "p1", { title: "T", areas: [], abstract: "  An abstract. " });
+    expect(paper(d).abstract).toBe("An abstract.");
+    d = updatePaper(d, "p1", { title: "T", areas: [], abstract: " " });
+    expect(paper(d)).not.toHaveProperty("abstract");
+  });
   it("archives, unarchives and removes", () => {
     let d = setArchived(withListedPaper(), "p1", true);
     expect(paperState(paper(d))).toBe("archived");

@@ -12,7 +12,7 @@ export const AREAS = [
   { id: "language", label: "Language" },
   { id: "logic", label: "Logic and mathematics" },
   { id: "science", label: "Philosophy of science" },
-  { id: "religion", label: "Religion" },
+  { id: "religion", label: "Philosophy of religion" },
   { id: "ancient", label: "Ancient" },
   { id: "history", label: "History of philosophy" },
   { id: "continental", label: "Continental" },
@@ -113,6 +113,8 @@ export interface Paper {
   areas: AreaId[];
   /** Word count, if known. */
   words?: number;
+  /** The paper's abstract, if the author gave one. */
+  abstract?: string;
   notes: string;
   archived: boolean;
   /** Journals still to try, in order. */

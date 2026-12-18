@@ -132,6 +132,6 @@ describe("saving to-dos", () => {
   });
   it("counts open to-dos in the CSV", () => {
     const d = addTodo(atNous(), "p", "t1", "Answer R2", "2026-06-02");
-    expect(toCsv(d, JOURNALS).split("\r\n")[1]?.endsWith(",1")).toBe(true);
+    expect(toCsv(d, JOURNALS).split("\r\n")[1]?.endsWith(",1,")).toBe(true);
   });
 });

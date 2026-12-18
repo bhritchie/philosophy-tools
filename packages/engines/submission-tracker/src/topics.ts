@@ -275,13 +275,13 @@ export function detectTopics(text: string): TopicMatch[] {
   return out;
 }
 
-/** The topics a paper's title and notes signal. */
-export function paperTopics(paper: Pick<Paper, "title" | "notes">): TopicMatch[] {
-  return detectTopics(`${paper.title}\n${paper.notes}`);
+/** The topics a paper's title, abstract and notes signal. */
+export function paperTopics(paper: Pick<Paper, "title" | "notes" | "abstract">): TopicMatch[] {
+  return detectTopics(`${paper.title}\n${paper.abstract ?? ""}\n${paper.notes}`);
 }
 
 /** Areas the paper's figures and periods point to that its author hasn't ticked, most signalled first. */
-export function suggestedAreas(paper: Pick<Paper, "title" | "notes" | "areas">): AreaId[] {
+export function suggestedAreas(paper: Pick<Paper, "title" | "notes" | "abstract" | "areas">): AreaId[] {
   const counts = new Map<AreaId, number>();
   for (const { topic } of paperTopics(paper)) {
     if (topic.kind !== "period" || !topic.area || paper.areas.includes(topic.area)) continue;

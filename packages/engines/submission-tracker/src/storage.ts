@@ -102,6 +102,8 @@ function paper(v: unknown, i: number): Paper {
   const submissionIds = new Set(out.submissions.map((s) => s.id));
   out.todos = arr(o.todos ?? [], `${where} to-dos`).map((t, k) => todo(t, `${where} to-do ${k + 1}`, submissionIds));
   if (typeof o.words === "number" && Number.isInteger(o.words) && o.words > 0) out.words = o.words;
+  const abstract = optStr(o.abstract, `${where} abstract`).trim();
+  if (abstract) out.abstract = abstract;
   const open = out.submissions.filter((s) => !isFinal(currentStatus(s)));
   if (open.length > 1) throw new Invalid(`${where} has more than one open submission.`);
   return out;
@@ -179,12 +181,12 @@ function csvCell(v: string | number | undefined): string {
 
 /** One row per submission, for a spreadsheet. Papers never submitted get one row with no journal. */
 export function toCsv(data: TrackerData, journals: readonly Journal[]): string {
-  const header = ["Paper", "Areas", "Words", "Journal", "Submitted", "Status", "Status date", "Feedback", "Notes", "Open to-dos"];
+  const header = ["Paper", "Areas", "Words", "Journal", "Submitted", "Status", "Status date", "Feedback", "Notes", "Open to-dos", "Abstract"];
   const rows: (string | number | undefined)[][] = [header];
   for (const p of data.papers) {
     const areas = p.areas.join("; ");
     const todos = openTodoCount(p);
-    if (p.submissions.length === 0) rows.push([p.title, areas, p.words, "", "", "", "", "", p.notes, todos]);
+    if (p.submissions.length === 0) rows.push([p.title, areas, p.words, "", "", "", "", "", p.notes, todos, p.abstract]);
     for (const s of p.submissions) {
       const last = s.history[s.history.length - 1] as StatusEvent;
       rows.push([
@@ -198,6 +200,7 @@ export function toCsv(data: TrackerData, journals: readonly Journal[]): string {
         s.feedback,
         s.notes,
         todos,
+        p.abstract,
       ]);
     }
   }

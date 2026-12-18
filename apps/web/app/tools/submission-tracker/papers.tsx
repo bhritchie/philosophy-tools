@@ -133,7 +133,7 @@ export function AreaPicker({
   );
 }
 
-/** Title, areas, word count and notes. Returns true from onSubmit to clear the form. */
+/** Title, areas, word count, abstract and notes. Returns true from onSubmit to clear the form. */
 export function PaperFieldsForm({
   idPrefix,
   initial,
@@ -150,22 +150,27 @@ export function PaperFieldsForm({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [areas, setAreas] = useState<AreaId[]>(initial?.areas ?? []);
   const [words, setWords] = useState(initial?.words ? String(initial.words) : "");
+  const [abstract, setAbstract] = useState(initial?.abstract ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const fields: PaperFields = { title, areas, notes };
+    const fields: PaperFields = { title, areas, abstract, notes };
     if (words.trim()) fields.words = Number(words);
     if (onSubmit(fields) && !initial) {
       setTitle("");
       setAreas([]);
       setWords("");
+      setAbstract("");
       setNotes("");
     }
   }
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      <p className="font-sans text-sm text-muted-foreground">
+        Only the title is required. The other details help improve the journal suggestions.
+      </p>
       <label className="flex flex-col gap-1">
         <span className={label}>Title</span>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} required className="min-h-9 bg-card" />
@@ -183,7 +188,11 @@ export function PaperFieldsForm({
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className={label}>Notes (optional)</span>
+        <span className={label}>Abstract (optional)</span>
+        <textarea className={textarea} rows={5} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={label}>Additional notes (optional)</span>
         <textarea className={textarea} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">

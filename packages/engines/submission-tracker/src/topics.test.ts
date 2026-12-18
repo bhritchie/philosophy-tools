@@ -107,3 +107,10 @@ describe("suggestions from the paper's text", () => {
     expect(s.at(-1)?.journal.id).toBe("kantian-review");
   });
 });
+
+describe("the abstract", () => {
+  it("is read for topics like the title and notes", () => {
+    const p = { ...paper("On Goodness", ["ethics"]), abstract: "I compare Geach's view with Helen Knight's." };
+    expect(paperTopics(p).map((m) => m.topic.id)).toEqual(["analytic-history"]);
+  });
+});
