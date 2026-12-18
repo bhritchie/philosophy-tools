@@ -1,5 +1,6 @@
 import { journalPrestige } from "./journals";
 import type { AreaId, Journal, Paper } from "./model";
+import { type Highlight, searchJournals } from "./search";
 import { triedJournals } from "./tracker";
 
 /** Papers of this many words or fewer count as short. */
@@ -93,4 +94,35 @@ export function suggestJournals(
 /** "The Journal of Philosophy" sorts under J. */
 function sortName(name: string): string {
   return name.replace(/^The /, "");
+}
+
+export interface SearchResult {
+  journal: Journal;
+  highlight: Highlight;
+  removed: boolean;
+}
+
+/**
+ * Search the whole directory for a paper, ignoring the area and kind
+ * filters: every journal not already on its list or tried. Among equally
+ * good matches, the paper's suggestions come first, in their order.
+ */
+export function searchForPaper(
+  paper: Paper,
+  journals: readonly Journal[],
+  query: string,
+  weighting: Weighting = DEFAULT_SUGGEST.weighting,
+): SearchResult[] {
+  const suggested = suggestJournals(paper, journals, { weighting, scope: "both", shortOnly: false });
+  const seen = new Set(suggested.map((s) => s.journal.id));
+  const skip = new Set([...paper.queue, ...triedJournals(paper)]);
+  const rest = journals
+    .filter((j) => !seen.has(j.id) && !skip.has(j.id))
+    .sort((a, b) => sortName(a.name).localeCompare(sortName(b.name), "en"));
+  const removed = new Set(paper.removed);
+  return searchJournals(query, [...suggested.map((s) => s.journal), ...rest]).map(({ journal, highlight }) => ({
+    journal,
+    highlight,
+    removed: removed.has(journal.id),
+  }));
 }

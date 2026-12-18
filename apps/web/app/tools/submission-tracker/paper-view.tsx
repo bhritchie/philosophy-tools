@@ -22,8 +22,9 @@ import {
   enqueue,
   findJournal,
   isShortPaper,
-  matchesJournal,
   removeSuggestion,
+  searchForPaper,
+  type Highlight,
   reorderQueue,
   restoreSuggestion,
   paperState,
@@ -39,7 +40,7 @@ import {
   updateSubmissionText,
 } from "@philosophy-tools/engine-submission-tracker";
 import { Button, Input, cn } from "@philosophy-tools/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import type { Apply } from "./apply";
 import { AreaPicker, PaperFieldsForm } from "./papers";
 import { DragHandle, useReorder } from "./reorder";
@@ -59,10 +60,27 @@ function describeJournal(j: Journal): string {
 }
 
 /** A journal's name with its rank and short-paper note on the same line, wrapping on narrow screens. */
-function JournalLine({ name, journal }: { name: string; journal: Journal | undefined }) {
+/** The name with the searched-for letters marked. */
+function Highlighted({ text, spans }: { text: string; spans: Highlight }) {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of spans) {
+    if (start > at) parts.push(text.slice(at, start));
+    parts.push(
+      <mark key={start} className="bg-transparent font-semibold text-primary">
+        {text.slice(start, end)}
+      </mark>,
+    );
+    at = end;
+  }
+  parts.push(text.slice(at));
+  return <>{parts}</>;
+}
+
+function JournalLine({ name, journal, highlight }: { name: string; journal: Journal | undefined; highlight?: Highlight }) {
   return (
     <span className="min-w-0 flex-1 leading-snug">
-      <span>{name}</span>
+      <span>{highlight?.length ? <Highlighted text={name} spans={highlight} /> : name}</span>
       {journal && <span className="ml-2 font-sans text-sm text-muted-foreground">{describeJournal(journal)}</span>}
     </span>
   );
@@ -514,9 +532,10 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
   const needle = query.trim();
-  const found = suggestJournals(paper, journals, options).filter(
-    ({ journal }) => matchesJournal(needle, journal),
-  );
+  // A search reaches the whole directory; otherwise the paper's own suggestions.
+  const found: { journal: Journal; removed: boolean; highlight?: Highlight }[] = needle
+    ? searchForPaper(paper, journals, needle, options.weighting)
+    : suggestJournals(paper, journals, options);
   const short = isShortPaper(paper);
   const active = found.filter((f) => !f.removed);
   // Removed journals only appear in the full list (or a search), faded, at the bottom.
@@ -582,15 +601,15 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
       </div>
       {found.length === 0 || (active.length === 0 && !all && !needle) ? (
         <p className="text-muted-foreground">
-          {needle ? "No suggested journal matches that name." : "No more journals match."} Add one that isn’t listed
+          {needle ? "No journal matches that name." : "No more journals match."} Add one that isn’t listed
           below.
         </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border" data-testid="st-suggestions">
-          {shown.map(({ journal: j, removed }) => (
+          {shown.map(({ journal: j, removed, highlight }) => (
             <li key={j.id} className="flex items-center gap-2 py-1" data-removed={removed || undefined}>
               <span className={cn("flex min-w-0 flex-1", removed && "opacity-50")}>
-                <JournalLine name={j.name} journal={j} />
+                <JournalLine name={j.name} journal={j} highlight={highlight} />
               </span>
               {removed ? (
                 <Button

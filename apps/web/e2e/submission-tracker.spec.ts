@@ -22,8 +22,17 @@ test.describe("Submission tracker", () => {
     await paper.getByRole("button", { name: "Add Ethics to the list" }).click();
     await paper.getByRole("button", { name: "Add Noûs to the list" }).click();
     // Search finds a journal by name, ignoring accents.
-    await paper.getByRole("searchbox", { name: "Search" }).fill("utilit");
-    await expect(paper.getByTestId("st-suggestions").getByRole("listitem")).toHaveCount(1);
+    const search = paper.getByRole("searchbox", { name: "Search" });
+    // Search covers the whole directory, not just this paper's areas.
+    await search.fill("history");
+    await expect(
+      paper.getByTestId("st-suggestions").getByText("Journal of the History of Philosophy"),
+    ).toBeVisible();
+    // Letters in order anywhere in the name are enough, and the match is highlighted.
+    await search.fill("utilit");
+    const first = paper.getByTestId("st-suggestions").getByRole("listitem").first();
+    await expect(first).toContainText("Utilitas");
+    await expect(first.locator("mark").first()).toBeVisible();
     await paper.getByRole("button", { name: "Add Utilitas to the list" }).click();
     await paper.getByRole("searchbox", { name: "Search" }).fill("");
 

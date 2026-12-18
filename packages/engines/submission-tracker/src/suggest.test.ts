@@ -11,7 +11,7 @@ import {
   journalRanks,
 } from "./journals";
 import { AREAS, type Journal, type Paper, areaLabel, emptyData, statusLabel } from "./model";
-import { DEFAULT_SUGGEST, isShortPaper, suggestJournals } from "./suggest";
+import { DEFAULT_SUGGEST, isShortPaper, searchForPaper, suggestJournals } from "./suggest";
 import { parseData, serialize } from "./storage";
 import { addPaper, removeSuggestion, restoreSuggestion } from "./tracker";
 
@@ -161,5 +161,18 @@ describe("journals taken out of the suggestions", () => {
     delete raw.papers[0].removed;
     const r = parseData(raw);
     expect(r.ok && r.data.papers[0]?.removed).toEqual([]);
+  });
+});
+
+describe("searching for a paper", () => {
+  it("reaches journals outside the paper's areas, but not ones already listed or tried", () => {
+    let d = addPaper(emptyData(), "p", { title: "T", areas: ["ethics"] });
+    d = removeSuggestion(d, "p", "jhp");
+    const p = d.papers[0] as Paper;
+    const hits = searchForPaper(p, JOURNALS, "history of philosophy");
+    expect(hits.map((h) => h.journal.id)).toContain("bjhp");
+    expect(hits.find((h) => h.journal.id === "jhp")?.removed).toBe(true);
+    const listed = searchForPaper({ ...p, queue: ["bjhp"] }, JOURNALS, "british journal history");
+    expect(listed.map((h) => h.journal.id)).not.toContain("bjhp");
   });
 });
