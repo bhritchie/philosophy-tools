@@ -64,8 +64,9 @@ describe("suggestions from the paper's text", () => {
   it("keeps single-figure journals out when history is ticked but the figure isn't named", () => {
     const list = ids(paper("Helen Knight and Peter Geach on Goodness", ["ethics", "history"], geach));
     for (const id of ["kantian-review", "kant-studien", "vivarium", "hume-studies", "jns"]) expect(list).not.toContain(id);
-    expect(list.slice(0, 5)).toEqual(expect.arrayContaining(["bjhp", "hpq", "jhap"]));
-    expect(list.indexOf("hpq")).toBeLessThan(list.indexOf("jhp"));
+    expect(list.slice(0, 5)).toEqual(expect.arrayContaining(["bjhp", "jhp", "jhap"]));
+    // AGPh's guessed periods don't include 20th-century analytic; JHP's checked scope does.
+    expect(list.indexOf("jhp")).toBeLessThan(list.indexOf("agph"));
   });
   it("puts Kant journals near the top for a Kant paper", () => {
     const list = ids(paper("Kant on the Highest Good", ["ethics"]));
@@ -112,5 +113,17 @@ describe("the abstract", () => {
   it("is read for topics like the title and notes", () => {
     const p = { ...paper("On Goodness", ["ethics"]), abstract: "I compare Geach's view with Helen Knight's." };
     expect(paperTopics(p).map((m) => m.topic.id)).toEqual(["analytic-history"]);
+  });
+});
+
+describe("checked profiles", () => {
+  it("record when and where each was checked", () => {
+    const checked = Object.entries(PROFILES).filter(([, p]) => p.checked);
+    expect(checked.map(([id]) => id).sort()).toEqual(["hpq", "jhp"]);
+    for (const [, p] of checked) {
+      expect(p.checked!.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.checked!.sources.length).toBeGreaterThan(0);
+      for (const url of p.checked!.sources) expect(url).toMatch(/^https:\/\//);
+    }
   });
 });

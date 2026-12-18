@@ -214,11 +214,22 @@ export const SHORT_PAPERS: Readonly<Record<string, ShortPapers>> = {
 /**
  * What each journal publishes on, beyond its areas: the topics (topics.ts)
  * that bring it into a paper's suggestions, and whether it is a specialist
- * journal that should appear only for those topics. Editorial judgement,
- * written from general knowledge of each journal; to be checked against
- * what the journals actually publish.
+ * journal that should appear only for those topics. Written first from
+ * general knowledge, then checked journal by journal against each journal's
+ * own description of itself; `checked` records which have been.
  */
-export const PROFILES: Readonly<Record<string, { specialist?: true; topics: readonly string[] }>> = {
+export interface JournalProfile {
+  specialist?: true;
+  topics: readonly string[];
+  /**
+   * Set once the profile has been checked against the journal's own
+   * description of itself: when, where, and what it said. Profiles without
+   * it are Claude's unchecked judgement.
+   */
+  checked?: { on: string; sources: readonly string[]; note: string };
+}
+
+export const PROFILES: Readonly<Record<string, JournalProfile>> = {
   // Single figures and periods
   "kantian-review": { specialist: true, topics: ["kant"] },
   "kant-studien": { specialist: true, topics: ["kant"] },
@@ -250,9 +261,25 @@ export const PROFILES: Readonly<Record<string, { specialist?: true; topics: read
   ijss: { specialist: true, topics: ["skepticism"] },
   zygon: { specialist: true, topics: ["religion-science"] },
   // Area journals with a leaning
-  jhp: { topics: ["ancient", "medieval", "early-modern", "kant"] },
+  jhp: {
+    // No period tags: it covers every period, so none should count for or against a paper.
+    topics: [],
+    checked: {
+      on: "2026-12-18",
+      sources: ["https://www.press.jhu.edu/journals/journal-history-philosophy"],
+      note: "All periods: ancient Greek and Latin; medieval Latin, Arabic and Hebrew; European and Anglo-American from the Renaissance through the 20th century; other traditions considered. English, French and German.",
+    },
+  },
   bjhp: { topics: ["early-modern", "kant", "analytic-history", "scottish"] },
-  hpq: { topics: ["early-modern", "kant", "analytic-history"] },
+  hpq: {
+    // No period tags: no period is named, and recent issues range from the Presocratics to Adorno.
+    topics: [],
+    checked: {
+      on: "2026-12-18",
+      sources: ["https://www.press.uillinois.edu/journals/?id=hpq"],
+      note: "History pursued for its bearing on current philosophical questions; no periods named. 3,000 to 8,500 words, notes and bibliography included. Won't take work already posted publicly, such as on Academia.edu.",
+    },
+  },
   hpla: { topics: ["analytic-history", "early-modern", "ancient"] },
   agph: { topics: ["ancient", "early-modern", "kant"] },
   shps: { topics: ["history-of-science"] },
