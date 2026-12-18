@@ -15,8 +15,10 @@ export interface ToolManifest {
    * "coming-soon": merged but not launched. The page works at /<slug> (for
    * testing), but the home page shows an unlinked "Coming soon" card instead.
    * "building" shows an under-construction notice on the card and the page.
+   * "beta" is launched and usable but still changing: a "Beta" tag on the card
+   * and beside the page title, with no under-construction notice.
    */
-  status: "coming-soon" | "building" | "ready";
+  status: "coming-soon" | "building" | "beta" | "ready";
   /** Version of this tool's saved-item payload schema. */
   savedItemSchemaVersion: number;
 }

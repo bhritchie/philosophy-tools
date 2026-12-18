@@ -43,6 +43,12 @@ describe("coming-soon tools", () => {
     expect(liveTools(registered).map((t) => t.slug)).toEqual(["live"]);
   });
 
+  it("treat a beta tool as launched", () => {
+    const registered = [{ ...tools[0]!, slug: "trial", status: "beta" as const }];
+    expect(liveTools(registered).map((t) => t.slug)).toEqual(["trial"]);
+    expect(comingSoonTools([{ slug: "trial", title: "T", summary: "t" }], registered)).toEqual([]);
+  });
+
   it("never list a launched tool as coming soon", () => {
     const live = new Set(liveTools().map((t) => t.slug));
     for (const t of comingSoonTools()) expect(live.has(t.slug), t.slug).toBe(false);

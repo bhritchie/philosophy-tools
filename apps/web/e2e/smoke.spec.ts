@@ -28,6 +28,17 @@ test("home cards are compact: one-line summary and a Draft tag", async ({ page }
   await expect(card).not.toContainText("m-functions included");
 });
 
+test("a beta tool is linked from home with a Beta tag, and its page says Beta without a draft notice", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('[data-testid="tool-card"][data-slug="submission-tracker"]');
+  await expect(card).toContainText("Beta");
+  await expect(card).not.toContainText("Draft");
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(/\/submission-tracker$/);
+  await expect(page.getByTestId("beta-tag")).toHaveText("Beta");
+  await expect(page.getByTestId("construction-notice")).toHaveCount(0);
+});
+
 test("home page previews in-progress tools as unlinked, unstarrable cards after the live ones", async ({ page }) => {
   await page.goto("/");
   const soon = page.getByTestId("coming-soon-card");
