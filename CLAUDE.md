@@ -32,6 +32,9 @@ something the next session needs, propose an edit to this file in your PR.
   status; new tool PRs merge as "coming-soon" unless he says otherwise.
 - packages/engines/<slug>: pure TS tool logic. No React, no DOM, no I/O.
 - packages/ui: design tokens (src/styles.css), shadcn-style components and `cn`.
+- packages/journal-data: OpenAlex counts and Claude-written journal profiles
+  for the submission tracker, refreshed by the journal-data workflow, which
+  opens a PR (see its README). Its scripts run in Node, not the Worker.
 - packages/db: Drizzle schema and migrations (SQL files from `drizzle-kit generate`).
 - apps/web/test: Vitest unit tests for app code; apps/web/e2e: Playwright.
 - specs/: one spec per tool, written by Brendan. specs/_template.md is the format.
