@@ -22,6 +22,7 @@ import {
   enqueue,
   findJournal,
   isShortPaper,
+  matchesJournal,
   removeSuggestion,
   reorderQueue,
   restoreSuggestion,
@@ -373,8 +374,8 @@ function SubmissionRecord({ paper, submission, name, apply }: { paper: Paper; su
         <SubmissionActions paper={paper} submission={submission} apply={apply} />
       </div>
       <Timeline submission={submission} />
-      {/* Inset to line up with the timeline's bullets. */}
-      <div className="pl-5">
+      {/* Inset so the disclosure triangle lines up with the timeline's bullets. */}
+      <div className="pl-1">
         <SubmissionText paper={paper} submission={submission} apply={apply} />
       </div>
     </div>
@@ -511,18 +512,13 @@ function JournalList({ paper, journals, apply }: { paper: Paper; journals: reado
   );
 }
 
-/** Lower-case and strip accents, so "nous" finds "Noûs". */
-function fold(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-}
-
 function Suggestions({ paper, journals, apply }: { paper: Paper; journals: readonly Journal[]; apply: Apply }) {
   const [options, setOptions] = useState<SuggestOptions>(DEFAULT_SUGGEST);
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
-  const needle = fold(query.trim());
+  const needle = query.trim();
   const found = suggestJournals(paper, journals, options).filter(
-    ({ journal }) => needle === "" || fold(journal.name).includes(needle),
+    ({ journal }) => matchesJournal(needle, journal),
   );
   const short = isShortPaper(paper);
   const active = found.filter((f) => !f.removed);
