@@ -92,9 +92,9 @@ describe("the journal list", () => {
     d = dequeue(d, "p1", "ethics");
     expect(paper(d).queue).toEqual(["nous", "utilitas"]);
   });
-  it("reports an empty list", () => {
+  it("refuses to submit from an empty list", () => {
     let d = addPaper(emptyData(), "p1", { title: "T", areas: [] });
-    expect(paperState(paper(d))).toBe("list-empty");
+    expect(paperState(paper(d))).toBe("not-submitted");
     expect(() => submit(d, "p1", "s1", "2026-01-01")).toThrow(/Add a journal/);
     d = enqueue(d, "p1", "mind");
     expect(() => submit(d, "p1", "s1", "2026-01-01", "nous")).toThrow(/isn’t on this paper’s list/);
@@ -179,7 +179,7 @@ describe("working down the list", () => {
   });
 
   it("labels every state", () => {
-    expect(Object.keys(PAPER_STATE_LABELS)).toHaveLength(8);
+    expect(Object.keys(PAPER_STATE_LABELS)).toHaveLength(7);
   });
 });
 

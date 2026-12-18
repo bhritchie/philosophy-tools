@@ -55,17 +55,14 @@ export type PaperState =
   | "resubmitted"
   /** Never submitted. */
   | "not-submitted"
-  /** Last submission ended without acceptance; journals remain on the list. */
-  | "ready"
-  /** Nothing open and nothing left on the list. */
-  | "list-empty";
+  /** Last submission ended without acceptance; nothing open now. */
+  | "ready";
 
 export function paperState(p: Paper): PaperState {
   if (p.archived) return "archived";
   if (p.submissions.some((s) => currentStatus(s) === "accepted")) return "accepted";
   const active = activeSubmission(p);
   if (active) return currentStatus(active) as "under-review" | "revise" | "resubmitted";
-  if (p.queue.length === 0) return "list-empty";
   return p.submissions.length === 0 ? "not-submitted" : "ready";
 }
 
@@ -77,7 +74,6 @@ export const PAPER_STATE_LABELS: Record<PaperState, string> = {
   resubmitted: "Resubmitted",
   "not-submitted": "Not yet submitted",
   ready: "Ready for the next journal",
-  "list-empty": "No journals on the list",
 };
 
 /**
