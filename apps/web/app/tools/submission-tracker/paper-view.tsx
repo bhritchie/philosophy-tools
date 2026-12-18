@@ -236,13 +236,12 @@ function PaperHeader({
       <h1 id="st-paper" tabIndex={-1} className="text-4xl leading-tight font-bold tracking-[-0.01em]">
         {paper.title}
       </h1>
-      {paper.notes && <p className="mt-2 whitespace-pre-wrap">{paper.notes}</p>}
       {paper.abstract && (
-        <details className="mt-2">
-          <summary className="cursor-pointer font-sans text-sm text-muted-foreground">Abstract</summary>
-          <p className="mt-1 whitespace-pre-wrap">{paper.abstract}</p>
-        </details>
+        <p className="mt-2 text-[15px] leading-snug whitespace-pre-wrap text-muted-foreground" data-testid="st-abstract">
+          {paper.abstract}
+        </p>
       )}
+      {paper.notes && <p className="mt-2 whitespace-pre-wrap">{paper.notes}</p>}
       {details && (
         <p className="mt-2 font-sans text-[15px] text-muted-foreground" data-testid="st-paper-details">
           {details}

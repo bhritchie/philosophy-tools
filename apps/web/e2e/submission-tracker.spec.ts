@@ -92,8 +92,11 @@ test.describe("Submission tracker", () => {
 
     await page.getByRole("button", { name: "Edit details" }).click();
     await page.getByLabel("Word count (optional)").fill("9000");
+    await page.getByLabel("Abstract (optional)").fill("Against sceptical theism.");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByTestId("st-paper-details")).toContainText("9,000 words");
+    // The abstract shows in full under the title.
+    await expect(page.getByTestId("st-abstract")).toHaveText("Against sceptical theism.");
     await expect(suggestions.getByRole("listitem").first()).toContainText("Faith and Philosophy");
 
     await page.getByRole("button", { name: "Add Faith and Philosophy to the list" }).click();
