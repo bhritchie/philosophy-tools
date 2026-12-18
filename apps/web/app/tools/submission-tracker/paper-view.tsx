@@ -25,6 +25,7 @@ import {
   removeSuggestion,
   searchForPaper,
   type Highlight,
+  type TopicMatch,
   reorderQueue,
   restoreSuggestion,
   paperState,
@@ -35,6 +36,7 @@ import {
   statusLabel,
   submit,
   suggestJournals,
+  suggestedAreas,
   undoStatus,
   updatePaper,
   updateSubmissionText,
@@ -77,11 +79,39 @@ function Highlighted({ text, spans }: { text: string; spans: Highlight }) {
   return <>{parts}</>;
 }
 
-function JournalLine({ name, journal, highlight }: { name: string; journal: Journal | undefined; highlight?: Highlight }) {
+/** "Helen Knight" for a figure or period; the topic's name for a subfield ("medical ethics"). */
+function matchReason(topics: readonly TopicMatch[]): string | undefined {
+  const names = [
+    ...new Set(
+      topics.map(({ topic, term }) =>
+        topic.kind === "period" ? term.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()) : topic.label,
+      ),
+    ),
+  ];
+  return names.length ? `matches ${names.join(", ")}` : undefined;
+}
+
+function JournalLine({
+  name,
+  journal,
+  highlight,
+  topics,
+}: {
+  name: string;
+  journal: Journal | undefined;
+  highlight?: Highlight;
+  topics?: readonly TopicMatch[];
+}) {
+  const reason = topics && matchReason(topics);
   return (
     <span className="min-w-0 flex-1 leading-snug">
       <span>{highlight?.length ? <Highlighted text={name} spans={highlight} /> : name}</span>
-      {journal && <span className="ml-2 font-sans text-sm text-muted-foreground">{describeJournal(journal)}</span>}
+      {journal && (
+        <span className="ml-2 font-sans text-sm text-muted-foreground">
+          {describeJournal(journal)}
+          {reason && ` · ${reason}`}
+        </span>
+      )}
     </span>
   );
 }
@@ -533,13 +563,14 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
   const [query, setQuery] = useState("");
   const needle = query.trim();
   // A search reaches the whole directory; otherwise the paper's own suggestions.
-  const found: { journal: Journal; removed: boolean; highlight?: Highlight }[] = needle
+  const found: { journal: Journal; removed: boolean; highlight?: Highlight; topics?: TopicMatch[] }[] = needle
     ? searchForPaper(paper, journals, needle, options.weighting)
     : suggestJournals(paper, journals, options);
   const short = isShortPaper(paper);
   const active = found.filter((f) => !f.removed);
   // Removed journals only appear in the full list (or a search), faded, at the bottom.
   const shown = all || needle ? found : active.slice(0, SHOWN);
+  const hints = suggestedAreas(paper);
 
   return (
     <section aria-labelledby="st-suggest" className="max-w-3xl space-y-2">
@@ -549,9 +580,35 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
       <p className="font-sans text-sm text-muted-foreground">
         {paper.areas.length === 0
           ? "Give the paper an area to see specialist journals too. "
-          : "Ranked by rough reputation and fit to the paper’s areas. "}
+          : "Ranked by rough reputation and fit to the paper’s areas, title and notes. "}
         {short && "Journals that take short papers come first. "}
       </p>
+      {hints.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-2 font-sans text-sm" data-testid="st-area-hint">
+          <span>The title and notes suggest {hints.map(areaLabel).join(" and ")} too.</span>
+          {hints.map((a) => (
+            <Button
+              key={a}
+              variant="link"
+              className="text-sm"
+              onClick={() =>
+                apply(
+                  (d) =>
+                    updatePaper(d, paper.id, {
+                      title: paper.title,
+                      areas: [...paper.areas, a],
+                      notes: paper.notes,
+                      ...(paper.words !== undefined ? { words: paper.words } : {}),
+                    }),
+                  `Added ${areaLabel(a)} to the paper’s areas.`,
+                )
+              }
+            >
+              Add {areaLabel(a)}
+            </Button>
+          ))}
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
         <label className="flex flex-col gap-1">
           <span className={label}>Search</span>
@@ -606,10 +663,10 @@ function Suggestions({ paper, journals, apply }: { paper: Paper; journals: reado
         </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border" data-testid="st-suggestions">
-          {shown.map(({ journal: j, removed, highlight }) => (
+          {shown.map(({ journal: j, removed, highlight, topics }) => (
             <li key={j.id} className="flex items-center gap-2 py-1" data-removed={removed || undefined}>
               <span className={cn("flex min-w-0 flex-1", removed && "opacity-50")}>
-                <JournalLine name={j.name} journal={j} highlight={highlight} />
+                <JournalLine name={j.name} journal={j} highlight={highlight} topics={topics} />
               </span>
               {removed ? (
                 <Button

@@ -122,6 +122,22 @@ test.describe("Submission tracker", () => {
     await expect(page.getByRole("heading", { name: "Next up" })).toBeVisible();
   });
 
+  test("reads the title for figures and periods, and offers the area they point to", async ({ page }) => {
+    await addPaper(page, "Helen Knight and Peter Geach on Goodness", "Ethics");
+    const paper = page.getByTestId("st-paper");
+    const suggestions = paper.getByTestId("st-suggestions");
+    const jhap = suggestions.getByRole("listitem").filter({ hasText: "Journal for the History of Analytical Philosophy" });
+    await expect(jhap).toContainText("matches Helen Knight");
+    await expect(suggestions.getByText("Kantian Review")).toHaveCount(0);
+
+    const hint = paper.getByTestId("st-area-hint");
+    await expect(hint).toContainText("History of philosophy");
+    await hint.getByRole("button", { name: "Add History of philosophy" }).click();
+    await expect(hint).toHaveCount(0);
+    await expect(paper.getByText("Ethics, History of philosophy").first()).toBeVisible();
+    await expect(suggestions.getByText("Kantian Review")).toHaveCount(0);
+  });
+
   test("explains a broken rule instead of failing", async ({ page }) => {
     await addPaper(page, "Untitled worries");
     await page.getByRole("button", { name: "Add Mind to the list" }).click();

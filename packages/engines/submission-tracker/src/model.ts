@@ -40,6 +40,10 @@ export interface Journal {
   /** Only on journals the user added; built-in journals are ranked by the prestige lists. */
   tier?: Tier;
   short?: ShortPapers;
+  /** Publishes on one figure or period only: suggested just when the paper is about it. */
+  specialist?: boolean;
+  /** Topic ids (topics.ts) the journal publishes on. */
+  topics?: string[];
   /** True for journals the user added. */
   custom?: boolean;
 }

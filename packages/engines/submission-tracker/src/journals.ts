@@ -176,8 +176,7 @@ export const AREA_ORDER: Readonly<Record<AreaId, readonly string[]>> = {
   ],
   ancient: ["phronesis", "osap", "agph", "jhp", "ancient-phil", "apeiron", "rhizomata"],
   history: [
-    "jhp", "agph", "bjhp", "j-modern-phil", "hpq", "kantian-review", "kant-studien", "hpl", "shps", "acpq",
-    "hume-studies", "jhap", "jhi", "jems", "hegel-bulletin", "jns", "studia-leibnitiana", "leibniz-review",
+    "jhp", "agph", "bjhp", "j-modern-phil", "hpq", "kantian-review", "kant-studien", "hpl", "hume-studies", "jhap", "jhi", "jems", "hegel-bulletin", "jns", "studia-leibnitiana", "leibniz-review",
     "scottish-phil", "locke-studies", "hei", "ihr", "vivarium", "mpt", "russell", "hpla",
   ],
   continental: ["cpr", "rip", "pcs", "jbsp", "husserl-studies", "phil-today"],
@@ -212,6 +211,73 @@ export const SHORT_PAPERS: Readonly<Record<string, ShortPapers>> = {
   bjps: "notes",
 };
 
+/**
+ * What each journal publishes on, beyond its areas: the topics (topics.ts)
+ * that bring it into a paper's suggestions, and whether it is a specialist
+ * journal that should appear only for those topics. Editorial judgement,
+ * written from general knowledge of each journal; to be checked against
+ * what the journals actually publish.
+ */
+export const PROFILES: Readonly<Record<string, { specialist?: true; topics: readonly string[] }>> = {
+  // Single figures and periods
+  "kantian-review": { specialist: true, topics: ["kant"] },
+  "kant-studien": { specialist: true, topics: ["kant"] },
+  "hume-studies": { specialist: true, topics: ["hume"] },
+  "studia-leibnitiana": { specialist: true, topics: ["leibniz"] },
+  "leibniz-review": { specialist: true, topics: ["leibniz"] },
+  "locke-studies": { specialist: true, topics: ["locke"] },
+  "hegel-bulletin": { specialist: true, topics: ["german-idealism"] },
+  jns: { specialist: true, topics: ["nietzsche"] },
+  "husserl-studies": { specialist: true, topics: ["husserl"] },
+  russell: { specialist: true, topics: ["russell"] },
+  jhap: { specialist: true, topics: ["analytic-history"] },
+  vivarium: { specialist: true, topics: ["medieval"] },
+  mpt: { specialist: true, topics: ["medieval"] },
+  "scottish-phil": { specialist: true, topics: ["scottish"] },
+  jems: { specialist: true, topics: ["early-modern"] },
+  "j-modern-phil": { specialist: true, topics: ["early-modern", "kant"] },
+  jhi: { specialist: true, topics: ["history-of-ideas"] },
+  hei: { specialist: true, topics: ["history-of-ideas"] },
+  ihr: { specialist: true, topics: ["history-of-ideas"] },
+  hpl: { specialist: true, topics: ["history-of-logic"] },
+  // Subfield journals
+  jme: { specialist: true, topics: ["medical"] },
+  bioethics: { specialist: true, topics: ["medical"] },
+  kiej: { specialist: true, topics: ["medical"] },
+  neuroethics: { specialist: true, topics: ["neuro"] },
+  "phil-tech": { specialist: true, topics: ["technology"] },
+  eit: { specialist: true, topics: ["technology"] },
+  ijss: { specialist: true, topics: ["skepticism"] },
+  zygon: { specialist: true, topics: ["religion-science"] },
+  // Area journals with a leaning
+  jhp: { topics: ["ancient", "medieval", "early-modern", "kant"] },
+  bjhp: { topics: ["early-modern", "kant", "analytic-history", "scottish"] },
+  hpq: { topics: ["early-modern", "kant", "analytic-history"] },
+  hpla: { topics: ["analytic-history", "early-modern", "ancient"] },
+  agph: { topics: ["ancient", "early-modern", "kant"] },
+  shps: { topics: ["history-of-science"] },
+  acpq: { topics: ["medieval", "analytic-theology"] },
+  utilitas: { topics: ["utilitarianism"] },
+  ppe: { topics: ["economics"] },
+  "econ-phil": { topics: ["economics"] },
+  jae: { topics: ["education"] },
+  episteme: { topics: ["social-epistemology"] },
+  "social-epistemology": { topics: ["social-epistemology"] },
+  jcs: { topics: ["consciousness"] },
+  pcs: { topics: ["phenomenology", "consciousness"] },
+  cpr: { topics: ["phenomenology", "continental"] },
+  rip: { topics: ["phenomenology", "continental"] },
+  jbsp: { topics: ["phenomenology", "continental"] },
+  "phil-today": { topics: ["continental", "phenomenology"] },
+  hypatia: { topics: ["feminist"] },
+  fpq: { topics: ["feminist"] },
+  jat: { topics: ["analytic-theology"] },
+  theologica: { topics: ["analytic-theology"] },
+  heythrop: { topics: ["analytic-theology"] },
+  "phil-theology": { topics: ["analytic-theology"] },
+  "philosophia-christi": { topics: ["analytic-theology"] },
+};
+
 const GENERAL = new Set(GENERAL_ORDER);
 
 export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name]) => {
@@ -225,6 +291,9 @@ export const JOURNALS: readonly Journal[] = Object.entries(NAMES).map(([id, name
         areas: (Object.keys(AREA_ORDER) as AreaId[]).filter((a) => AREA_ORDER[a].includes(id)),
       };
   if (short) journal.short = short;
+  const profile = PROFILES[id];
+  if (profile?.specialist) journal.specialist = true;
+  if (profile) journal.topics = [...profile.topics];
   return journal;
 });
 

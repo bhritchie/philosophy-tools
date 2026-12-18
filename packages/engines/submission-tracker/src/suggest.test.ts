@@ -4,6 +4,7 @@ import {
   FIELD_TOP,
   GENERAL_ORDER,
   JOURNALS,
+  PROFILES,
   SHORT_PAPERS,
   allJournals,
   findJournal,
@@ -95,7 +96,8 @@ describe("suggestJournals", () => {
   it("leans on prestige or field as asked", () => {
     expect(ids(religion, { ...DEFAULT_SUGGEST, weighting: "prestige" })[0]).toBe("phil-review");
     const byField = ids(religion, { ...DEFAULT_SUGGEST, weighting: "field" });
-    expect(byField.slice(0, AREA_ORDER.religion.length).every((id) => AREA_ORDER.religion.includes(id))).toBe(true);
+    const religionJournals = AREA_ORDER.religion.filter((id) => !PROFILES[id]?.specialist);
+    expect(byField.slice(0, religionJournals.length).every((id) => religionJournals.includes(id))).toBe(true);
   });
   it("lifts short-paper journals for a short paper only", () => {
     const short = { ...religion, words: 3800 };
